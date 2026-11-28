@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
-- **Topics** on the rail (under Question bank): every topic and subtopic of a course, by unit and section, with how many questions and points your banks have for each, and how many are on the document you're making. Pick another course from its menu. Click a subtopic to see its questions on 1 Pick questions.
+- **Topics** on the rail (under Question bank): every topic and subtopic of a course, by unit and section, with how many questions your banks have for each (Next Generation banks, the ones named …_NG_…, and all banks), the points of the Next Generation questions, and how many are on the document you're making. Pick another course from its menu. Click a subtopic to see its questions on 1 Pick questions.
 
 ## [0.33.0] - 2026-11-28
 

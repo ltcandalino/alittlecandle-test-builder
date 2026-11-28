@@ -22,8 +22,9 @@ A question taught in more than one unit has its units separated by commas, like 
 
 ## Topics
 
-**Topics** on the rail lists every topic and subtopic of a course, by unit and section. For each one it shows how many questions
-and points your banks have, and **On this document** shows how many are on the test you're making, so you can see what a test
+**Topics** on the rail lists every topic and subtopic of a course, by unit and section. For each one it shows **NG questions** (from
+Next Generation banks, the ones with _NG_ in their name), **All questions**, **NG points** (the points of the Next Generation
+questions only), and **On this document** shows how many are on the test you're making, so you can see what a test
 covers and what it leaves out. Each unit's row has its totals. Choose another course from the **Course** menu. Click a subtopic
 to see its questions on **1 Pick questions**. A question labeled with two units counts under both.
 
