@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Courses are listed in alphabetical order in every course menu (the course picker at the top, the Course filter, Topics, the editor, Courses).
+
 ## [0.34.1] - 2026-11-28
 
 ### Changed

@@ -56,6 +56,8 @@ function guessCourse(name){var n=String(name||'');
   if(/stat/i.test(n))return 'Statistics';return '';}
 // a question can be in several courses (one copy, shared): q.courses, with q.course = the first one
 function coursesOf(q){return Array.isArray(q.courses)&&q.courses.length?q.courses:(q.course?[q.course]:[]);}
+// courses are kept in alphabetical order, so every course menu lists them that way (her request 2026-11-28)
+function sortCourses(a){return a.sort(function(x,y){return String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'});});}
 function inCourse(q,c){return coursesOf(q).indexOf(c)>=0;}
 function setCourses(q,list){q.courses=list.filter(function(c,i){return c&&list.indexOf(c)===i;});q.course=q.courses[0]||'';}
 // takes course c off q; true when q is left in no course (the caller deletes it)
@@ -240,6 +242,7 @@ function normalize(s){
   s.questions.forEach(function(q){if(!coursesOf(q).length&&!q.owner)q.course=guessCourse(q.bank)||s.course;setCourses(q,coursesOf(q).slice());});
   s.questions.forEach(function(q){q.courses.forEach(function(c){if(s.courses.indexOf(c)<0)s.courses.push(c);});});
   if(s.courses.indexOf(s.course)<0)s.courses.push(s.course);
+  sortCourses(s.courses);
   s.courseTests=s.courseTests||{};
   var ids={};s.questions.forEach(function(q){ids[q.id]=1;});
   s.teamBanks=Array.isArray(s.teamBanks)?s.teamBanks:[];s.people=s.people&&Array.isArray(s.people.people)?s.people:{groups:[],people:[]};
@@ -2039,7 +2042,7 @@ function restoreChoice(incoming,saved){
   $('#rsReplace').onclick=function(){var prev=state;state=incoming;changed();render();var r=$('#bkRes');r.className='result ok';r.textContent='Replaced everything with the backup ('+n+' question'+(n===1?'':'s')+').';
     toast('Replaced everything with the backup.',function(){state=prev;changed();render();});};
   $('#rsAdd').onclick=function(){var prevQ=state.questions,prevC=state.courses,prevT=state.savedTests;state.questions=state.questions.concat(added);
-    state.courses=state.courses.concat(incoming.courses.filter(function(c){return state.courses.indexOf(c)<0;}));var haveT={};state.savedTests.forEach(function(t){haveT[t.id]=1;});state.savedTests=state.savedTests.concat((incoming.savedTests||[]).filter(function(t){return !haveT[t.id];}));
+    state.courses=sortCourses(state.courses.concat(incoming.courses.filter(function(c){return state.courses.indexOf(c)<0;})));var haveT={};state.savedTests.forEach(function(t){haveT[t.id]=1;});state.savedTests=state.savedTests.concat((incoming.savedTests||[]).filter(function(t){return !haveT[t.id];}));
     changed();render();var r=$('#bkRes');r.className='result ok';r.textContent='Added '+added.length+' question'+(added.length===1?'':'s')+'. Nothing you had was changed.';
     toast('Added '+added.length+' question'+(added.length===1?'':'s')+' from the backup.',function(){state.questions=prevQ;state.courses=prevC;state.savedTests=prevT;changed();render();});};
   $('#rsReplace').focus();
@@ -2129,12 +2132,12 @@ function _renderIO(){
     var done=function(){var nn=inp.value.trim();if(nn&&nn!==name){state.questions.forEach(function(q){if(q.bank===name&&own(q)&&inCourse(q,state.course))q.bank=nn;});if(ui.bank===name)ui.bank=nn;changed();}renderIO();};
     bs[0].onclick=done;bs[1].onclick=renderIO;inp.onkeydown=function(e){if(e.key==='Enter')done();if(e.key==='Escape')renderIO();};
   };});
-  $('#addCourse').onclick=function(){var v=$('#newCourse').value.trim();if(!v)return;if(state.courses.indexOf(v)>=0){toast('You already have '+v+'.');return;}state.courses.push(v);changed();switchCourse(v);};
+  $('#addCourse').onclick=function(){var v=$('#newCourse').value.trim();if(!v)return;if(state.courses.indexOf(v)>=0){toast('You already have '+v+'.');return;}state.courses.push(v);sortCourses(state.courses);changed();switchCourse(v);};
   $('#newCourse').onkeydown=function(e){if(e.key==='Enter')$('#addCourse').click();};
   $$('[data-crename]').forEach(function(b){b.onclick=function(){
     var li=b.closest('li'),name=b.dataset.crename;li.innerHTML='<input type="text" value="'+esc(name)+'" style="flex:1"><button class="small primary">Save</button><button class="small ghost">Cancel</button>';
     var inp=$('input',li);inp.focus();inp.select();var bs=$$('button',li);
-    var done=function(){var nn=inp.value.trim();if(nn&&nn!==name){if(state.courses.indexOf(nn)>=0){toast('You already have '+nn+'.');return;}state.courses[state.courses.indexOf(name)]=nn;state.questions.forEach(function(q){if(inCourse(q,name))setCourses(q,coursesOf(q).map(function(c){return c===name?nn:c;}));});state.savedTests.forEach(function(t){if(t.course===name)t.course=nn;});if(state.courseTests[name]){state.courseTests[nn]=state.courseTests[name];delete state.courseTests[name];}if(state.course===name){state.course=nn;if(state.settings.course===name)state.settings.course=nn;}changed();}render();};
+    var done=function(){var nn=inp.value.trim();if(nn&&nn!==name){if(state.courses.indexOf(nn)>=0){toast('You already have '+nn+'.');return;}state.courses[state.courses.indexOf(name)]=nn;sortCourses(state.courses);state.questions.forEach(function(q){if(inCourse(q,name))setCourses(q,coursesOf(q).map(function(c){return c===name?nn:c;}));});state.savedTests.forEach(function(t){if(t.course===name)t.course=nn;});if(state.courseTests[name]){state.courseTests[nn]=state.courseTests[name];delete state.courseTests[name];}if(state.course===name){state.course=nn;if(state.settings.course===name)state.settings.course=nn;}changed();}render();};
     bs[0].onclick=done;bs[1].onclick=renderIO;inp.onkeydown=function(e){if(e.key==='Enter')done();if(e.key==='Escape')renderIO();};
   };});
   $$('[data-cdel]').forEach(function(b){b.onclick=function(){

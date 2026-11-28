@@ -248,4 +248,9 @@ describe('drawn pictures (SVG)', () => {
   });
 });
 
+test('courses are kept in alphabetical order (every course menu lists them that way)', async () => {
+  const c = await page.evaluate(() => window.__tb.normalize({ course: 'Geometry', courses: ['Geometry', 'Algebra 2', 'AP Calculus AB', 'Algebra 1', 'College Statistics', 'Precalculus 11'], questions: [] }).courses);
+  assert.deepEqual(c, ['Algebra 1', 'Algebra 2', 'AP Calculus AB', 'College Statistics', 'Geometry', 'Precalculus 11']);
+});
+
 test('no page errors', () => assert.deepEqual(errors, []));
