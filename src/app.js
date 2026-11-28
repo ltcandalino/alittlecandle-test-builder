@@ -2068,13 +2068,12 @@ function topicRows(c,ids){
 // the documents of a course whose questions "On document" counts: the one being made (in the current course) and every saved one
 function refDocs(c){return (c===state.course?[{id:'',name:'The document you’re making',selected:state.selected}]:[]).concat((state.savedTests||[]).filter(function(t){return t.course===c;}));}
 function topicsCard(){
-  var c=state.courses.indexOf(ui.refCrs)>=0?ui.refCrs:state.course,docs=refDocs(c),doc=docs.filter(function(d){return d.id===ui.refDoc;})[0]||docs[0];
+  var c=state.course,docs=refDocs(c),doc=docs.filter(function(d){return d.id===ui.refDoc;})[0]||docs[0];
   var U=topicRows(c,doc?doc.selected||[]:[]),pts=function(p){return Math.round(p*100)/100;},reg=regentsCourse(c);
   // a Regents course: NG questions, NG points, All questions; any other course: Questions, Points
   var nums=function(x,t){return (reg?[x.ng,pts(x.p),x.n]:[x.n,pts(x.p)]).map(function(v){return '<'+t+' class="c">'+v+'</'+t+'>';}).join('');};
   var h='<h2>Topics</h2><p class="note" style="margin-top:0">Every topic and subtopic in a course, by unit and section, with how many questions and points your banks have'+(reg?': <b>NG</b> from Next Generation banks (names with _NG_) and <b>All</b>. <b>NG points</b> add up the Next Generation questions only':'')+'. <b>On document</b> counts the questions on the document you choose: the one you’re making or a saved one. Click a subtopic to find its questions.</p>'+
-    '<div class="actions"><label><span class="lbl">Course</span> <select id="refCrs">'+state.courses.map(function(x){return '<option'+(x===c?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select></label>'+
-    (docs.length?'<label><span class="lbl">On document</span> <select id="refDoc">'+docs.map(function(d){return '<option value="'+esc(d.id)+'"'+(d===doc?' selected':'')+'>'+esc(d.name||'Untitled')+'</option>';}).join('')+'</select></label>':'')+'</div>';
+    '<div class="actions">'+(docs.length?'<label><span class="lbl">On document</span> <select id="refDoc">'+docs.map(function(d){return '<option value="'+esc(d.id)+'"'+(d===doc?' selected':'')+'>'+esc(d.name||'Untitled')+'</option>';}).join('')+'</select></label>':'')+'</div>';
   if(!U.length)return h+'<p class="note">No questions in '+esc(c)+' yet.</p>';
   return h+'<div class="ref-wrap"><table class="reftbl"><thead><tr><th class="c">Section</th><th class="fit">Topic</th><th class="fit">Subtopic</th>'+(reg?'<th class="c">NG questions</th><th class="c">NG points</th><th class="c">All questions</th>':'<th class="c">Questions</th><th class="c">Points</th>')+'<th class="r fit">On document</th></tr></thead>'+
     U.map(function(u){return '<tbody><tr class="ref-u"><th colspan="3">'+(u.unit==='__none'?'No unit':'Unit '+esc(u.unit))+'</th>'+nums(u,'th')+'<th class="r">'+(u.d||'')+'</th></tr>'+
@@ -2082,11 +2081,10 @@ function topicsCard(){
 }
 function renderTopics(){$('#main').innerHTML='<div class="place-cards"><div class="card wide" id="topicsCard">'+topicsCard()+'</div></div>';wireTopics();showPlace();}
 function wireTopics(){
-  var s=$('#refCrs');if(s)s.onchange=function(){ui.refCrs=this.value;ui.refDoc='';saveUi();$('#topicsCard').innerHTML=topicsCard();wireTopics();};
   var d=$('#refDoc');if(d)d.onchange=function(){ui.refDoc=this.value;saveUi();$('#topicsCard').innerHTML=topicsCard();wireTopics();};
-  $$('[data-ref]').forEach(function(b){b.onclick=function(){var v=JSON.parse(b.dataset.ref),c=state.courses.indexOf(ui.refCrs)>=0?ui.refCrs:state.course;
+  $$('[data-ref]').forEach(function(b){b.onclick=function(){var v=JSON.parse(b.dataset.ref),c=state.course;
     ['q','bank','type','std','source','year','month','cluster','need'].forEach(function(k){ui[k]='';});
-    ui.unit=v[0];ui.section=v[1]||'';ui.topic=v[2]||'';ui.sub=v[3]||'';ui.crs=c===state.course?'':c;ui.limit=40;saveUi();go('pick','search');};});
+    ui.unit=v[0];ui.section=v[1]||'';ui.topic=v[2]||'';ui.sub=v[3]||'';ui.crs='';ui.limit=40;saveUi();go('pick','search');};});
 }
 function _renderIO(){
   var main=$('#main'),bc=bankCounts(),bnames=Object.keys(bc).sort();

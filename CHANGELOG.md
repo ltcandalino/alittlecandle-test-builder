@@ -7,7 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
-- Courses are listed in alphabetical order in every course menu (the course picker at the top, the Course filter, Topics, the editor, Courses).
+- Courses are listed in alphabetical order in every course menu (the course picker at the top, the Course filter, the editor, Courses).
+- **Topics** shows the course chosen in the course picker at the top; its own Course menu is gone, so the On document list always matches the course.
 
 ## [0.34.1] - 2026-11-28
 
