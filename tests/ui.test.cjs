@@ -938,6 +938,12 @@ describe('Topics (its own place on the rail)', () => {
     assert.ok(rows.find(r => r.unit === '10').rows.some(r => r.sub === 'arc length'), 'a question with two units counts in both');
     await page.click('#tabs [data-tab="topics"]');
     assert.match(await page.textContent('#topicsCard'), /Unit 9[\s\S]*RefTrig[\s\S]*use sine/);
+    assert.deepEqual(await page.$$eval('#topicsCard thead th', e => e.map(x => x.textContent).slice(3)), ['NG questions', 'NG points', 'All questions', 'On document']);
+    // a saved document of the course
+    await page.evaluate(([a, b]) => { const st = window.__tb.state; st.savedTests = (st.savedTests || []).concat([{ id: 'sv-ref', name: 'Unit 9 Quiz', course: st.course, selected: [a, b], questions: [] }]); }, [ids[0], ids[2]]);
+    await page.click('#tabs [data-tab="bank"]'); await page.click('#tabs [data-tab="topics"]');
+    await page.selectOption('#refDoc', 'sv-ref');
+    assert.match(await page.textContent('#topicsCard tr.ref-on'), /use sine/, 'counts the saved document’s questions');
     await page.click('#topicsCard [data-ref*="use sine"]');
     assert.deepEqual(await page.evaluate(() => { const u = window.__tb.ui(); return [u.tab, u.unit, u.section, u.topic, u.sub]; }), ['pick', '9', '2', 'RefTrig', 'use sine']);
     assert.equal(await page.$$eval('#qlist .qcard', e => e.length), 2);

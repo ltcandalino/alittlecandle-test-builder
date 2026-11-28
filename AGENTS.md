@@ -628,3 +628,4 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
 - **2026-11-28**: her request: **Topics** on the rail (own place, not a sub-tab of Import & backup): topics and subtopics by unit and section with questions, points, and On this document; subtopic opens Pick with its filters. Checked with her Geometry NG bank. 2,069 tests. Not released.
 - **2026-11-28**: her change to Topics: NG questions and All questions columns; points count only Next Generation questions (bank name with `_NG_`).
 - **2026-11-28**: released v0.34.0 (CI, Release green; her local site healthz 0.34.0). SSH to github.com timed out; pushed over HTTPS. Public site (James) still v0.20.1.
+- **2026-11-28**: her change to Topics: columns NG questions, NG points, All questions, On document; **On document** menu (`refDocs`, `ui.refDoc`) picks the document being made or any saved test of that course.
