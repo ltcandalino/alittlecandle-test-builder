@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-11-28
+
 ### Added
 - **Move a whole part** on 2 Set up › Questions: drag the ⠿ handle on a part's heading (or click it and press ↑ ↓) to move all its questions at once: a Test's Part I–IV, a Review's Open response / Multiple choice, a Lesson's Warm Up / Examples / Practice. Parts are numbered again by where they print (the part moved first becomes Part I) and question numbers follow. Each document keeps its own order; Undo puts it back. On a Lesson, Notes and the Essential Concept move with the Examples, the Success Criteria with the Practice.
 
