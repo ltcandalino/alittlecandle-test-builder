@@ -105,6 +105,9 @@ technical detail out of her way. Prints paper tests. Previously used ExamView/Ex
   for chips. Bank files: `{app,kind:'bank',version:1,bank,courses,fields,questions}`, `bankFileData`/`importBankData`
   (same id → update, fields matched by label, html sanitized), `saveBankFiles` (showDirectoryPicker, else downloads).
 - `window.__tb` exposes state/normalize/render/printJobs and `fn` (most internal functions) for tests.
+- Topics place (2026-11-28, her request; `RAIL` 'topics', `renderTopics`): `topicRows(course)` groups that course's questions by unit (each of
+  `unitsOf`), section, topic, subtopic with questions, points, and how many are in `state.selected`; `topicsCard`/`wireTopics`
+  (`ui.refCrs`; a subtopic sets the Pick filters and `ui.crs`, then `go('pick','search')`).
 - Plan 5 release 4 (2026-11-28): picture size = `settings.picSize` + `picSizes[id]` (S .5, M .75, L 1); `buildVersion` uses `picScaled(q)`
   (a copy with `scalePics` widths, `<br>` before a picture that follows words), so every output follows. Two columns = `settings.columns` '2'
   (`colsOn`, reviews/lessons, not the accommodated copy): `fitCols(m)` (from `fitExam`, so preview, `fitPrint`, `fitHtml`/downloads) measures
@@ -622,3 +625,4 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
 - **2026-11-28**: released v0.32.0 (CI, Release green; her local site healthz 0.32.0). Public site (James) still v0.20.1.
 - **2026-11-28**: Plan 5 release 4 built: picture size (page + per question), two columns for reviews and lessons. Trial review and lesson checked in preview, print PDF, Word (LibreOffice, Times copy) and LaTeX: same questions on the same pages and columns (LaTeX drifts by a question on one lesson page). 2,068 tests. Not released.
 - **2026-11-28**: released v0.33.0 (CI, Release green; her local site healthz 0.33.0); Plan 5 done. Public site (James) still v0.20.1.
+- **2026-11-28**: her request: **Topics** on the rail (own place, not a sub-tab of Import & backup): topics and subtopics by unit and section with questions, points, and On this document; subtopic opens Pick with its filters. Checked with her Geometry NG bank. 2,069 tests. Not released.

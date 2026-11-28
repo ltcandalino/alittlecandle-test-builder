@@ -65,6 +65,11 @@ label{display:block}
 .one-col .bgrid{grid-template-columns:minmax(0,1fr)}
 main[data-place=print] .bright{max-width:940px;margin:0 auto;width:100%}
 .place-cards>.wide{grid-column:1/-1}
+/* Import & backup › Topics */
+.ref-wrap{overflow-x:auto}.reftbl{width:100%;border-collapse:collapse;font-size:13px}.reftbl th,.reftbl td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.reftbl .r{text-align:right;white-space:nowrap}.reftbl thead th{font-size:12px;color:var(--muted);position:sticky;top:0;background:var(--panel)}
+.reftbl tr.ref-u th{background:var(--accent-soft);font-size:13px}.reftbl tr.ref-on td{font-weight:600}
+.reftbl .linkbtn{background:none;border:0;padding:0;color:var(--accent);text-align:left;cursor:pointer;font:inherit}.reftbl .linkbtn:hover{text-decoration:underline}
 .sp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .place-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start}
 .savebox{margin-left:auto;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
@@ -3538,7 +3543,7 @@ function printNow(kind){
 }
 window.__printJobs=printJobs;
 var EXP=makeExporter({state:function(){return state;},nVersions:nVersions,testHtml:testHtml,buildVersion:buildVersion,LETTERS:LETTERS,accOn:accOn,accom:accom,accVersion:accVersion,accHtml:accHtml,accSize:accSize,keyHtml:keyHtml,fitHtml:fitHtml,docType:docType,headerText:headerText,docTitle:docTitle,rightLabel:rightLabel,isExamDoc:isExamDoc,lessonTools:lessonTools,lessonCode:lessonCode,lessonSource:lessonSource,num:num,saveFile:saveFile});
-window.__tb={version:APP_VERSION,get state(){return state;},set state(v){state=v;},normalize:function(x){return normalize(x);},uid:function(){return uid();},render:function(){render();},ui:function(){return ui;},printJobs:function(k){return printJobs(k);},fn:{cq:cq,partsHtml:partsHtml,fileBank:fileBank,bankFileName:bankFileName,isTall:isTall,htmlInches:htmlInches,picFont:picFont,svgSize:svgSize,own:own,selGroups:selGroups,picScaled:picScaled,scalePics:scalePics,fitCols:fitCols,colsOn:colsOn,fitPrint:fitPrint,fitHtml:fitHtml,docParts:docParts,movePart:movePart,bmOpen:bmOpen,sortSel:sortSel,copyBank:copyBank,copyQ:copyQ,usersDialog:usersDialog,shareDialog:shareDialog,parseRef:parseRef,clusterOf:clusterOf,fillMeta:fillMeta,examLabel:examLabel,monthName:monthName,sanitize:sanitize,commaSpace:commaSpace,plain:plain,textToHtml:textToHtml,esc:esc,num:num,ptsLabel:ptsLabel,guessCourse:guessCourse,calcLabel:calcLabel,timeLabel:timeLabel,creditsText:creditsText,partKeyOf:partKeyOf,partKind:partKind,romanVal:romanVal,partDir:partDir,letterOf:letterOf,bmChoices:bmChoices,rng:rng,shuffle:shuffle,buildVersion:buildVersion,labelItems:labelItems,testHtml:testHtml,keyHtml:keyHtml,qBody:qBody,printJobs:printJobs,exp:function(){return EXP;},saveTest:saveTest,openSaved:openSaved,savedDiff:savedDiff,isDirty:isDirty,selQ:selQ,accom:accom,accHtml:accHtml,accStyle:accStyle,accClass:accClass,parseText:parseText,migrateSettings:migrateSettings,normalize:normalize,autoTitle:autoTitle,docTitle:docTitle,rightLabel:rightLabel,headerText:headerText,lessonCode:lessonCode,lessonSource:lessonSource,lessonTools:lessonTools,roleOf:roleOf,reviewKind:reviewKind,isBonus:isBonus,headerSvg:headerSvg,lessonFootSvg:lessonFootSvg,pageGeom:pageGeom,fitExam:fitExam,headers:headers,recapRows:recapRows,placeOf:placeOf,browseBanks:browseBanks,curSub:curSub,go:go,subsOf:subsOf,spacing:spacing,spaceOf:spaceOf,switchCourse:switchCourse,selectedQs:selectedQs,nVersions:nVersions,totalPts:totalPts,docType:docType,isExamDoc:isExamDoc,persist:persist,idbGet:idbGet,stateKey:stateKey,splitNY:splitNY,isMixed:isMixed,needs:needs,unitGuesses:unitGuesses,addField:addField,setF:setF,getF:getF,bankFileData:bankFileData,bankFileName:bankFileName,importBankData:importBankData,isBankFile:isBankFile}};
+window.__tb={version:APP_VERSION,get state(){return state;},set state(v){state=v;},normalize:function(x){return normalize(x);},uid:function(){return uid();},render:function(){render();},ui:function(){return ui;},printJobs:function(k){return printJobs(k);},fn:{cq:cq,partsHtml:partsHtml,fileBank:fileBank,bankFileName:bankFileName,isTall:isTall,htmlInches:htmlInches,picFont:picFont,svgSize:svgSize,own:own,selGroups:selGroups,topicRows:topicRows,picScaled:picScaled,scalePics:scalePics,fitCols:fitCols,colsOn:colsOn,fitPrint:fitPrint,fitHtml:fitHtml,docParts:docParts,movePart:movePart,bmOpen:bmOpen,sortSel:sortSel,copyBank:copyBank,copyQ:copyQ,usersDialog:usersDialog,shareDialog:shareDialog,parseRef:parseRef,clusterOf:clusterOf,fillMeta:fillMeta,examLabel:examLabel,monthName:monthName,sanitize:sanitize,commaSpace:commaSpace,plain:plain,textToHtml:textToHtml,esc:esc,num:num,ptsLabel:ptsLabel,guessCourse:guessCourse,calcLabel:calcLabel,timeLabel:timeLabel,creditsText:creditsText,partKeyOf:partKeyOf,partKind:partKind,romanVal:romanVal,partDir:partDir,letterOf:letterOf,bmChoices:bmChoices,rng:rng,shuffle:shuffle,buildVersion:buildVersion,labelItems:labelItems,testHtml:testHtml,keyHtml:keyHtml,qBody:qBody,printJobs:printJobs,exp:function(){return EXP;},saveTest:saveTest,openSaved:openSaved,savedDiff:savedDiff,isDirty:isDirty,selQ:selQ,accom:accom,accHtml:accHtml,accStyle:accStyle,accClass:accClass,parseText:parseText,migrateSettings:migrateSettings,normalize:normalize,autoTitle:autoTitle,docTitle:docTitle,rightLabel:rightLabel,headerText:headerText,lessonCode:lessonCode,lessonSource:lessonSource,lessonTools:lessonTools,roleOf:roleOf,reviewKind:reviewKind,isBonus:isBonus,headerSvg:headerSvg,lessonFootSvg:lessonFootSvg,pageGeom:pageGeom,fitExam:fitExam,headers:headers,recapRows:recapRows,placeOf:placeOf,browseBanks:browseBanks,curSub:curSub,go:go,subsOf:subsOf,spacing:spacing,spaceOf:spaceOf,switchCourse:switchCourse,selectedQs:selectedQs,nVersions:nVersions,totalPts:totalPts,docType:docType,isExamDoc:isExamDoc,persist:persist,idbGet:idbGet,stateKey:stateKey,splitNY:splitNY,isMixed:isMixed,needs:needs,unitGuesses:unitGuesses,addField:addField,setF:setF,getF:getF,bankFileData:bankFileData,bankFileName:bankFileName,importBankData:importBankData,isBankFile:isBankFile}};
 
 /* ================= plain-text import ================= */
 function parseText(txt,bank,topic){
@@ -3605,7 +3610,7 @@ function switchCourse(name){
    and only the current one shows. Old ui.tab values ('build') still open in the right place. */
 var RAIL=[['pick','1','Pick questions','M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11'],['setup','2','Set up','M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4'],
   ['print','3','Print','M7 9V4h10v5M7 17H5V10h14v7h-2M7 14h10v6H7z'],null,
-  ['bank','','Question bank','M5 4h14v16H5zM9 8h6M9 12h6M9 16h4'],['io','','Import & backup','M12 4v11M8 8l4-4 4 4M5 15v4h14v-4']];
+  ['bank','','Question bank','M5 4h14v16H5zM9 8h6M9 12h6M9 16h4'],['topics','','Topics','M4 5h16v14H4zM4 10h16M10 5v14'],['io','','Import & backup','M12 4v11M8 8l4-4 4 4M5 15v4h14v-4']];
 var BUILD_PLACES={setup:1,print:1};
 // older places (Plan 4 had Arrange and Format steps; before that one Build & print tab) open the matching Set up panel
 var OLD_PLACE={build:['setup','questions'],arrange:['setup','questions'],format:['setup','doc']},OLD_SUB={order:'questions',parts:'page'};
@@ -3654,7 +3659,7 @@ function showPlace(){
     $('#nextStep').onclick=function(){go(nx.p,nx.s);};}
 }
 function render(){ui.tab=placeOf();renderTabs();var p=ui.tab,sb=curSub(p);
-  if(BUILD_PLACES[p])renderBuild();else if(p==='pick'&&sb==='browse')renderBrowse();else if(p==='io'||(p==='pick'&&sb!=='search')||(p==='bank'&&sb==='fields'))renderIO();else renderBank();}
+  if(BUILD_PLACES[p])renderBuild();else if(p==='topics')renderTopics();else if(p==='pick'&&sb==='browse')renderBrowse();else if(p==='io'||(p==='pick'&&sb!=='search')||(p==='bank'&&sb==='fields'))renderIO();else renderBank();}
 document.addEventListener('keydown',function(e){if(!e.altKey||e.ctrlKey||e.metaKey)return;var t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;var m=/^Digit([1-3])$/.exec(e.code||'');if(!m)return;e.preventDefault();go(RAIL[+m[1]-1][0]);});
 
 /* ================= bank tab ================= */
@@ -4882,6 +4887,34 @@ function restoreChoice(incoming,saved){
   $('#rsReplace').focus();
 }
 function renderIO(){_renderIO();showPlace();}
+/* Topics, its own place on the rail (her request 2026-11-28): every topic and subtopic of a course by unit and section, with how many questions
+   and points the banks have and how many are on the document, so she can see what a test covers. A question with several units counts
+   in each. A subtopic opens 1 Pick questions with those filters. */
+function topicRows(c){
+  var on={};state.selected.forEach(function(id){on[id]=1;});
+  var units={};state.questions.forEach(function(q){if(!inCourse(q,c))return;var us=unitsOf(q);if(!us.length)us=['__none'];
+    us.forEach(function(u){var U=units[u]=units[u]||{n:0,p:0,d:0,rows:{}},k=[q.section||'',q.topic||'',q.subtopic||''].join('\u0001'),R=U.rows[k]=U.rows[k]||{sec:q.section||'',topic:q.topic||'',sub:q.subtopic||'',n:0,p:0,d:0};
+      var p=num(q.points,1);R.n++;R.p+=p;U.n++;U.p+=p;if(on[q.id]){R.d++;U.d++;}});});
+  return natSort(Object.keys(units)).map(function(u){var U=units[u];
+    return {unit:u,n:U.n,p:U.p,d:U.d,rows:Object.keys(U.rows).map(function(k){return U.rows[k];}).sort(function(a,b){var o={numeric:true};
+      return String(a.sec||'~').localeCompare(String(b.sec||'~'),undefined,o)||String(a.topic||'~').localeCompare(String(b.topic||'~'),undefined,o)||String(a.sub||'~').localeCompare(String(b.sub||'~'),undefined,o);})};});
+}
+function topicsCard(){
+  var c=state.courses.indexOf(ui.refCrs)>=0?ui.refCrs:state.course,U=topicRows(c),pts=function(p){return Math.round(p*100)/100;};
+  var h='<h2>Topics</h2><p class="note" style="margin-top:0">Every topic and subtopic in a course, by unit and section, with how many questions and points your banks have. <b>On this document</b> counts the questions on the test you’re making. Click a subtopic to find its questions.</p>'+
+    '<div class="actions"><label><span class="lbl">Course</span> <select id="refCrs">'+state.courses.map(function(x){return '<option'+(x===c?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select></label></div>';
+  if(!U.length)return h+'<p class="note">No questions in '+esc(c)+' yet.</p>';
+  return h+'<div class="ref-wrap"><table class="reftbl"><thead><tr><th>Section</th><th>Topic</th><th>Subtopic</th><th class="r">Questions</th><th class="r">Points</th><th class="r">On this document</th></tr></thead>'+
+    U.map(function(u){return '<tbody><tr class="ref-u"><th colspan="3">'+(u.unit==='__none'?'No unit':'Unit '+esc(u.unit))+'</th><th class="r">'+u.n+'</th><th class="r">'+pts(u.p)+'</th><th class="r">'+(u.d||'')+'</th></tr>'+
+      u.rows.map(function(r){return '<tr'+(r.d?' class="ref-on"':'')+'><td>'+esc(r.sec||'—')+'</td><td>'+esc(r.topic||'(no topic)')+'</td><td>'+(r.sub||r.topic?'<button class="linkbtn" data-ref="'+esc(JSON.stringify([u.unit==='__none'?'':u.unit,r.sec,r.topic,r.sub]))+'" title="Find these questions on 1 Pick questions">'+esc(r.sub||'(no subtopic)')+'</button>':'—')+'</td><td class="r">'+r.n+'</td><td class="r">'+pts(r.p)+'</td><td class="r">'+(r.d||'')+'</td></tr>';}).join('')+'</tbody>';}).join('')+'</table></div>';
+}
+function renderTopics(){$('#main').innerHTML='<div class="place-cards"><div class="card wide" id="topicsCard">'+topicsCard()+'</div></div>';wireTopics();showPlace();}
+function wireTopics(){
+  var s=$('#refCrs');if(s)s.onchange=function(){ui.refCrs=this.value;saveUi();$('#topicsCard').innerHTML=topicsCard();wireTopics();};
+  $$('[data-ref]').forEach(function(b){b.onclick=function(){var v=JSON.parse(b.dataset.ref),c=state.courses.indexOf(ui.refCrs)>=0?ui.refCrs:state.course;
+    ['q','bank','type','std','source','year','month','cluster','need'].forEach(function(k){ui[k]='';});
+    ui.unit=v[0];ui.section=v[1]||'';ui.topic=v[2]||'';ui.sub=v[3]||'';ui.crs=c===state.course?'':c;ui.limit=40;saveUi();go('pick','search');};});
+}
 function _renderIO(){
   var main=$('#main'),bc=bankCounts(),bnames=Object.keys(bc).sort();
   main.innerHTML='<div class="place-cards">'+

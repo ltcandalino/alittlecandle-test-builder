@@ -20,6 +20,13 @@ A bank without units or sections opens straight to its questions. Browsing never
 
 A question taught in more than one unit has its units separated by commas, like **10, 11**. It shows under each of those units when you browse or filter by unit, and its card says **Units 10, 11**.
 
+## Topics
+
+**Topics** on the rail lists every topic and subtopic of a course, by unit and section. For each one it shows how many questions
+and points your banks have, and **On this document** shows how many are on the test you're making, so you can see what a test
+covers and what it leaves out. Each unit's row has its totals. Choose another course from the **Course** menu. Click a subtopic
+to see its questions on **1 Pick questions**. A question labeled with two units counts under both.
+
 ## Finding questions
 
 On **1 Pick questions**, the **Course** menu right after Search starts on your document's course. Choose another of your courses, or
