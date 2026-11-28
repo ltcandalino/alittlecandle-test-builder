@@ -66,8 +66,8 @@ label{display:block}
 main[data-place=print] .bright{max-width:940px;margin:0 auto;width:100%}
 .place-cards>.wide{grid-column:1/-1}
 /* Import & backup › Topics */
-.ref-wrap{overflow-x:auto}.reftbl{width:100%;border-collapse:collapse;font-size:13px}.reftbl th,.reftbl td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-.reftbl .r{text-align:right;white-space:nowrap}.reftbl thead th{font-size:12px;color:var(--muted);position:sticky;top:0;background:var(--panel)}
+.ref-wrap{overflow-x:auto}.reftbl{width:auto;border-collapse:collapse;font-size:13px}.reftbl th,.reftbl td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.reftbl .r{text-align:right;white-space:nowrap}.reftbl .c{text-align:center;white-space:nowrap}.reftbl th.fit,.reftbl td.r{white-space:nowrap}.reftbl thead th{font-size:12px;color:var(--muted);position:sticky;top:0;background:var(--panel)}
 .reftbl tr.ref-u th{background:var(--accent-soft);font-size:13px}.reftbl tr.ref-on td{font-weight:600}
 .reftbl .linkbtn{background:none;border:0;padding:0;color:var(--accent);text-align:left;cursor:pointer;font:inherit}.reftbl .linkbtn:hover{text-decoration:underline}
 .sp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
@@ -4910,9 +4910,9 @@ function topicsCard(){
     '<div class="actions"><label><span class="lbl">Course</span> <select id="refCrs">'+state.courses.map(function(x){return '<option'+(x===c?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select></label>'+
     (docs.length?'<label><span class="lbl">On document</span> <select id="refDoc">'+docs.map(function(d){return '<option value="'+esc(d.id)+'"'+(d===doc?' selected':'')+'>'+esc(d.name||'Untitled')+'</option>';}).join('')+'</select></label>':'')+'</div>';
   if(!U.length)return h+'<p class="note">No questions in '+esc(c)+' yet.</p>';
-  return h+'<div class="ref-wrap"><table class="reftbl"><thead><tr><th>Section</th><th>Topic</th><th>Subtopic</th><th class="r">NG questions</th><th class="r">NG points</th><th class="r">All questions</th><th class="r">On document</th></tr></thead>'+
-    U.map(function(u){return '<tbody><tr class="ref-u"><th colspan="3">'+(u.unit==='__none'?'No unit':'Unit '+esc(u.unit))+'</th><th class="r">'+u.ng+'</th><th class="r">'+pts(u.p)+'</th><th class="r">'+u.n+'</th><th class="r">'+(u.d||'')+'</th></tr>'+
-      u.rows.map(function(r){return '<tr'+(r.d?' class="ref-on"':'')+'><td>'+esc(r.sec||'—')+'</td><td>'+esc(r.topic||'(no topic)')+'</td><td>'+(r.sub||r.topic?'<button class="linkbtn" data-ref="'+esc(JSON.stringify([u.unit==='__none'?'':u.unit,r.sec,r.topic,r.sub]))+'" title="Find these questions on 1 Pick questions">'+esc(r.sub||'(no subtopic)')+'</button>':'—')+'</td><td class="r">'+r.ng+'</td><td class="r">'+pts(r.p)+'</td><td class="r">'+r.n+'</td><td class="r">'+(r.d||'')+'</td></tr>';}).join('')+'</tbody>';}).join('')+'</table></div>';
+  return h+'<div class="ref-wrap"><table class="reftbl"><thead><tr><th class="c">Section</th><th class="fit">Topic</th><th class="fit">Subtopic</th><th class="c">NG questions</th><th class="c">NG points</th><th class="c">All questions</th><th class="r fit">On document</th></tr></thead>'+
+    U.map(function(u){return '<tbody><tr class="ref-u"><th colspan="3">'+(u.unit==='__none'?'No unit':'Unit '+esc(u.unit))+'</th><th class="c">'+u.ng+'</th><th class="c">'+pts(u.p)+'</th><th class="c">'+u.n+'</th><th class="r">'+(u.d||'')+'</th></tr>'+
+      u.rows.map(function(r){return '<tr'+(r.d?' class="ref-on"':'')+'><td class="c">'+esc(r.sec||'—')+'</td><td class="fit">'+esc(r.topic||'(no topic)')+'</td><td class="fit">'+(r.sub||r.topic?'<button class="linkbtn" data-ref="'+esc(JSON.stringify([u.unit==='__none'?'':u.unit,r.sec,r.topic,r.sub]))+'" title="Find these questions on 1 Pick questions">'+esc(r.sub||'(no subtopic)')+'</button>':'—')+'</td><td class="c">'+r.ng+'</td><td class="c">'+pts(r.p)+'</td><td class="c">'+r.n+'</td><td class="r">'+(r.d||'')+'</td></tr>';}).join('')+'</tbody>';}).join('')+'</table></div>';
 }
 function renderTopics(){$('#main').innerHTML='<div class="place-cards"><div class="card wide" id="topicsCard">'+topicsCard()+'</div></div>';wireTopics();showPlace();}
 function wireTopics(){
