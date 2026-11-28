@@ -6,10 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- **Topics**: columns in the order NG questions, NG points, All questions, On document. The **On document** menu counts the document you're making or any saved document of that course. The Next Generation columns are only for the Regents courses (Algebra 1, Geometry, Algebra 2, Geometry/Algebra 2 Advanced, Algebra 2/Precalculus Advanced); other courses show **Questions** and **Points** for all their questions. Columns fit their text; section and counts are centered.
+
 ## [0.34.0] - 2026-11-28
 
 ### Added
-- **Topics** on the rail (under Question bank): every topic and subtopic of a course, by unit and section, with how many questions your banks have for each (Next Generation banks, the ones named …_NG_…, and all banks), the points of the Next Generation questions, and how many are on a document: the one you're making or any saved one of that course. Next Generation columns are for the Regents courses (Algebra 1, Geometry, Algebra 2, Geometry/Algebra 2 Advanced, Algebra 2/Precalculus Advanced); other courses show Questions and Points for all their questions. Columns fit their text. Pick another course from its menu. Click a subtopic to see its questions on 1 Pick questions.
+- **Topics** on the rail (under Question bank): every topic and subtopic of a course, by unit and section, with how many questions your banks have for each (Next Generation banks, the ones named …_NG_…, and all banks), the points of the Next Generation questions, and how many are on the document you're making. Pick another course from its menu. Click a subtopic to see its questions on 1 Pick questions.
 
 ## [0.33.0] - 2026-11-28
 
