@@ -932,10 +932,17 @@ describe('Topics (its own place on the rail)', () => {
       { type: 'es', html: 'Ref two', unit: '9', section: '2', topic: 'RefTrig', subtopic: 'use sine', points: 4 },
       { type: 'es', html: 'Ref three', unit: '9, 10', section: '5', topic: 'RefCircles', subtopic: 'arc length', points: 2 }]);
     await select(page, [ids[1]]);
-    const rows = await page.evaluate(() => window.__tb.fn.topicRows(window.__tb.state.course));
+    await page.evaluate(() => { const st = window.__tb.state; if (!st.courses.includes('Geometry')) st.courses.push('Geometry'); st.questions.filter(q => /^Ref /.test(q.html)).forEach(q => { q.courses = ['Geometry']; q.course = 'Geometry'; }); window.__tb.fn.switchCourse('Geometry'); });
+    await select(page, [ids[1]]);
+    const rows = await page.evaluate(() => window.__tb.fn.topicRows('Geometry'));
     const u9 = rows.find(r => r.unit === '9'), sine = u9.rows.find(r => r.sub === 'use sine');
     assert.deepEqual([sine.ng, sine.n, sine.p, sine.d], [1, 2, 2, 1], 'one NG question of two, points from the NG one only, one on the document');
     assert.ok(rows.find(r => r.unit === '10').rows.some(r => r.sub === 'arc length'), 'a question with two units counts in both');
+    assert.deepEqual(await page.evaluate(() => ['Algebra 1', 'Geometry', 'Algebra II', 'Geometry/Algebra 2 Advanced', 'Algebra 2 / Precalculus Advanced', 'AP Calculus', 'Precalculus'].map(window.__tb.fn.regentsCourse)),
+      [true, true, true, true, true, false, false], 'NG only in Regents courses');
+    const ap = await page.evaluate(() => { const st = window.__tb.state; st.questions.filter(q => /^Ref /.test(q.html)).forEach(q => { q.courses = ['Geometry', 'AP Calculus']; }); if (!st.courses.includes('AP Calculus')) st.courses.push('AP Calculus');
+      return window.__tb.fn.topicRows('AP Calculus').find(r => r.unit === '9').rows.find(r => r.sub === 'use sine').p; });
+    assert.equal(ap, 6, 'any other course: points of all its questions');
     await page.click('#tabs [data-tab="topics"]');
     assert.match(await page.textContent('#topicsCard'), /Unit 9[\s\S]*RefTrig[\s\S]*use sine/);
     assert.deepEqual(await page.$$eval('#topicsCard thead th', e => e.map(x => x.textContent).slice(3)), ['NG questions', 'NG points', 'All questions', 'On document']);

@@ -29,6 +29,10 @@ making or any saved one of that course. Rows with questions on it are bold, so y
 leaves out. Each unit's row has its totals. Choose another course from the **Course** menu. Click a subtopic to see its questions
 on **1 Pick questions**. A question labeled with two units counts under both.
 
+The Next Generation columns are only for the Regents courses: Algebra 1, Geometry, Algebra 2, Geometry/Algebra 2 Advanced and
+Algebra 2/Precalculus Advanced. Any other course (AP, Precalculus, Statistics…) shows **Questions** and **Points** for all its
+questions, then **On document**.
+
 ## Finding questions
 
 On **1 Pick questions**, the **Course** menu right after Search starts on your document's course. Choose another of your courses, or
