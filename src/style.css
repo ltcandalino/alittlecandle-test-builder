@@ -368,13 +368,16 @@ kbd{font-family:inherit;font-size:11px;border:1px solid var(--line2);border-bott
 .doctypes button+button{border-left:1px solid var(--line)}
 .doctypes button.on{background:var(--accent);color:#fff}
 .sel button.bmt.on{background:#fff4d6;color:#8a5a00}
-.sel .rolesel{font-size:11px;padding:2px 4px;margin-right:4px}
+.sel .rolesel,.sel .picsz{font-size:11px;padding:2px 4px;margin-right:4px}.sel .picsz{width:auto}
 .sel .exc{display:block;width:100%;margin-top:4px;font-size:12px;padding:3px 6px}
 .pv-head{margin:-.25in 0 .18in}
 .pv-head img{display:block;max-width:100%;height:auto!important}
 /* review */
 .rv-title{text-align:center;font-family:Helvetica,Arial,sans-serif;margin:4pt 0 2pt}
 table.rv{width:100%;border-collapse:collapse;table-layout:fixed}
+/* two columns (reviews, lessons): bands that never split; see fitCols */
+.pt .cb{display:flex;gap:21.6pt;align-items:flex-start;break-inside:avoid}.pt .cb>.cc{flex:1 1 0;min-width:0}.pt .cb-new{break-before:page}
+.pt .cc .q-img{max-width:100%}
 table.rv td{border:0;padding:3pt 5pt;vertical-align:top} /* Review: no borders (her choice 2026-11-15) */
 table.rv tr.rv-h td{font-weight:700;break-after:avoid}
 table.rv tr.rv-q{break-inside:avoid}

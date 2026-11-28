@@ -105,6 +105,12 @@ technical detail out of her way. Prints paper tests. Previously used ExamView/Ex
   for chips. Bank files: `{app,kind:'bank',version:1,bank,courses,fields,questions}`, `bankFileData`/`importBankData`
   (same id → update, fields matched by label, html sanitized), `saveBankFiles` (showDirectoryPicker, else downloads).
 - `window.__tb` exposes state/normalize/render/printJobs and `fn` (most internal functions) for tests.
+- Plan 5 release 4 (2026-11-28): picture size = `settings.picSize` + `picSizes[id]` (S .5, M .75, L 1); `buildVersion` uses `picScaled(q)`
+  (a copy with `scalePics` widths, `<br>` before a picture that follows words), so every output follows. Two columns = `settings.columns` '2'
+  (`colsOn`, reviews/lessons, not the accommodated copy): `fitCols(m)` (from `fitExam`, so preview, `fitPrint`, `fitHtml`/downloads) measures
+  rows (review) or blocks after `.ls-target` (lesson) at column width and packs them into `.cb` bands (two `.cc`, break-inside:avoid,
+  `.cb-new` starts a page; a wide table → `table.rv.cb-w` across both). `pvBlocks` carries a table's page start to its first row.
+  Word: a band is a two-cell `cantSplit` row; LaTeX: two minipages, review tables as tabular (`inCol`), big pictures on their own line.
 - Plan 5 release 3 (2026-11-28): `docParts(qs)` {keyOf, keys, explicit} is the one place for a document's parts in print order (used by
   `buildVersion`, `selGroups`, `lessonHtml`); `inPartOrder` applies `settings.partOrder[docType]` (her drag on a `.sel-h` heading, `movePart`,
   `wireParts`; parts without questions keep their place). `partName` renumbers "Part N" names by position. `bmOpen(q)` (bimodal without
@@ -327,7 +333,7 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
 - [ ] Her request 2026-11-26: the app should draw piecewise functions with the big curly brace (LaTeX `\begin{cases}` → app math, print,
       Word, LaTeX). Until then the eMath scripts write pieces inline (`ema1_lib.write`); re-run them once the app can draw it.
 - [ ] Noticed 2026-11-25: sync (`hostImages`) moves pictures in questions and choices to picture storage, but not pictures in answers; those stay inside the question.
-- [ ] PLAN.md **Plan 5** (approved 2026-11-28): releases 1 + data step (v0.30.0) and 2 (v0.31.0) released; release 3 built (not released); release 4 (picture sizes, two columns) next.
+- [ ] PLAN.md **Plan 5** (approved 2026-11-28): releases 1 + data step (v0.30.0) and 2 (v0.31.0) released; release 3 released (v0.32.0); release 4 built (not released).
 - [ ] PLAN.md **Plan 3** (approved 2026-11-14): shared question database: owner + Public/Private per
       question, banks as lists, admin-made groups, editors per bank, Share one question, one copy per Regents question,
       personal copies that notice updates, history, comments, review status (another editor marks Ready), offline cache.
@@ -617,3 +623,4 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
 - **2026-11-28**: Plan 5 release 3 built: drag a whole part (test parts, review sections, lesson sections) in 2 Set up › Questions, parts renumber; bimodal without choices acts as short answer. 2,064 tests. Not released.
 - **2026-11-28**: her OK on the 2 Math B subtopics. Sequential III (Convert to JSON chat): 12 ExamView banks → bank folders and `Bank files/SequentialIII_PreCC_1980-2004_Bank.json` (2,265 questions, ExamView pictures; no new subtopics). `bank-folder.cjs` matches SEQUENTIAL III banks to COURSE III covers. All the older ExamView folders are converted.
 - **2026-11-28**: released v0.32.0 (CI, Release green; her local site healthz 0.32.0). Public site (James) still v0.20.1.
+- **2026-11-28**: Plan 5 release 4 built: picture size (page + per question), two columns for reviews and lessons. Trial review and lesson checked in preview, print PDF, Word (LibreOffice, Times copy) and LaTeX: same questions on the same pages and columns (LaTeX drifts by a question on one lesson page). 2,068 tests. Not released.

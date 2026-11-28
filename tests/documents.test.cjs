@@ -520,4 +520,46 @@ test('four pictures side by side (the choices I–IV drawn as four) print two by
   assert.ok(r2.inches > 1.5 && r2.inches < 2.2, 'one row tall: ' + r2.inches);
 });
 
+test('picture size: Large keeps the size; Medium and Small for the page or one question; the bank question never changes', async () => {
+  const pic = '<img class="q-img" src="data:image/svg+xml;base64,' + Buffer.from("<svg xmlns='http://www.w3.org/2000/svg' width='144pt' height='72pt'/>").toString('base64') + '" style="width:2in">';
+  const [a, b] = await addQuestions(page, [{ type: 'es', html: 'Graph it.' + pic, points: 4 }, { type: 'es', html: pic + ' Name it.', points: 4 }]);
+  await select(page, [a, b]); await settings(page, { docType: 'review', versions: 1, shuffleQ: false });
+  const widths = () => page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.__tb.fn.testHtml(window.__tb.fn.labelItems(window.__tb.fn.buildVersion(0)), 0, {});
+    return [...d.querySelectorAll('img.q-img')].map(i => i.style.width); });
+  assert.deepEqual(await widths(), ['2in', '2in'], 'Large = the question’s own size');
+  await settings(page, { picSize: 'S' });
+  assert.deepEqual(await widths(), ['1in', '1in'], 'Small = 50%');
+  await settings(page, { picSize: 'S', picSizes: { [b]: 'M' } });
+  assert.deepEqual(await widths(), ['1in', '1.5in'], 'one question Medium');
+  const h = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.__tb.fn.testHtml(window.__tb.fn.labelItems(window.__tb.fn.buildVersion(0)), 0, {}); return d.innerHTML; });
+  assert.match(h, /Graph it\.<br><img/, 'a smaller picture after words starts its own line');
+  assert.equal(await page.evaluate(id => window.__tb.state.questions.find(q => q.id === id).html.includes('width:2in'), a), true, 'bank question unchanged');
+  await settings(page, { picSize: 'L', picSizes: {} });
+});
+
+test('two columns on a review: bands of two columns, every question once and in order; one column and the accommodated copy unchanged; (Word and LaTeX: export tests)', async () => {
+  const wide = '<table class="q-tbl q-grid"><tr>' + ['Temperature (°F)', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(x => '<td>' + x + '</td>').join('') + '</tr></table>';
+  const specs = [];
+  for (let i = 1; i <= 10; i++) specs.push({ type: 'mc', html: 'Q' + i + ' Which point is on the line?', choices: ['(0, 1)', '(1, 1)', '(2, 0)', '(3, 3)'], answer: 0 });
+  for (let i = 11; i <= 16; i++) specs.push({ type: 'es', html: 'Q' + i + ' Prove it.' + (i === 13 ? wide : ''), space: 1.5, points: 4 });
+  const qs = await addQuestions(page, specs);
+  await select(page, qs); await settings(page, { docType: 'review', versions: 1, shuffleQ: false, columns: '2' });
+  const r = await page.evaluate(async () => { const f = window.__tb.fn, h = f.testHtml(f.labelItems(f.buildVersion(0)), 0, {}), out = await f.fitHtml(h), d = document.createElement('div'); d.innerHTML = out;
+    return { bands: d.querySelectorAll('.cb').length, cols: [...d.querySelectorAll('.cb')].map(b => b.querySelectorAll(':scope > .cc').length), wide: d.querySelectorAll('table.rv.cb-w').length,
+      order: [...d.querySelectorAll('.rv-q .pt-qt')].map(x => x.textContent.split(' ')[0]), newPage: d.querySelectorAll('.cb-new').length };
+  });
+  assert.ok(r.bands >= 1 && r.cols.every(n => n === 2), JSON.stringify(r));
+  assert.equal(r.wide, 1, 'the wide table spans both columns');
+  assert.deepEqual(r.order, ['Q11', 'Q12', 'Q13', 'Q14', 'Q15', 'Q16', 'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10'], 'every question once, in order');
+  assert.ok(r.newPage >= 1, 'at least one band starts a new page');
+  // the preview uses the same bands
+  await page.evaluate(() => window.__tb.fn.go('setup', 'doc')); await page.waitForTimeout(600);
+  assert.ok(await page.$$eval('.pv-page .cb', e => e.length) > 0, 'preview shows the columns');
+  const acc = await page.evaluate(async () => { const f = window.__tb.fn; window.__tb.state.settings.accom = { on: true, version: 0 }; const out = await f.fitHtml(f.accHtml(0), true); return /class="cb/.test(out); });
+  assert.equal(acc, false, 'accommodated copy stays in one column');
+  await settings(page, { columns: '1', accom: { on: false } });
+  assert.equal(await page.evaluate(async () => { const f = window.__tb.fn; return /class="cb/.test(await f.fitHtml(f.testHtml(f.labelItems(f.buildVersion(0)), 0, {}))); }), false, 'one column: no bands');
+  await settings(page, { docType: 'test' });
+});
+
 test('no page errors (last test)', () => assert.deepEqual(errors, []));

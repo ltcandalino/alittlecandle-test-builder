@@ -102,6 +102,14 @@ panel, and from the last one to **3 Print**.
 Arial until you pick). It only changes pictures drawn for the app (SVG); scanned pictures keep the letters they have.
 Your choice is yours alone: colleagues who use the same questions see the pictures in their own choice.
 
+**Picture size** makes every picture on the document **Large** (the size it has in the bank, the usual), **Medium** (75%) or
+**Small** (50%). To change one question's pictures, use its **Pictures** menu in **2 Set up › Questions**. Your bank questions
+never change. A picture never gets wider than its column.
+
+**Columns** (reviews and lessons): **2 columns** fills the left column, then the right, then the next page. A heading stays with
+the question under it, and a table too wide for a column goes across both. The preview shows the pages exactly as they print,
+and Word and LaTeX downloads break pages in the same places. The accommodated copy always prints in one column.
+
 **Putting questions in order (2 Set up › Questions).** The list shows the questions the way they will print, with the
 numbers they will have. A Review lists **Open response** first, then **Multiple choice**; a Lesson lists **Warm Up**,
 **Examples** and **Practice**; a Test with **Group into parts** lists its parts; bonus questions come last. Each heading says

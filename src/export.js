@@ -319,6 +319,9 @@ function makeExporter(A) {
     block: function (el) {
       var cls = el.className || '', tag = el.tagName.toLowerCase(), W = this.cur.width, self = this;
       if (tag === 'style' || /\bcl-runfoot\b/.test(cls)) return '';
+      if (/(^|\s)cb(\s|$)/.test(cls)) { var cw = Math.round(W / 2); // two columns: one row that never splits, so Word breaks pages between bands like the preview
+        return this.bare([cw, cw], '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + [0, 1].map(function (i) { return self.cell(cw, self.within(cw, function () { return el.children[i] ? self.blocks(el.children[i]) : ''; })); }).join('') + '</w:tr>') +
+          '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>'; }
       if (/\bcl-name\b/.test(cls)) return this.exam ? this.p(this.t('Name: ') + this.tab() + this.tab() + this.t('Date: ') + this.tab(), { tabs: [['left', 3.64 * TW, 'underscore'], ['left', 5.11 * TW], ['right', W, 'underscore']] })
         : this.p(this.t('Name: ') + this.tab() + this.tab() + this.t('Date: ') + this.tab(), { tabs: [['left', W * 0.56, 'underscore'], ['left', W * 0.62], ['right', W, 'underscore']] });
       if (/\bcl-title\b/.test(cls)) return this.p(this.t(textOf(el.children[0]), { b: true }) + this.tab() + this.t(textOf(el.children[1]), { b: true }), { tabs: [['right', W]], lines: 1.15 });
@@ -632,7 +635,8 @@ function makeExporter(A) {
       var im = this.imgs[src]; if (!im) return '';
       if (!this.names[src]) { var n = 'images/img' + (this.files.length + 1) + '.' + (im.ext === 'jpeg' ? 'jpg' : 'png'); this.files.push({ name: n, data: im.data }); this.names[src] = n; }
       var w = Math.min(wIn || im.wIn, this.width);
-      return '\\includegraphics[width=' + (Math.round(w * 100) / 100) + 'in]{' + this.names[src] + '}';
+      var g = '\\includegraphics[width=' + (Math.round(w * 100) / 100) + 'in]{' + this.names[src] + '}';
+      return this.inCol && w > this.width / 2 ? '\\par{\\centering ' + g + '\\par}' : g; // in a narrow column a picture gets its own line
     },
     para: function (rs) { var t = this.runs(rs).trim(); return t ? t + '\\par\n' : ''; },
     blocks: function (root) { var self = this; return Array.prototype.map.call(root.children, function (el) { return self.block(el); }).join(''); },
@@ -647,6 +651,9 @@ function makeExporter(A) {
     block: function (el) {
       var cls = el.className || '', tag = el.tagName.toLowerCase(), self = this;
       if (tag === 'style' || /\bcl-runfoot\b/.test(cls)) return '';
+      if (/(^|\s)cb(\s|$)/.test(cls)) { var keep = this.width, cw = Math.floor((keep - 0.3) / 2 * 100) / 100; this.width = cw; this.inCol = true; // two columns: minipages never split
+        var cols = [0, 1].map(function (i) { return '\\begin{minipage}[t]{' + cw + 'in}\\vspace{0pt}\\raggedright ' + (el.children[i] ? self.blocks(el.children[i]) : '') + '\\end{minipage}'; });
+        this.width = keep; this.inCol = false; return '\\par\\noindent' + cols.join('\\hfill') + '\\par\\smallskip\n'; }
       if (/\bcl-name\b/.test(cls)) return 'Name: \\rule{3.4in}{0.4pt}\\hfill Date: \\rule{1.9in}{0.4pt}\\par\\medskip\n';
       if (/\bcl-title\b/.test(cls)) return '\\textbf{' + this.uniText(textOf(el.children[0])) + '}\\hfill\\textbf{' + this.uniText(textOf(el.children[1])) + '}\\par\\vspace{3pt}\n';
       if (/\bcl-acc\b/.test(cls)) return '\\medskip' + Array.prototype.map.call(el.querySelectorAll('i'), function (i) { return '\\textit{' + self.uniText(textOf(i)) + '}'; }).join('\\hfill ') + '\\par\\vspace{3pt}\n';
@@ -719,7 +726,8 @@ function makeExporter(A) {
       var widths = isRv ? [0.35, W - 0.35] : null; if (!widths) { widths = []; for (var k = 0; k < ncol; k++) widths.push(W / ncol); }
       var ruled = !isKey && !isRv, bar = ruled ? '|' : ''; // Review: no borders
       var colspec = bar + widths.map(function (w) { return (grid ? '>{\\centering\\arraybackslash}' : '') + 'p{\\dimexpr' + (Math.round(w * 100) / 100) + 'in-2\\tabcolsep}'; }).join(bar) + bar;
-      var h = (isRv || isKey ? '\\begin{longtable}{' + colspec + '}' : '\\begin{tabular}{' + colspec + '}') + (ruled ? '\\hline\n' : '\n');
+      var long = (isRv || isKey) && !this.inCol; // inside a column (a minipage) a review table is a plain tabular
+      var h = (long ? '\\begin{longtable}{' + colspec + '}' : '\\begin{tabular}{' + colspec + '}') + (ruled ? '\\hline\n' : '\n');
       Array.prototype.forEach.call(rows, function (r) {
         var head = r.parentNode.tagName.toLowerCase() === 'thead' || /\brv-h\b/.test(r.className), shade = false, col = 0;
         // when one cell needs a block (pictures, lists…), every cell in the row is top-aligned the same way
@@ -737,7 +745,7 @@ function makeExporter(A) {
         h += cells.join(' & ') + ' \\\\' + (isKey ? (head ? '\\hline\\endhead' : '') : ruled ? '\\hline' : '') + '\n';
       });
       if (grid) return '\\begin{center}' + h + '\\end{tabular}\\end{center}\n';
-      return h + (isRv || isKey ? '\\end{longtable}\n' : '\\end{tabular}\\par\n');
+      return h + (long ? '\\end{longtable}\n' : '\\end{tabular}\\par\n');
     },
     section: function (s, root, first) {
       var lesson = s.doc === 'lesson', self = this, course = this.uniText(headerText()), right = this.uniText(rightLabel());

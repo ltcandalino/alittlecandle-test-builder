@@ -381,13 +381,16 @@ kbd{font-family:inherit;font-size:11px;border:1px solid var(--line2);border-bott
 .doctypes button+button{border-left:1px solid var(--line)}
 .doctypes button.on{background:var(--accent);color:#fff}
 .sel button.bmt.on{background:#fff4d6;color:#8a5a00}
-.sel .rolesel{font-size:11px;padding:2px 4px;margin-right:4px}
+.sel .rolesel,.sel .picsz{font-size:11px;padding:2px 4px;margin-right:4px}.sel .picsz{width:auto}
 .sel .exc{display:block;width:100%;margin-top:4px;font-size:12px;padding:3px 6px}
 .pv-head{margin:-.25in 0 .18in}
 .pv-head img{display:block;max-width:100%;height:auto!important}
 /* review */
 .rv-title{text-align:center;font-family:Helvetica,Arial,sans-serif;margin:4pt 0 2pt}
 table.rv{width:100%;border-collapse:collapse;table-layout:fixed}
+/* two columns (reviews, lessons): bands that never split; see fitCols */
+.pt .cb{display:flex;gap:21.6pt;align-items:flex-start;break-inside:avoid}.pt .cb>.cc{flex:1 1 0;min-width:0}.pt .cb-new{break-before:page}
+.pt .cc .q-img{max-width:100%}
 table.rv td{border:0;padding:3pt 5pt;vertical-align:top} /* Review: no borders (her choice 2026-11-15) */
 table.rv tr.rv-h td{font-weight:700;break-after:avoid}
 table.rv tr.rv-q{break-inside:avoid}
@@ -2371,6 +2374,9 @@ function makeExporter(A) {
     block: function (el) {
       var cls = el.className || '', tag = el.tagName.toLowerCase(), W = this.cur.width, self = this;
       if (tag === 'style' || /\bcl-runfoot\b/.test(cls)) return '';
+      if (/(^|\s)cb(\s|$)/.test(cls)) { var cw = Math.round(W / 2); // two columns: one row that never splits, so Word breaks pages between bands like the preview
+        return this.bare([cw, cw], '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + [0, 1].map(function (i) { return self.cell(cw, self.within(cw, function () { return el.children[i] ? self.blocks(el.children[i]) : ''; })); }).join('') + '</w:tr>') +
+          '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>'; }
       if (/\bcl-name\b/.test(cls)) return this.exam ? this.p(this.t('Name: ') + this.tab() + this.tab() + this.t('Date: ') + this.tab(), { tabs: [['left', 3.64 * TW, 'underscore'], ['left', 5.11 * TW], ['right', W, 'underscore']] })
         : this.p(this.t('Name: ') + this.tab() + this.tab() + this.t('Date: ') + this.tab(), { tabs: [['left', W * 0.56, 'underscore'], ['left', W * 0.62], ['right', W, 'underscore']] });
       if (/\bcl-title\b/.test(cls)) return this.p(this.t(textOf(el.children[0]), { b: true }) + this.tab() + this.t(textOf(el.children[1]), { b: true }), { tabs: [['right', W]], lines: 1.15 });
@@ -2684,7 +2690,8 @@ function makeExporter(A) {
       var im = this.imgs[src]; if (!im) return '';
       if (!this.names[src]) { var n = 'images/img' + (this.files.length + 1) + '.' + (im.ext === 'jpeg' ? 'jpg' : 'png'); this.files.push({ name: n, data: im.data }); this.names[src] = n; }
       var w = Math.min(wIn || im.wIn, this.width);
-      return '\\includegraphics[width=' + (Math.round(w * 100) / 100) + 'in]{' + this.names[src] + '}';
+      var g = '\\includegraphics[width=' + (Math.round(w * 100) / 100) + 'in]{' + this.names[src] + '}';
+      return this.inCol && w > this.width / 2 ? '\\par{\\centering ' + g + '\\par}' : g; // in a narrow column a picture gets its own line
     },
     para: function (rs) { var t = this.runs(rs).trim(); return t ? t + '\\par\n' : ''; },
     blocks: function (root) { var self = this; return Array.prototype.map.call(root.children, function (el) { return self.block(el); }).join(''); },
@@ -2699,6 +2706,9 @@ function makeExporter(A) {
     block: function (el) {
       var cls = el.className || '', tag = el.tagName.toLowerCase(), self = this;
       if (tag === 'style' || /\bcl-runfoot\b/.test(cls)) return '';
+      if (/(^|\s)cb(\s|$)/.test(cls)) { var keep = this.width, cw = Math.floor((keep - 0.3) / 2 * 100) / 100; this.width = cw; this.inCol = true; // two columns: minipages never split
+        var cols = [0, 1].map(function (i) { return '\\begin{minipage}[t]{' + cw + 'in}\\vspace{0pt}\\raggedright ' + (el.children[i] ? self.blocks(el.children[i]) : '') + '\\end{minipage}'; });
+        this.width = keep; this.inCol = false; return '\\par\\noindent' + cols.join('\\hfill') + '\\par\\smallskip\n'; }
       if (/\bcl-name\b/.test(cls)) return 'Name: \\rule{3.4in}{0.4pt}\\hfill Date: \\rule{1.9in}{0.4pt}\\par\\medskip\n';
       if (/\bcl-title\b/.test(cls)) return '\\textbf{' + this.uniText(textOf(el.children[0])) + '}\\hfill\\textbf{' + this.uniText(textOf(el.children[1])) + '}\\par\\vspace{3pt}\n';
       if (/\bcl-acc\b/.test(cls)) return '\\medskip' + Array.prototype.map.call(el.querySelectorAll('i'), function (i) { return '\\textit{' + self.uniText(textOf(i)) + '}'; }).join('\\hfill ') + '\\par\\vspace{3pt}\n';
@@ -2771,7 +2781,8 @@ function makeExporter(A) {
       var widths = isRv ? [0.35, W - 0.35] : null; if (!widths) { widths = []; for (var k = 0; k < ncol; k++) widths.push(W / ncol); }
       var ruled = !isKey && !isRv, bar = ruled ? '|' : ''; // Review: no borders
       var colspec = bar + widths.map(function (w) { return (grid ? '>{\\centering\\arraybackslash}' : '') + 'p{\\dimexpr' + (Math.round(w * 100) / 100) + 'in-2\\tabcolsep}'; }).join(bar) + bar;
-      var h = (isRv || isKey ? '\\begin{longtable}{' + colspec + '}' : '\\begin{tabular}{' + colspec + '}') + (ruled ? '\\hline\n' : '\n');
+      var long = (isRv || isKey) && !this.inCol; // inside a column (a minipage) a review table is a plain tabular
+      var h = (long ? '\\begin{longtable}{' + colspec + '}' : '\\begin{tabular}{' + colspec + '}') + (ruled ? '\\hline\n' : '\n');
       Array.prototype.forEach.call(rows, function (r) {
         var head = r.parentNode.tagName.toLowerCase() === 'thead' || /\brv-h\b/.test(r.className), shade = false, col = 0;
         // when one cell needs a block (pictures, lists…), every cell in the row is top-aligned the same way
@@ -2789,7 +2800,7 @@ function makeExporter(A) {
         h += cells.join(' & ') + ' \\\\' + (isKey ? (head ? '\\hline\\endhead' : '') : ruled ? '\\hline' : '') + '\n';
       });
       if (grid) return '\\begin{center}' + h + '\\end{tabular}\\end{center}\n';
-      return h + (isRv || isKey ? '\\end{longtable}\n' : '\\end{tabular}\\par\n');
+      return h + (long ? '\\end{longtable}\n' : '\\end{tabular}\\par\n');
     },
     section: function (s, root, first) {
       var lesson = s.doc === 'lesson', self = this, course = this.uniText(headerText()), right = this.uniText(rightLabel());
@@ -2929,6 +2940,16 @@ function partKeyOf(q,useExplicit){
   if(num(q.points,1)<=1)return 'A';
   return 'C'+String(1000+Math.round(num(q.points,1)*10));
 }
+/* Picture size (Plan 5 release 4): Large = the size the question has, Medium 75%, Small 50%; for the whole document (settings.picSize,
+   Page style) and per question (settings.picSizes {id: 'S'|'M'|'L'}, 2 Set up › Questions). The question in the bank never changes:
+   the document gets a copy with smaller widths, so preview, print, Word and LaTeX all follow. Pictures never get wider than their column. */
+var PIC_SIZES=[['L','Large (100%)'],['M','Medium (75%)'],['S','Small (50%)']],PIC_SCALE={S:.5,M:.75,L:1};
+function picSizeOf(q){var s=state.settings,k=(s.picSizes||{})[q.id];return PIC_SCALE[k]?k:PIC_SCALE[s.picSize]?s.picSize:'L';}
+// a smaller picture right after words would sit beside them: it starts its own line (a <br>, so Word and LaTeX do the same)
+function scalePics(h,f){return f===1||typeof h!=='string'?h:h.replace(/<img\b[^>]*>/g,function(t){return t.replace(/\b(width|height):\s*([\d.]+)in/g,function(_,k,w){return k+':'+(+w*f).toFixed(3)+'in';});}).replace(/([^>\s])(\s*)(<img\b)/g,'$1$2<br>$3');}
+function picScaled(q){var f=PIC_SCALE[picSizeOf(q)];if(f===1)return q;
+  return Object.assign({},q,{html:scalePics(q.html,f),choices:(q.choices||[]).map(function(c){return scalePics(c,f);}),answer:typeof q.answer==='string'?scalePics(q.answer,f):q.answer});}
+function hasPics(q){return hasImg(q.html)||(q.choices||[]).some(hasImg);}
 function bmOpen(q){return q.type==='bm'&&!bmChoices(q);}
 /* the parts of a document in print order (Plan 5 release 3): the usual order, then hers from 2 Set up › Questions, where a whole part
    can be dragged (settings.partOrder[docType] = keys). Reviews: open, mc; lessons: warmup, example, practice; tests: partKeyOf. */
@@ -3149,6 +3170,7 @@ function buildVersion(v){
   else ordered=doQ?shuffle(qs,r):qs.slice();
   ordered=ordered.concat(doQ?shuffle(bon,r):bon);
   return ordered.map(function(q){
+    q=picScaled(q);
     var it={q:q,type:q.type,pk:isBonus(q)?'bonus':keyOf(q),bonus:isBonus(q)};
     if(isMC(q.type)){
       var idx=q.choices.map(function(_,i){return i;});
@@ -3168,8 +3190,9 @@ function buildVersion(v){
 /* ================= printed test HTML ================= */
 function choiceCols(chs){
   var lens=chs.map(function(c){return plain(c).length+(hasImg(c)?40:0);}),max=Math.max.apply(null,lens.concat([0]));
-  if(chs.length===4&&max<=(isExamDoc()?9:11))return 'c4'; // a test's four columns are 1.4 in each
-  if(max<=(isExamDoc()?28:34)||chs.some(hasImg))return 'c2'; // a test's two columns are 2.9 in each
+  var half=colsOn(); // two columns on the page: each choice has half the room
+  if(chs.length===4&&max<=(isExamDoc()?9:half?4:11))return 'c4'; // a test's four columns are 1.4 in each
+  if(max<=(isExamDoc()?28:half?15:34)||chs.some(hasImg))return 'c2'; // a test's two columns are 2.9 in each
   return 'c1';
 }
 function headerText(){var s=state.settings;return (s.headerText&&s.headerText.trim())||state.course||'';}
@@ -3515,7 +3538,7 @@ function printNow(kind){
 }
 window.__printJobs=printJobs;
 var EXP=makeExporter({state:function(){return state;},nVersions:nVersions,testHtml:testHtml,buildVersion:buildVersion,LETTERS:LETTERS,accOn:accOn,accom:accom,accVersion:accVersion,accHtml:accHtml,accSize:accSize,keyHtml:keyHtml,fitHtml:fitHtml,docType:docType,headerText:headerText,docTitle:docTitle,rightLabel:rightLabel,isExamDoc:isExamDoc,lessonTools:lessonTools,lessonCode:lessonCode,lessonSource:lessonSource,num:num,saveFile:saveFile});
-window.__tb={version:APP_VERSION,get state(){return state;},set state(v){state=v;},normalize:function(x){return normalize(x);},uid:function(){return uid();},render:function(){render();},ui:function(){return ui;},printJobs:function(k){return printJobs(k);},fn:{cq:cq,partsHtml:partsHtml,fileBank:fileBank,bankFileName:bankFileName,isTall:isTall,htmlInches:htmlInches,picFont:picFont,svgSize:svgSize,own:own,selGroups:selGroups,docParts:docParts,movePart:movePart,bmOpen:bmOpen,sortSel:sortSel,copyBank:copyBank,copyQ:copyQ,usersDialog:usersDialog,shareDialog:shareDialog,parseRef:parseRef,clusterOf:clusterOf,fillMeta:fillMeta,examLabel:examLabel,monthName:monthName,sanitize:sanitize,commaSpace:commaSpace,plain:plain,textToHtml:textToHtml,esc:esc,num:num,ptsLabel:ptsLabel,guessCourse:guessCourse,calcLabel:calcLabel,timeLabel:timeLabel,creditsText:creditsText,partKeyOf:partKeyOf,partKind:partKind,romanVal:romanVal,partDir:partDir,letterOf:letterOf,bmChoices:bmChoices,rng:rng,shuffle:shuffle,buildVersion:buildVersion,labelItems:labelItems,testHtml:testHtml,keyHtml:keyHtml,qBody:qBody,printJobs:printJobs,exp:function(){return EXP;},saveTest:saveTest,openSaved:openSaved,savedDiff:savedDiff,isDirty:isDirty,selQ:selQ,accom:accom,accHtml:accHtml,accStyle:accStyle,accClass:accClass,parseText:parseText,migrateSettings:migrateSettings,normalize:normalize,autoTitle:autoTitle,docTitle:docTitle,rightLabel:rightLabel,headerText:headerText,lessonCode:lessonCode,lessonSource:lessonSource,lessonTools:lessonTools,roleOf:roleOf,reviewKind:reviewKind,isBonus:isBonus,headerSvg:headerSvg,lessonFootSvg:lessonFootSvg,pageGeom:pageGeom,fitExam:fitExam,headers:headers,recapRows:recapRows,placeOf:placeOf,browseBanks:browseBanks,curSub:curSub,go:go,subsOf:subsOf,spacing:spacing,spaceOf:spaceOf,switchCourse:switchCourse,selectedQs:selectedQs,nVersions:nVersions,totalPts:totalPts,docType:docType,isExamDoc:isExamDoc,persist:persist,idbGet:idbGet,stateKey:stateKey,splitNY:splitNY,isMixed:isMixed,needs:needs,unitGuesses:unitGuesses,addField:addField,setF:setF,getF:getF,bankFileData:bankFileData,bankFileName:bankFileName,importBankData:importBankData,isBankFile:isBankFile}};
+window.__tb={version:APP_VERSION,get state(){return state;},set state(v){state=v;},normalize:function(x){return normalize(x);},uid:function(){return uid();},render:function(){render();},ui:function(){return ui;},printJobs:function(k){return printJobs(k);},fn:{cq:cq,partsHtml:partsHtml,fileBank:fileBank,bankFileName:bankFileName,isTall:isTall,htmlInches:htmlInches,picFont:picFont,svgSize:svgSize,own:own,selGroups:selGroups,picScaled:picScaled,scalePics:scalePics,fitCols:fitCols,colsOn:colsOn,fitPrint:fitPrint,fitHtml:fitHtml,docParts:docParts,movePart:movePart,bmOpen:bmOpen,sortSel:sortSel,copyBank:copyBank,copyQ:copyQ,usersDialog:usersDialog,shareDialog:shareDialog,parseRef:parseRef,clusterOf:clusterOf,fillMeta:fillMeta,examLabel:examLabel,monthName:monthName,sanitize:sanitize,commaSpace:commaSpace,plain:plain,textToHtml:textToHtml,esc:esc,num:num,ptsLabel:ptsLabel,guessCourse:guessCourse,calcLabel:calcLabel,timeLabel:timeLabel,creditsText:creditsText,partKeyOf:partKeyOf,partKind:partKind,romanVal:romanVal,partDir:partDir,letterOf:letterOf,bmChoices:bmChoices,rng:rng,shuffle:shuffle,buildVersion:buildVersion,labelItems:labelItems,testHtml:testHtml,keyHtml:keyHtml,qBody:qBody,printJobs:printJobs,exp:function(){return EXP;},saveTest:saveTest,openSaved:openSaved,savedDiff:savedDiff,isDirty:isDirty,selQ:selQ,accom:accom,accHtml:accHtml,accStyle:accStyle,accClass:accClass,parseText:parseText,migrateSettings:migrateSettings,normalize:normalize,autoTitle:autoTitle,docTitle:docTitle,rightLabel:rightLabel,headerText:headerText,lessonCode:lessonCode,lessonSource:lessonSource,lessonTools:lessonTools,roleOf:roleOf,reviewKind:reviewKind,isBonus:isBonus,headerSvg:headerSvg,lessonFootSvg:lessonFootSvg,pageGeom:pageGeom,fitExam:fitExam,headers:headers,recapRows:recapRows,placeOf:placeOf,browseBanks:browseBanks,curSub:curSub,go:go,subsOf:subsOf,spacing:spacing,spaceOf:spaceOf,switchCourse:switchCourse,selectedQs:selectedQs,nVersions:nVersions,totalPts:totalPts,docType:docType,isExamDoc:isExamDoc,persist:persist,idbGet:idbGet,stateKey:stateKey,splitNY:splitNY,isMixed:isMixed,needs:needs,unitGuesses:unitGuesses,addField:addField,setF:setF,getF:getF,bankFileData:bankFileData,bankFileName:bankFileName,importBankData:importBankData,isBankFile:isBankFile}};
 
 /* ================= plain-text import ================= */
 function parseText(txt,bank,topic){
@@ -4404,6 +4427,8 @@ function _renderBuild(){
     '<div class="card" id="pageStyle" data-show="setup:page"><h2>Page style</h2><div class="fields">'+
     '<div class="row"><label><span class="lbl">Font</span><select data-set="font">'+Object.keys(FONTS).map(function(f){return '<option value="'+esc(f)+'"'+(s.font===f?' selected':'')+' style="font-family:'+esc(FONTS[f])+'">'+esc(f)+'</option>';}).join('')+'</select></label><label><span class="lbl">Size</span><select data-set="fontSize">'+[10,10.5,11,11.5,12,13,14].map(function(z){return '<option value="'+z+'"'+(num(s.fontSize,12)==z?' selected':'')+'>'+z+' pt</option>';}).join('')+'</select></label></div>'+
     '<div class="row"><label><span class="lbl">Picture labels <span class="hint" style="font-weight:400">— letters and numbers in drawn pictures</span></span><select data-set="picFont">'+Object.keys(PIC_FONTS).map(function(f){return '<option value="'+esc(f)+'"'+((s.picFont||'Arial')===f?' selected':'')+' style="font-family:'+esc(FONTS[f==='Times'?'Times New Roman':f])+'">'+esc(f)+'</option>';}).join('')+'</select></label></div>'+
+    '<div class="row"><label><span class="lbl">Picture size</span><select data-set="picSize">'+PIC_SIZES.map(function(x){return '<option value="'+x[0]+'"'+((PIC_SCALE[s.picSize]?s.picSize:'L')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select><span class="hint">Change one question’s pictures under Set up › Questions.</span></label>'+
+    (exam?'<span></span>':'<label><span class="lbl">Columns</span><select data-set="columns"><option value="1">1 column</option><option value="2"'+(String(s.columns)==='2'?' selected':'')+'>2 columns</option></select><span class="hint">Pictures and tables fit the column; a table too wide for it spans both.</span></label>')+'</div>'+
     '<label><span class="lbl">Answer choice labels</span><select data-set="labels"><option value="lowerdot"'+(s.labels==='lowerdot'?' selected':'')+'>a.  b.  c.  d.</option><option value="upper"'+(s.labels==='upper'?' selected':'')+'>A.  B.  C.  D.</option><option value="lower"'+(s.labels==='lower'?' selected':'')+'>a)  b)  c)  d)</option><option value="num"'+(s.labels==='num'?' selected':'')+'>(1)  (2)  (3)  (4)  — Regents style</option></select></label>'+
     '</div>'+
     '<h3>Layout</h3><div class="checks">'+
@@ -4527,12 +4552,13 @@ function drawSel(){
   var G=selGroups(),total=qs.length,n=0,heads=G.length>1,movable=function(g){return g.key!=='bonus'&&g.key!==''&&G.filter(function(x){return x.key!=='bonus';}).length>1;};
   ul.innerHTML=G.map(function(g,gi){var pts=g.qs.reduce(function(a,q){return a+num(q.points,1);},0);
     return (heads?'<li class="sel-h" data-gh="'+gi+'" data-g="'+gi+'"'+(movable(g)?'':' role="presentation"')+'>'+(movable(g)?'<button class="ghost drag" data-gdrag="'+gi+'" title="Drag to move this whole part (or press ↑ ↓)" aria-label="Move '+esc(g.label)+'">⠿</button>':'')+'<b>'+esc(g.label)+'</b> <span>'+plural(g.qs.length,'question')+' · '+plural(pts,'point')+'</span></li>':'')+g.qs.map(function(q){n++;var i=n-1;
-    return '<li data-sq="'+q.id+'" data-g="'+gi+'"><button class="ghost drag" data-drag="'+q.id+'" title="Drag to move (or press ↑ ↓)" aria-label="Move question '+n+'">⠿</button><input class="selnum" data-num="'+q.id+'" value="'+n+'" inputmode="numeric" aria-label="Question '+n+': type a new number to move it" title="Type a number and press Enter to move it there"><span class="t" title="'+esc(plainQ(q).t)+'"><span class="badge '+(bmOpen(q)?'sa':q.type)+'" style="margin-right:6px"'+(bmOpen(q)?' title="Bimodal, printed without choices"':'')+'>'+(bmOpen(q)?'SA':{mc:'MC',bm:'Bimodal',tf:'T/F',sa:'SA',es:'Open'}[q.type])+'</span>'+esc(plainQ(q).t)+(q.topic?'<small>'+esc(q.topic)+'</small>':'')+(dt==='lesson'&&roleOf(q)==='example'?'<input type="text" class="exc" data-exc="'+q.id+'" value="'+esc((st.concepts||{})[q.id]||'')+'" placeholder="Example concept, e.g. SAS">':'')+'</span><span>'+(dt==='lesson'?'<select class="rolesel" data-role="'+q.id+'" title="Where this goes in the lesson"><option value="warmup"'+(roleOf(q)==='warmup'?' selected':'')+'>Warm Up</option><option value="example"'+(roleOf(q)==='example'?' selected':'')+'>Example</option><option value="practice"'+(roleOf(q)==='practice'?' selected':'')+'>Practice</option></select>':'')+(isExamDoc()?'<button class="ghost bmt'+(isBonus(q)?' on':'')+'" data-bonus="'+q.id+'" title="Bonus questions print at the end and don’t count toward the score">'+(isBonus(q)?'bonus ✓':'bonus')+'</button>':'')+(q.type==='bm'?'<button class="ghost bmt" data-bm="'+q.id+'" title="Switch between printing with and without answer choices">'+(bmChoices(q)?'with choices':'no choices')+'</button>':'')+'<button class="ghost" data-rm="'+q.id+'" title="Take off test">✕</button></span></li>';}).join('');}).join('');
+    return '<li data-sq="'+q.id+'" data-g="'+gi+'"><button class="ghost drag" data-drag="'+q.id+'" title="Drag to move (or press ↑ ↓)" aria-label="Move question '+n+'">⠿</button><input class="selnum" data-num="'+q.id+'" value="'+n+'" inputmode="numeric" aria-label="Question '+n+': type a new number to move it" title="Type a number and press Enter to move it there"><span class="t" title="'+esc(plainQ(q).t)+'"><span class="badge '+(bmOpen(q)?'sa':q.type)+'" style="margin-right:6px"'+(bmOpen(q)?' title="Bimodal, printed without choices"':'')+'>'+(bmOpen(q)?'SA':{mc:'MC',bm:'Bimodal',tf:'T/F',sa:'SA',es:'Open'}[q.type])+'</span>'+esc(plainQ(q).t)+(q.topic?'<small>'+esc(q.topic)+'</small>':'')+(dt==='lesson'&&roleOf(q)==='example'?'<input type="text" class="exc" data-exc="'+q.id+'" value="'+esc((st.concepts||{})[q.id]||'')+'" placeholder="Example concept, e.g. SAS">':'')+'</span><span>'+(dt==='lesson'?'<select class="rolesel" data-role="'+q.id+'" title="Where this goes in the lesson"><option value="warmup"'+(roleOf(q)==='warmup'?' selected':'')+'>Warm Up</option><option value="example"'+(roleOf(q)==='example'?' selected':'')+'>Example</option><option value="practice"'+(roleOf(q)==='practice'?' selected':'')+'>Practice</option></select>':'')+(isExamDoc()?'<button class="ghost bmt'+(isBonus(q)?' on':'')+'" data-bonus="'+q.id+'" title="Bonus questions print at the end and don’t count toward the score">'+(isBonus(q)?'bonus ✓':'bonus')+'</button>':'')+(hasPics(q)?'<select class="picsz" data-psz="'+q.id+'" title="Size of this question’s pictures" aria-label="Picture size for question '+n+'"><option value="">Pictures: page</option>'+PIC_SIZES.map(function(x){return '<option value="'+x[0]+'"'+((st.picSizes||{})[q.id]===x[0]?' selected':'')+'>Pictures: '+x[1].split(' ')[0]+'</option>';}).join('')+'</select>':'')+(q.type==='bm'?'<button class="ghost bmt" data-bm="'+q.id+'" title="Switch between printing with and without answer choices">'+(bmChoices(q)?'with choices':'no choices')+'</button>':'')+'<button class="ghost" data-rm="'+q.id+'" title="Take off test">✕</button></span></li>';}).join('');}).join('');
   function after(){changed();$('#stN').textContent=state.selected.length;$('#stP').textContent=totalPts();drawPrintBar();drawSel();drawPreview();renderTabs();}
   wireOrder(ul,G,after);wireParts(ul,G,after);
   $$('[data-rm]',ul).forEach(function(b){b.onclick=function(){state.selected=state.selected.filter(function(x){return x!==b.dataset.rm;});after();};});
   $$('[data-role]',ul).forEach(function(x){x.onchange=function(){st.roles=Object.assign({},st.roles);st.roles[x.dataset.role]=x.value;after();};});
   $$('[data-exc]',ul).forEach(function(x){x.oninput=function(){st.concepts=Object.assign({},st.concepts);st.concepts[x.dataset.exc]=x.value;changed();drawPreviewSoon();};});
+  $$('[data-psz]',ul).forEach(function(x){x.onchange=function(){st.picSizes=Object.assign({},st.picSizes);if(x.value)st.picSizes[x.dataset.psz]=x.value;else delete st.picSizes[x.dataset.psz];after();};});
   $$('[data-bonus]',ul).forEach(function(b){b.onclick=function(){st.bonus=Object.assign({},st.bonus);if(st.bonus[b.dataset.bonus])delete st.bonus[b.dataset.bonus];else st.bonus[b.dataset.bonus]=true;after();};});
   $$('[data-bm]',ul).forEach(function(b){b.onclick=function(){var s=state.settings,q=selQ(b.dataset.bm);s.bmOverride=s.bmOverride||{};var next=bmChoices(q)?'without':'with';if(next===s.bmMode)delete s.bmOverride[q.id];else s.bmOverride[q.id]=next;after();};});
 }
@@ -4685,7 +4711,7 @@ function pvBlocks(root){
     if(cs.breakInside==='avoid'||c.tagName==='TR'||!kids){var r=c.getBoundingClientRect();
       if(/\bpt-space\b/.test(c.className)&&r.height>16&&cs.breakInside!=='avoid'){for(var y=r.top;y<r.bottom-0.5;y+=8)out.push({top:y-top,bot:Math.min(y+8,r.bottom)-top});return;} // blank room in a long question: printing splits it anywhere
       if(r.height)out.push({top:r.top-top,bot:r.bottom-top,avoidAfter:cs.breakAfter==='avoid',avoidBefore:cs.breakBefore==='avoid',force:cs.breakAfter==='page',start:cs.breakBefore==='page'});}
-    else walk(c);});})(root);
+    else{var n0=out.length;walk(c);if(cs.breakBefore==='page'&&out[n0])out[n0].start=true;}});})(root); // a table that starts a new page
   return out;
 }
 function pvBreaks(b,cap1,cap){
@@ -4709,6 +4735,7 @@ function pvSegs(m){var hd=headers(),g=pageGeom();return pvBreaks(pvBlocks(m),(79
 /* A test laid out at its printed width (m): the computations box is repeated beside the first question of every multiple-choice
    page, and the score box is pushed down to the bottom of the last page. Returns where each page starts and ends. */
 function fitExam(m){
+  if(colsOn())fitCols(m);
   var sc=$('.cl-scorewrap',m);$$('.cl-again',m).forEach(function(x){x.remove();});if(sc)sc.style.paddingTop='';
   if(!sc&&(sc=$('.cl-score.over',m))){sc.classList.remove('over');sc.style.top='';var wrap=document.createElement('div');wrap.className='cl-scorewrap';wrap.appendChild(sc);m.appendChild(wrap);sc=wrap;} // laid out again
   var segs=pvSegs(m);if(!isExamDoc())return segs;
@@ -4718,6 +4745,57 @@ function fitExam(m){
     if(room>0){sc.style.paddingTop=Math.floor(room)+'px';segs[n-1][1]+=Math.floor(room);}
     if(n>1)scoreBeside(m,sc,segs);}
   return segs;
+}
+/* Two columns (Plan 5 release 4), reviews and lessons: the document is laid out once at its printed width, its questions measured at
+   column width, then packed into bands: <div class="cb"><div class="cc">…</div><div class="cc">…</div></div>, each band as tall as
+   it needs to be, never split (a new page starts with .cb-new). A question with a table too wide for a column spans both. Preview,
+   print and downloads all use these bands, so the pages break in the same places; Word draws a band as a two-cell table row that
+   doesn't split, LaTeX as two minipages. The accommodated copy stays in one column. */
+var COL_GAP=21.6; // pt between the columns (0.3 in)
+function colsOn(){return !isExamDoc()&&String(state.settings.columns)==='2';}
+function fitCols(m){
+  if(/\bacc\b/.test(m.className))return;
+  if(m._cols!=null&&$('.cb,.cb-w',m))m.innerHTML=m._cols; // laid out again (pictures loaded): start from the one-column document
+  var rv=$('table.rv',m),lt=$('.ls-target',m);if(!rv&&!lt)return;
+  m._cols=m.innerHTML;
+  var items=[];if(rv)items=$$(':scope > tbody > tr, :scope > tr',rv);else for(var x=lt.nextElementSibling;x;x=x.nextElementSibling)items.push(x);
+  if(!items.length)return;
+  var t0=m.getBoundingClientRect().top,topH=(rv?rv.getBoundingClientRect().top:lt.getBoundingClientRect().bottom)-t0,cg=rv?($('colgroup',rv)||{outerHTML:''}).outerHTML:'';
+  var anchor=document.createComment('cols');(rv||items[0]).parentNode.insertBefore(anchor,rv||items[0]);
+  var holder=function(cls){var d=document.createElement(rv?'table':'div');d.className=(rv?'rv ':'')+(cls||'');if(rv)d.innerHTML=cg;return d;};
+  // measure each piece at column width; a piece wider than the column is measured again across the page
+  var col=document.createElement('div');col.className='cc';col.style.width=((pageGeom().w-COL_GAP)/2)+'pt';var inner=rv?holder():col;if(rv)col.appendChild(inner);
+  items.forEach(function(it){inner.appendChild(it);});if(rv)rv.remove();m.appendChild(col);
+  var cr=col.getBoundingClientRect(),tops=items.map(function(it){return it.getBoundingClientRect().top;});
+  var P=items.map(function(it,i){var r=it.getBoundingClientRect(),h=(i<items.length-1?tops[i+1]:r.bottom)-tops[i];
+    var wide=$$('table,img',it).some(function(e){return e.getBoundingClientRect().right>cr.right+1;});
+    return {el:it,h:Math.max(0,h),wide:wide,head:rv?/\brv-h\b/.test(it.className):/\bls-(h|ex|notes)\b/.test(it.className)};});
+  P.forEach(function(p){if(!p.wide)return;var w=holder();w.appendChild(p.el);m.appendChild(w);p.h=w.getBoundingClientRect().height;});
+  var hd=headers(),g=pageGeom(),cap1=(792-parseFloat(topFor(hd.first))-g.bot)*PT-2,cap=(792-parseFloat(topFor(hd.rest))-g.bot)*PT-2;
+  var R=cap1-topH,bands=[],cur=null,np=false;
+  var close=function(){if(!cur)return;if(cur.c===0)balance(cur);R-=Math.max(cur.h[0],cur.h[1]);cur=null;};
+  // only one column used: share its pieces between the two, as evenly as they go (a heading never ends the first column)
+  var balance=function(b){var a=b.cols[0],tot=a.reduce(function(s,p){return s+p.h;},0),best=a.length,bh=tot,s=0;
+    for(var k=0;k<a.length;k++){s+=a[k].h;var hi=Math.max(s,tot-s);if(hi<bh&&!a[k].head){bh=hi;best=k+1;}}
+    b.cols=[a.slice(0,best),a.slice(best)];b.h=[a.slice(0,best).reduce(function(s,p){return s+p.h;},0),tot-a.slice(0,best).reduce(function(s,p){return s+p.h;},0)];};
+  for(var i=0;i<P.length;i++){var p=P[i];
+    if(p.wide){close();if(p.h>R&&R<cap-1){R=cap;np=true;}bands.push({wide:p,np:np});np=false;R-=p.h;if(R<0)R=cap-((-R)%cap);continue;}
+    var need=p.h+(p.head&&P[i+1]&&!P[i+1].wide?P[i+1].h:0); // a heading stays with what follows it
+    for(;;){if(!cur){cur={cols:[[],[]],h:[0,0],c:0,np:np};np=false;bands.push(cur);}
+      if(cur.h[cur.c]+need<=R||(cur.h[cur.c]===0&&R>=cap-1)){cur.cols[cur.c].push(p);cur.h[cur.c]+=p.h;break;}
+      if(cur.c===0&&cur.h[0]>0){cur.c=1;continue;}
+      if(cur.c===0&&cur.h[0]===0&&!cur.cols[1].length){bands.pop();cur=null;R=cap;np=true;continue;} // nothing fits in what is left of the page
+      cur=null;R=cap;np=true;}
+  }
+  close();
+  // the bands replace the one-column document
+  var frag=document.createDocumentFragment();
+  bands.forEach(function(b){
+    if(b.wide){var w=holder('cb-w');w.appendChild(b.wide.el);if(b.np)w.classList.add('cb-new');frag.appendChild(w);return;}
+    var band=document.createElement('div');band.className='cb'+(b.np?' cb-new':'');
+    b.cols.forEach(function(c){var cc=document.createElement('div');cc.className='cc';var h=rv?holder():cc;if(rv)cc.appendChild(h);c.forEach(function(p){h.appendChild(p.el);});band.appendChild(cc);});
+    frag.appendChild(band);});
+  anchor.parentNode.replaceChild(frag,anchor);col.remove();
 }
 // the score box alone on a new page: if the bottom right corner of the page before is free of words and pictures, it goes there
 function scoreBeside(m,sc,segs){
@@ -4733,11 +4811,11 @@ function scoreBeside(m,sc,segs){
 }
 // the same for a download: the paper with the score box where the preview puts it
 var fitN=0;
-function fitHtml(html,acc){if(!isExamDoc())return Promise.resolve(html);
+function fitHtml(html,acc){if(!isExamDoc()&&!colsOn())return Promise.resolve(html);
   var m=measureBox('dlMeasure'+(fitN++),'pt pt-classic pt-'+docType()+(acc?accClass():''),acc?accStyle():ptStyle());m.innerHTML=html;
   return waitImgs(m).then(function(){return document.fonts.ready;}).then(function(){fitExam(m);var h=m.innerHTML;m.remove();return h;});}
-function fitPrint(root){if(!isExamDoc())return Promise.resolve();
-  return Promise.all($$('section.pt-test,section.pt-quiz',root).map(function(sec,i){
+function fitPrint(root){if(!isExamDoc()&&!colsOn())return Promise.resolve();
+  return Promise.all($$('section.pt-test,section.pt-quiz,section.pt-review,section.pt-lesson',root).map(function(sec,i){
     var m=measureBox('prMeasure'+i,sec.className.replace('pt-version',''),(sec.getAttribute('style')||'').replace(/^page:[^;]*;/,''));m.innerHTML=sec.innerHTML;
     return waitImgs(m).then(function(){return document.fonts.ready;}).then(function(){fitExam(m);sec.innerHTML=m.innerHTML;m.remove();});}));
 }
@@ -4745,7 +4823,7 @@ function drawSheets(p,html,v){
   var job=++pvJob,m=measureBox('pvMeasure',p.className.replace('pv-pages',''),p.getAttribute('style')||'');m.innerHTML=html;
   var build=function(){if(job!==pvJob)return;
     var hd=headers(),g=pageGeom(),ex=isExamDoc(),t1=parseFloat(topFor(hd.first)),t2=parseFloat(topFor(hd.rest)),font=svgFont(),lf=docType()==='lesson'?lessonFootSvg():null;
-    var segs=fitExam(m),n=segs.length,wrap=p.parentNode,sc=wrap.scrollTop,flow=ex?m.innerHTML:html;
+    var segs=fitExam(m),n=segs.length,wrap=p.parentNode,sc=wrap.scrollTop,flow=ex||colsOn()?m.innerHTML:html;
     p.innerHTML=segs.map(function(sg,k){var x=k?hd.rest:hd.first,tp=k?t2:t1,
       foot=!k?(ex?'<span class="pv-fl" style="font:10pt '+font+';color:#808080;padding-top:21pt">v. '+(v+1)+'</span>':''):
         (lf?'<img class="pv-fl" src="'+svgUrl(lf)+'" style="width:'+lf.w+'pt;height:'+lf.h+'pt" alt="">':'')+'<span class="pv-fr" style="font:'+(ex?12:11)+'pt '+font+(ex?';padding-top:8pt':'')+'">'+(k+1)+'</span>';

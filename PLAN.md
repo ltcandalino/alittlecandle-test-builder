@@ -359,7 +359,7 @@ Her 14 changes, sorted and clarified with her on 2026-11-28. Waiting for her app
   like a question; parts renumber, question numbers follow. Order saved per document.
 - Bimodal printed without choices acts as short answer (part, spacing, SA badge); the question stays bimodal.
 
-## Release 4: picture size and two columns
+## Release 4: picture size and two columns (built 2026-11-28)
 - **Picture size** on Page style for the whole document: Small 50%, Medium 75%, **Large 100% = today's size (default)**; and per picture
   from its question's row in Set up (Default / S / M / L). Never wider than the column.
 - **Columns: 1 or 2** for reviews and lessons; pictures and tables shrink to the column, a table too wide spans both. Preview, print,

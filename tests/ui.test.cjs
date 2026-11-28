@@ -905,6 +905,26 @@ describe('moving whole parts and bimodal without choices (Plan 5 release 3)', ()
   });
 });
 
+describe('picture size and columns menus (Plan 5 release 4)', () => {
+  test('a question with pictures gets a Pictures menu in Set up; Page style has Picture size, and Columns on a review', async () => {
+    const pic = '<img class="q-img" src="data:image/svg+xml;base64,' + Buffer.from("<svg xmlns='http://www.w3.org/2000/svg' width='144pt' height='72pt'/>").toString('base64') + '" style="width:2in">';
+    const ids = await addQuestions(page, [{ type: 'es', html: 'With a picture ' + pic }, { type: 'es', html: 'No picture' }]);
+    await select(page, ids); await page.evaluate(() => { const s = window.__tb.state.settings; s.docType = 'review'; s.picSizes = {}; s.picSize = 'L'; s.columns = '1'; });
+    await place('setup', 'questions');
+    assert.equal(await page.$$eval('#selList [data-psz]', e => e.length), 1, 'only the question with a picture');
+    await page.selectOption('[data-psz="' + ids[0] + '"]', 'S');
+    assert.equal(await page.evaluate(id => window.__tb.state.settings.picSizes[id], ids[0]), 'S');
+    await place('setup', 'page');
+    await page.selectOption('#pageStyle [data-set="picSize"]', 'M');
+    await page.selectOption('#pageStyle [data-set="columns"]', '2');
+    assert.deepEqual(await page.evaluate(() => [window.__tb.state.settings.picSize, window.__tb.state.settings.columns]), ['M', '2']);
+    await page.evaluate(() => { const s = window.__tb.state.settings; s.docType = 'test'; });
+    await place('setup', 'page');
+    assert.equal(await page.$$eval('#pageStyle [data-set="columns"]', e => e.length), 0, 'tests and quizzes stay one column');
+    await page.evaluate(() => { const s = window.__tb.state.settings; s.picSizes = {}; s.picSize = 'L'; s.columns = '1'; });
+  });
+});
+
 describe('saved tests', () => {
   const stubPrint = () => page.evaluate(() => { window.print = () => setTimeout(() => window.dispatchEvent(new Event('afterprint')), 10); });
   test('printing saves the test; save, rename, duplicate, delete and undo', async () => {

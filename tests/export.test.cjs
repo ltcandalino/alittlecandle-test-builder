@@ -150,6 +150,25 @@ describe('tables from ExamView', () => {
   });
 });
 
+describe('two columns (reviews and lessons)', () => {
+  test('Word: each band is one two-cell row that never splits; LaTeX: two minipages with plain tables, and it compiles', async () => {
+    const qs = await addQuestions(page, [1, 2, 3, 4, 5, 6].map(i => ({ type: 'es', html: 'Column question ' + i + ': prove it.', space: 1.5, points: 4 })));
+    await select(page, qs);
+    await page.evaluate(() => Object.assign(window.__tb.state.settings, { docType: 'review', columns: '2', versions: 1 }));
+    const doc = unzip(await makeDocx('tests'))['word/document.xml'].toString('utf8');
+    assert.match(doc, /<w:tr><w:trPr><w:cantSplit\/><\/w:trPr><w:tc><w:tcPr><w:tcW w:w="5040" w:type="dxa"\/>.*?Column question 1.*?<\/w:tc><w:tc><w:tcPr><w:tcW w:w="5040"/, 'two cells, 3.5 in each');
+    const z = unzip(await makeFile('latex', 'tests')), texName = Object.keys(z).find(n => n.endsWith('.tex')), tex = z[texName].toString('utf8');
+    assert.match(tex, /\\noindent\\begin\{minipage\}\[t\]\{3\.35in\}\\vspace\{0pt\}\\raggedright \\begin\{tabular\}/, 'a review table inside a column is a tabular');
+    assert.match(tex, /\\end\{minipage\}\\hfill\\begin\{minipage\}/);
+    await page.evaluate(() => Object.assign(window.__tb.state.settings, { docType: 'test', columns: '1', versions: 2 }));
+    if (!PDFLATEX) return;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'alctb-cols-'));
+    for (const [n, d] of Object.entries(z)) { fs.mkdirSync(path.dirname(path.join(dir, n)), { recursive: true }); fs.writeFileSync(path.join(dir, n), d); }
+    const r = spawnSync('pdflatex', ['-interaction=nonstopmode', '-halt-on-error', texName], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, 'pdfLaTeX compiles it:\n' + (r.stdout || '').split('\n').filter(l => /^!|^l\.\d/.test(l)).join('\n'));
+  });
+});
+
 describe('LaTeX (.zip with .tex and pictures)', () => {
   test('exam class, real LaTeX math and symbols, one section per version and key', async () => {
     await page.evaluate(id => { window.__tb.state.questions.find(q => q.id === id).html += ' <img src="' + (() => { const c = document.createElement('canvas'); c.width = 40; c.height = 20; return c.toDataURL('image/png'); })() + '" style="width:1in">'; }, ids[4]);
