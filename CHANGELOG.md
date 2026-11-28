@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.34.1] - 2026-11-28
+
 ### Changed
 - **Topics**: columns in the order NG questions, NG points, All questions, On document. The **On document** menu counts the document you're making or any saved document of that course. The Next Generation columns are only for the Regents courses (Algebra 1, Geometry, Algebra 2, Geometry/Algebra 2 Advanced, Algebra 2/Precalculus Advanced); other courses show **Questions** and **Points** for all their questions. Columns fit their text; section and counts are centered.
 
