@@ -46,7 +46,7 @@ const b64 = f => fs.readFileSync(f).toString('base64');
     return { title: o.title, warnings: o.warnings, qs: o.questions.map(q => window.__tb.normalize({ questions: [q] }).questions[0]) };
   }, [b64(BNK), path.basename(BNK)]);
   const cc = /COMMON CORE/i.test(bank.title); // the older banks are the Common Core exams
-  const course = bank.title.replace(/\s*\d{4}(-\d{4})?(,\s*\d{4}(-\d{4})?)*,?\s*REGENTS EXAMS?\s*$/i, '').replace(/\bMATH\b/, 'MATHEMATICS').replace(/\s*COMMON CORE STATE STANDARDS/i, '').trim();
+  const course = bank.title.replace(/\s*\d{4}(-\d{4})?(,\s*\d{4}(-\d{4})?)*,?\s*REGENTS EXAMS?\s*$/i, '').replace(/\bMATH\b/, 'MATHEMATICS').replace(/^SEQUENTIAL (I+)$/, 'COURSE $1').replace(/\s*COMMON CORE STATE STANDARDS/i, '').trim();
   console.log(bank.title + ': ' + bank.qs.length + ' questions (course on the exams: ' + course + ')');
 
   // 2. find the exam PDFs: the cover page names the course and the date (answer keys and rating guides are skipped)

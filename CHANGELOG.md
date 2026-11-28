@@ -13,7 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A **bimodal** question printed **without choices** now counts as short answer: it goes in the short-answer part of a test, uses the Short answer spacing, and shows **SA** in 2 Set up › Questions. It stays bimodal in your bank.
 
 ### Fixed
-- Questions from 1990s Regents exams (Math A, Sequential) show their year as 1999, not 2099 (a reference like 069912 is June 1999 #12). `scripts/bank-folder.cjs` writes those years too, and finds the Math A exam PDFs (their covers say MATHEMATICS A).
+- Questions from 1990s Regents exams (Math A, Sequential) show their year as 1999, not 2099 (a reference like 069912 is June 1999 #12). `scripts/bank-folder.cjs` writes those years too, and finds the Math A exam PDFs (their covers say MATHEMATICS A) and the Sequential III ones (COURSE III).
 
 ## [0.31.0] - 2026-11-28
 
