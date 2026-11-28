@@ -303,16 +303,17 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
       582 of 11,833 questions in her banks, 264 MC got a lost choice back; nothing else changed. Re-import repairs in place: `repairTables`/`tblKey`.
 - [ ] Bold/italic/underline in ExamView text (*nearest tenth*, *not*) could be read too: see Text styles. Her call.
 - [x] ExamView equation codes: 3+0x10 ′, 3+0x11 ″, 3+0x17 bar, 3+0x18 hat; font -6 symbols, -10 Greek, -9 script (ℓ). Left: code 2 (13×), 3+0x14 (1×), all in Sequential III (2026-11-24).
-- [ ] Design review 2026-11-13 (`/impeccable critique`, 27/40, snapshot in `.impeccable/critique/`). She chose
+- [x] Design review 2026-11-13 (`/impeccable critique`, 27/40, snapshot in `.impeccable/critique/`). She chose
       all 5 issues, work-protection first: (1) DONE editor asks before discarding edits (`requestClose`); (2) DONE
       Restore offers Replace vs Add missing (`restoreChoice`), Backup card first with `ui.lastBackup` line; (3) DONE preview
       before Print (`.printbar` sticky in the Preview card, `printSummary`); (4) DONE `--muted` #5f656c, symbol bar toolbar
       (`wireToolbar`), `:focus-visible`, `aria-current`, editor focus trap, + PLAN Part B Display (`applyDisplay`); (5) DONE `MORE_F` + chips (`chipsHtml`), "Unit 3 · Sec 2",
-      `details#pageStyle` (`ui.pageStyle`), one accent color for all selected states (purple #7851a9 since 2026-11-14, was teal). Next: `/impeccable polish`, re-run critique.
+      `details#pageStyle` (`ui.pageStyle`), one accent color for all selected states (purple #7851a9 since 2026-11-14, was teal). Critique re-run 2026-11-17, polish done 2026-11-20.
+- [ ] Design: issue 4 of the 2026-11-17 critique (six Set up sub-tabs) is her decision. A new `/impeccable critique` after Plan 5 would show where the app stands.
 - [x] Second-review items done 2026-11-13 (print bar, editor, in-app Help, New scramble confirm).
 - [ ] Docker Scout still reports musl CVE-2026-107891 (HIGH): no fixed package in Alpine 3.24 yet; the weekly
       CI rebuild picks it up once published. Trivy doesn't flag it.
-- [ ] (done, kept for context) Second review 2026-11-13: 27/40. She chose, before Part A:
+- [x] (kept for context) Second review 2026-11-13: 27/40. She chose, before Part A:
       (1) print moment (`harden`): keep the missing-answer warning visible in the print bar with a Fix link,
       disable print at 0 questions, progress strip while chained print windows run, Part directions above
       the print bar; (2) editor (`layout`): Question + answers first, compact row Type/Points/Unit/Section/
@@ -320,22 +321,18 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
       (short panel + link to the wiki); (4) "New scramble" asks first (two-step + Undo).
 - [x] PLAN Parts A, B, C all done and released in v0.7.0 (2026-11-13).
 - [ ] PLAN.md **Plan 2** (approved 2026-11-13): Format menu + downloads as Word (.docx), LaTeX (.tex zip), PDF (pdfmake)
-      from one document description. Order: Word (DONE 2026-11-13), LaTeX (DONE 2026-11-13), PDF. Later: Google Drive/Docs once social sign-in exists.
-- [ ] `PLAN.md` (approved 2026-11-13), after the review fixes: (A) print accommodations (dyslexia font
-      Atkinson Hyperlegible/OpenDyslexic embedded, large print, spacing, questions per page, extra
-      accommodated copy of one version); (B) personal Display settings for the app (font, size, contrast,
-      motion) with review fix 4; (C) saved tests (auto-save on print, frozen copies, ask when questions
-      changed, synced and in backups).
-
-- [ ] PLAN.md **Plan 4** (approved 2026-11-17): stage 1 rail + sub-tabs released v0.13.0; stage 2 bank browser released v0.14.0. Plan 4 done.
+      from one document description. Word and LaTeX done (2026-11-13). Left: a direct PDF download; later Google Drive/Docs once social sign-in exists.
+- [x] PLAN.md **Plan 4** (approved 2026-11-17): stage 1 rail + sub-tabs released v0.13.0; stage 2 bank browser released v0.14.0. Plan 4 done.
 - [x] Exam layout from `EXAM-FORMAT.md` (2026-11-24), released in v0.26.0. Waiting for her look in Microsoft Word.
-- [ ] Pictures as SVG (`IMAGE-RULES.md`, draft 1 2026-11-25): label font = each user's setting (one SVG holds Arial, Century Schoolbook, Times; `#schoolbook`/`#times`), exam size everywhere; GEO2024-2026 drawn and approved (88 of 105, not in the bank yet); all section 7 decisions made 2026-11-25 (BFW keeps color, typed math/tables → text, scans kept for now, calculator screens redrawn, older banks later); app changes in section 6 done 2026-11-25 (not released); next: a trial bank with the GEO2024-2026 SVGs, then one bank at a time. GEO2024-2026 and Algebra I NG pictures are IN the bank folders and bank files since 2026-11-25 (backup `Backups/2026-11-25 before drawn pictures/`); her site needs the new bank files opened, best after the next release (rows of pictures).
+- [ ] Pictures as SVG (`IMAGE-RULES.md`, `CONVERSION-RULES.md` section 6; the Draw bank pictures chat): drawn and in the banks: GEO2024-2026,
+      Algebra I NG, Algebra II NG, the 3 AP banks, eMath Algebra 1 and 2. eMath Geometry redrawn with the hybrid rules (2026-11-28), waiting for
+      her answer on the 23 pictures eMath didn't draw to scale, then into the bank. Then the older banks, one at a time.
 - [ ] Her request 2026-11-26: the app should draw piecewise functions with the big curly brace (LaTeX `\begin{cases}` → app math, print,
       Word, LaTeX). Until then the eMath scripts write pieces inline (`ema1_lib.write`); re-run them once the app can draw it.
 - [ ] Noticed 2026-11-25: sync (`hostImages`) moves pictures in questions and choices to picture storage, but not pictures in answers; those stay inside the question.
-- [ ] PLAN.md **Plan 5** (approved 2026-11-28): releases 1 + data step (v0.30.0) and 2 (v0.31.0) released; release 3 released (v0.32.0); release 4 built (not released).
-- [ ] PLAN.md **Plan 3** (approved 2026-11-14): shared question database: owner + Public/Private per
-      question, banks as lists, admin-made groups, editors per bank, Share one question, one copy per Regents question,
+- [x] PLAN.md **Plan 5** (approved 2026-11-28): all four releases out 2026-11-28 (v0.30.0 to v0.33.0). Two-column Word files not yet opened in Microsoft Word.
+- [ ] PLAN.md **Plan 3** (approved 2026-11-14): shared question database. Done: owner + Public/Private per question (step 1, v0.10.0),
+      admin-made groups, team banks with editors (step 2, v0.11.0). Left: Share one question, one copy per Regents question,
       personal copies that notice updates, history, comments, review status (another editor marks Ready), offline cache.
 
 ## Work log
