@@ -856,6 +856,55 @@ describe('putting questions in order', () => {
   });
 });
 
+describe('moving whole parts and bimodal without choices (Plan 5 release 3)', () => {
+  const heads = () => page.$$eval('#selList .sel-h b', h => h.map(x => x.textContent));
+  test('a Review swaps its sections; numbers follow; Undo puts them back', async () => {
+    const ids = await addQuestions(page, [{ type: 'mc', html: 'MC one' }, { type: 'es', html: 'Open one' }, { type: 'mc', html: 'MC two' }]);
+    await select(page, ids); await page.evaluate(() => { const s = window.__tb.state.settings; s.docType = 'review'; s.partOrder = {}; });
+    await place('setup', 'questions');
+    assert.deepEqual(await heads(), ['Open response', 'Multiple choice']);
+    await page.focus('[data-gdrag="1"]'); await page.keyboard.press('ArrowUp');
+    assert.deepEqual(await heads(), ['Multiple choice', 'Open response']);
+    assert.equal(await page.$eval('[data-num="' + ids[1] + '"]', e => e.value), '3', 'the open question is now number 3');
+    const html = await page.evaluate(() => { const f = window.__tb.fn; return f.testHtml(f.labelItems(f.buildVersion(0)), 0); });
+    assert.ok(html.indexOf('Multiple Choice Questions') < html.indexOf('Short/Extended'), 'prints in the new order');
+    await page.click('.toast button');
+    assert.deepEqual(await heads(), ['Open response', 'Multiple choice'], 'undo');
+    // drag the header
+    await page.locator('[data-gdrag="1"]').dragTo(page.locator('#selList .sel-h[data-gh="0"]'));
+    assert.deepEqual(await heads(), ['Multiple choice', 'Open response'], 'dragged');
+    await page.evaluate(() => { window.__tb.state.settings.partOrder = {}; });
+  });
+  test('a Test renumbers its parts; a Lesson moves Practice first with its Success Criteria', async () => {
+    const ids = await addQuestions(page, [{ type: 'mc', html: 'MC one', points: 2 }, { type: 'es', html: 'Open one', points: 4 }]);
+    await select(page, ids); await page.evaluate(() => { const s = window.__tb.state.settings; s.docType = 'test'; s.group = true; s.partOrder = {}; });
+    await place('setup', 'questions');
+    assert.deepEqual(await heads(), ['Part I', 'Part II']);
+    await page.focus('[data-gdrag="1"]'); await page.keyboard.press('ArrowUp');
+    assert.deepEqual(await heads(), ['Part I', 'Part II'], 'still Part I, II');
+    assert.match(await page.textContent('#selList li[data-g="0"]:not(.sel-h)'), /Open one/, 'the open part is first');
+    const html = await page.evaluate(() => { const f = window.__tb.fn; return f.testHtml(f.labelItems(f.buildVersion(0)), 0); });
+    assert.ok(html.indexOf('Open one') < html.indexOf('MC one'));
+    assert.match(html, /cl-pname">Part I<[\s\S]*Open one[\s\S]*cl-pname">Part II</);
+    const les = await page.evaluate(() => { const T = window.__tb, s = T.state.settings, f = T.fn; s.docType = 'lesson'; s.success = 'I can do it'; s.partOrder = { lesson: ['practice', 'warmup', 'example'] };
+      s.roles = {}; s.roles[T.state.selected[0]] = 'warmup'; return f.testHtml(f.labelItems(f.buildVersion(0)), 0); });
+    assert.ok(les.indexOf('Success Criteria') < les.indexOf('Practice') && les.indexOf('Practice') < les.indexOf('Warm Up'), 'Practice (with Success Criteria) first');
+    await page.evaluate(() => { const s = window.__tb.state.settings; s.docType = 'test'; s.partOrder = {}; s.success = ''; s.roles = {}; });
+  });
+  test('a bimodal printed without choices goes with the short answers and shows SA', async () => {
+    const ids = await addQuestions(page, [{ type: 'mc', html: 'MC one', points: 2 }, { type: 'bm', html: 'Bimodal one', points: 2 }, { type: 'sa', html: 'Short one', points: 2 }]);
+    await select(page, ids); await page.evaluate(() => { const s = window.__tb.state.settings; s.docType = 'test'; s.group = true; s.bmMode = 'with'; s.bmOverride = {}; });
+    await place('setup', 'questions');
+    const partOf = (id) => page.$eval('#selList li[data-sq="' + id + '"]', e => e.dataset.g);
+    assert.equal(await partOf(ids[1]), await partOf(ids[0]), 'with choices: with the multiple choice');
+    await page.click('[data-bm="' + ids[1] + '"]');
+    assert.equal(await partOf(ids[1]), await partOf(ids[2]), 'without choices: with the short answers');
+    assert.equal(await page.$eval('#selList li[data-sq="' + ids[1] + '"] .badge', e => e.textContent), 'SA');
+    assert.equal(await page.evaluate(id => window.__tb.state.questions.find(q => q.id === id).type, ids[1]), 'bm', 'still bimodal');
+    await page.evaluate(() => { window.__tb.state.settings.bmOverride = {}; });
+  });
+});
+
 describe('saved tests', () => {
   const stubPrint = () => page.evaluate(() => { window.print = () => setTimeout(() => window.dispatchEvent(new Event('afterprint')), 10); });
   test('printing saves the test; save, rename, duplicate, delete and undo', async () => {

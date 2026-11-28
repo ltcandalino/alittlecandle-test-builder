@@ -86,7 +86,8 @@ can have lots of work space while a Quiz stays compact.
 
 - **Open response**, **Short answer**, **Bimodal**: the room to answer under every question of that type. Pick blank space
   (½ inch to 6 inches), answer lines (1 to 20 lines), or **None**. **Each question's own** uses the size set in each
-  question's editor.
+  question's editor. A bimodal question printed **without choices** counts as short answer: it uses the **Short answer** room
+  and goes in the short-answer part of a test.
 - **Space after each question**: extra room between one question and the next (**Normal**, or ¼ inch up to 2 inches more).
 
 Multiple choice and True/False questions have no answer room; the space after each question still applies to them.
@@ -114,6 +115,10 @@ how many questions and points are in it.
 - **Sort** puts the whole list in order once: by type (multiple choice first), unit and section, standard, exam date, or
   reversed. You can still move questions afterwards.
 - Every move and sort shows **Undo**.
+- **Move a whole part:** drag the ⠿ handle on a heading (Part II, Multiple choice, Practice…), or click it and press ↑ or ↓.
+  All its questions move together. Parts are numbered by where they print, so the part you move first becomes **Part I**, and
+  question numbers follow. On a Lesson, Notes and the Essential Concept move with the Examples, the Success Criteria with the
+  Practice. Each document keeps its own order.
 
 - **Font** and **Size** (Century Schoolbook 12 pt by default)
 - **Answer choice labels**: a. b. c. d., A. B. C. D., a) b) c) d), or (1) (2) (3) (4) Regents style

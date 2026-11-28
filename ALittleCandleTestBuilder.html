@@ -2924,10 +2924,24 @@ function creditsText(pts){var u=pts.filter(function(p,i,a){return a.indexOf(p)==
 function romanVal(p){var m=String(p||'').match(/([IVX]+|\d+)\s*$/i);if(!m)return 999;if(/\d/.test(m[1]))return +m[1];var map={I:1,V:5,X:10},r=0,t=m[1].toUpperCase();for(var i=0;i<t.length;i++){var v=map[t[i]],nx=map[t[i+1]]||0;r+=v<nx?-v:v;}return r;}
 function partKeyOf(q,useExplicit){
   if(useExplicit)return q.part;
-  if(isMC(q.type)||q.type==='tf')return 'B';
+  if((isMC(q.type)&&!bmOpen(q))||q.type==='tf')return 'B'; // a bimodal printed without choices goes with the short answers
   if(num(q.points,1)<=1)return 'A';
   return 'C'+String(1000+Math.round(num(q.points,1)*10));
 }
+function bmOpen(q){return q.type==='bm'&&!bmChoices(q);}
+/* the parts of a document in print order (Plan 5 release 3): the usual order, then hers from 2 Set up › Questions, where a whole part
+   can be dragged (settings.partOrder[docType] = keys). Reviews: open, mc; lessons: warmup, example, practice; tests: partKeyOf. */
+var PART_SECTIONS={review:[['open','Open response'],['mc','Multiple choice']],lesson:[['warmup','Warm Up'],['example','Examples'],['practice','Practice']]};
+function inPartOrder(keys){var o=(state.settings.partOrder||{})[docType()]||[],base=keys.slice(),at=function(k){var i=o.indexOf(k);return i<0?1e3+base.indexOf(k):i;};return keys.slice().sort(function(a,b){return at(a)-at(b);});}
+function docParts(qs){var dt=docType();
+  if(PART_SECTIONS[dt])return {keyOf:dt==='review'?reviewKind:roleOf,keys:inPartOrder(PART_SECTIONS[dt].map(function(x){return x[0];}))};
+  var explicit=qs.length&&qs.every(function(q){return q.part;}),keyOf=function(q){return partKeyOf(q,explicit);},keys=[];
+  if(!state.settings.group)return {keyOf:keyOf,keys:null,explicit:explicit};
+  qs.forEach(function(q){var k=keyOf(q);if(keys.indexOf(k)<0)keys.push(k);});
+  if(explicit)keys.sort(function(a,b){return romanVal(a)-romanVal(b);});else keys.sort();
+  return {keyOf:keyOf,keys:inPartOrder(keys),explicit:explicit};}
+// parts are numbered by where they print: a part named "Part III" that moved first prints as Part I; other names stay
+function partName(name,i){return !name||/^part\s+([ivx]+|\d+)$/i.test(String(name).trim())?'Part '+ROMAN[i]:name;}
 function partKind(group){if(group.every(function(it){return isMC(it.q.type)&&!it.open||it.q.type==='tf';}))return 'choice';if(group.every(function(it){return num(it.q.points,1)<=1;}))return 'short';return 'open';}
 function letterOf(i){var f=LABELS[state.settings.labels]||LABELS.upper;return f(i);}
 
@@ -3129,16 +3143,8 @@ function buildVersion(v){
   var s=state.settings,r=rng(((s.seed>>>0)+(v+1)*104729)>>>0),dt=docType();
   var all=selectedQs(),original=(v===0&&s.keepA),doQ=s.shuffleQ&&!original,doC=s.shuffleC&&!original,ordered;
   var qs=all.filter(function(q){return !isBonus(q);}),bon=all.filter(isBonus);
-  var explicit=qs.length&&qs.every(function(q){return q.part;});
-  var keyOf=dt==='review'?reviewKind:dt==='lesson'?roleOf:function(q){return partKeyOf(q,explicit);};
-  if(dt==='review'||dt==='lesson'){
-    ordered=[];(dt==='review'?['open','mc']:['warmup','example','practice']).forEach(function(k){var g=qs.filter(function(q){return keyOf(q)===k;});ordered=ordered.concat(doQ?shuffle(g,r):g);});
-  }else if(s.group){
-    var keys=[];
-    qs.forEach(function(q){var k=keyOf(q);if(keys.indexOf(k)<0)keys.push(k);});
-    if(explicit)keys.sort(function(a,b){return romanVal(a)-romanVal(b);});else keys.sort();
-    ordered=[];keys.forEach(function(k){var g=qs.filter(function(q){return keyOf(q)===k;});ordered=ordered.concat(doQ?shuffle(g,r):g);});
-  }
+  var P=docParts(qs),keyOf=P.keyOf;
+  if(P.keys){ordered=[];P.keys.forEach(function(k){var g=qs.filter(function(q){return keyOf(q)===k;});ordered=ordered.concat(doQ?shuffle(g,r):g);});}
   else ordered=doQ?shuffle(qs,r):qs.slice();
   ordered=ordered.concat(doQ?shuffle(bon,r):bon);
   return ordered.map(function(q){
@@ -3241,7 +3247,7 @@ function labelItems(items){
 }
 /* the answer area under a question: choices, work space, lines, key notes */
 function qBody(it,A){
-  var q=it.q,h='',ov=q.type==='es'||q.type==='sa'||q.type==='bm'?spaceOf(q.type):'';
+  var q=it.q,h='',ov=q.type==='es'||q.type==='sa'||q.type==='bm'?spaceOf(it.open?'sa':q.type):'';
   var bmRoom=function(){return ov!==''?areaHtml(ov):'<div class="pt-space" style="height:'+Math.max(.5,num(q.space,2))+'in"></div>';};
   var choices=function(){return '<ul class="pt-ch '+choiceCols(it.choices)+'">'+it.choices.map(function(c,ci){return '<li class="'+(A&&ci===it.answer?'ans':'')+'"><b>'+letterOf(ci)+'</b><span>'+c+'</span></li>';}).join('')+'</ul>';};
   if(it.open)h+=bmRoom()+(A&&it.answer>=0?'<div class="pt-keynote">Key: '+it.choices[it.answer]+'</div>':'');
@@ -3364,7 +3370,7 @@ function examHtml(items,v,opts){
     if(it.bonus&&!bonusShown){h+='<div class="cl-bonus">Bonus</div>';bonusShown=true;curKind='bonus';}
     else if(!it.bonus&&s.group&&it.pk!==last){
       var grp=main.filter(function(x){return x.pk===it.pk;}),kind=partKind(grp),tot=grp.reduce(function(a,x){return a+num(x.q.points,0);},0);
-      var name=(grp[0].q.part&&main.every(function(x){return x.q.part;}))?grp[0].q.part:'Part '+ROMAN[part];
+      var name=partName((grp[0].q.part&&main.every(function(x){return x.q.part;}))?grp[0].q.part:'',part);
       var dir=partDir(kind).replace(/\{credits\}/g,creditsText(grp.map(function(x){return num(x.q.points,1);})));
       h+='<div class="cl-part'+(!part?' cl-first':s.partPages!==false?' cl-newpage':'')+(kind==='choice'&&s.computeBox?' cl-boxed':'')+'"><div class="cl-pname">'+esc(name)+'</div><div class="cl-dir">'+esc(dir)+'<span class="cl-tot">['+(Math.round(tot*100)/100)+']</span></div></div>';
       part++;comp=kind==='choice'&&s.computeBox?COMP:'';
@@ -3403,13 +3409,18 @@ function lessonHtml(items,v,opts){
   if(s.nameLine)h+=nameRow();
   var rl=rightLabel();if(rl)h+='<div class="ls-unit">'+esc(rl)+'</div>';
   h+='<div class="ls-target"><span class="ls-tl">I am learning to</span><span class="ls-tline">'+esc(sv('target'))+'</span></div>';
+  var sec={warmup:function(){
   var wu=by('warmup');if(wu.length){h+='<div class="ls-h ls-warm">Warm Up!</div>';wu.forEach(function(it){h+=qBlock(it,'');});}
+  },example:function(){ // Notes and the Essential Concept come with the examples
   if(sv('lessonNotes')||num(s.notesSpace,0)>0){h+='<div class="ls-notes">Notes</div>';if(sv('lessonNotes'))h+='<div class="ls-ntext">'+textToHtml(s.lessonNotes)+'</div>';if(num(s.notesSpace,0)>0)h+='<div style="height:'+num(s.notesSpace,0)+'in"></div>';}
   if(sv('ecTopic')||sv('ecDef')){h+='<div class="ls-h ls-ec">Essential Concept</div><div class="ls-box">'+(sv('ecTopic')?'<div class="ls-bt">'+esc(sv('ecTopic'))+'</div>':'')+(sv('ecDef')?'<div>'+textToHtml(s.ecDef)+'</div>':'')+'</div>';}
   by('example').forEach(function(it){var c=String((s.concepts||{})[it.q.id]||'').trim();h+='<div class="ls-ex"><span class="ls-exn">Example '+it.exN+'</span>'+(c?' <i>'+esc(c)+'</i>':'')+'</div>'+qBlock(it,'');});
+  },practice:function(){ // the Success Criteria come with the practice
   var sc=String(s.success||'').split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean);
   if(sc.length)h+='<div class="ls-h ls-sc">Success Criteria</div><ul class="ls-ul">'+sc.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>';
   var pr=by('practice');if(pr.length){h+='<div class="ls-h ls-pr">Practice</div>';pr.forEach(function(it){h+=qBlock(it,it.num);});}
+  }};
+  docParts([]).keys.forEach(function(k){sec[k]();});
   return h;
 }
 function keyHtml(items,v){
@@ -3503,7 +3514,7 @@ function printNow(kind){
 }
 window.__printJobs=printJobs;
 var EXP=makeExporter({state:function(){return state;},nVersions:nVersions,testHtml:testHtml,buildVersion:buildVersion,LETTERS:LETTERS,accOn:accOn,accom:accom,accVersion:accVersion,accHtml:accHtml,accSize:accSize,keyHtml:keyHtml,fitHtml:fitHtml,docType:docType,headerText:headerText,docTitle:docTitle,rightLabel:rightLabel,isExamDoc:isExamDoc,lessonTools:lessonTools,lessonCode:lessonCode,lessonSource:lessonSource,num:num,saveFile:saveFile});
-window.__tb={version:APP_VERSION,get state(){return state;},set state(v){state=v;},normalize:function(x){return normalize(x);},uid:function(){return uid();},render:function(){render();},ui:function(){return ui;},printJobs:function(k){return printJobs(k);},fn:{cq:cq,partsHtml:partsHtml,fileBank:fileBank,bankFileName:bankFileName,isTall:isTall,htmlInches:htmlInches,picFont:picFont,svgSize:svgSize,own:own,selGroups:selGroups,sortSel:sortSel,copyBank:copyBank,copyQ:copyQ,usersDialog:usersDialog,shareDialog:shareDialog,parseRef:parseRef,clusterOf:clusterOf,fillMeta:fillMeta,examLabel:examLabel,monthName:monthName,sanitize:sanitize,commaSpace:commaSpace,plain:plain,textToHtml:textToHtml,esc:esc,num:num,ptsLabel:ptsLabel,guessCourse:guessCourse,calcLabel:calcLabel,timeLabel:timeLabel,creditsText:creditsText,partKeyOf:partKeyOf,partKind:partKind,romanVal:romanVal,partDir:partDir,letterOf:letterOf,bmChoices:bmChoices,rng:rng,shuffle:shuffle,buildVersion:buildVersion,labelItems:labelItems,testHtml:testHtml,keyHtml:keyHtml,qBody:qBody,printJobs:printJobs,exp:function(){return EXP;},saveTest:saveTest,openSaved:openSaved,savedDiff:savedDiff,isDirty:isDirty,selQ:selQ,accom:accom,accHtml:accHtml,accStyle:accStyle,accClass:accClass,parseText:parseText,migrateSettings:migrateSettings,normalize:normalize,autoTitle:autoTitle,docTitle:docTitle,rightLabel:rightLabel,headerText:headerText,lessonCode:lessonCode,lessonSource:lessonSource,lessonTools:lessonTools,roleOf:roleOf,reviewKind:reviewKind,isBonus:isBonus,headerSvg:headerSvg,lessonFootSvg:lessonFootSvg,pageGeom:pageGeom,fitExam:fitExam,headers:headers,recapRows:recapRows,placeOf:placeOf,browseBanks:browseBanks,curSub:curSub,go:go,subsOf:subsOf,spacing:spacing,spaceOf:spaceOf,switchCourse:switchCourse,selectedQs:selectedQs,nVersions:nVersions,totalPts:totalPts,docType:docType,isExamDoc:isExamDoc,persist:persist,idbGet:idbGet,stateKey:stateKey,splitNY:splitNY,isMixed:isMixed,needs:needs,unitGuesses:unitGuesses,addField:addField,setF:setF,getF:getF,bankFileData:bankFileData,bankFileName:bankFileName,importBankData:importBankData,isBankFile:isBankFile}};
+window.__tb={version:APP_VERSION,get state(){return state;},set state(v){state=v;},normalize:function(x){return normalize(x);},uid:function(){return uid();},render:function(){render();},ui:function(){return ui;},printJobs:function(k){return printJobs(k);},fn:{cq:cq,partsHtml:partsHtml,fileBank:fileBank,bankFileName:bankFileName,isTall:isTall,htmlInches:htmlInches,picFont:picFont,svgSize:svgSize,own:own,selGroups:selGroups,docParts:docParts,movePart:movePart,bmOpen:bmOpen,sortSel:sortSel,copyBank:copyBank,copyQ:copyQ,usersDialog:usersDialog,shareDialog:shareDialog,parseRef:parseRef,clusterOf:clusterOf,fillMeta:fillMeta,examLabel:examLabel,monthName:monthName,sanitize:sanitize,commaSpace:commaSpace,plain:plain,textToHtml:textToHtml,esc:esc,num:num,ptsLabel:ptsLabel,guessCourse:guessCourse,calcLabel:calcLabel,timeLabel:timeLabel,creditsText:creditsText,partKeyOf:partKeyOf,partKind:partKind,romanVal:romanVal,partDir:partDir,letterOf:letterOf,bmChoices:bmChoices,rng:rng,shuffle:shuffle,buildVersion:buildVersion,labelItems:labelItems,testHtml:testHtml,keyHtml:keyHtml,qBody:qBody,printJobs:printJobs,exp:function(){return EXP;},saveTest:saveTest,openSaved:openSaved,savedDiff:savedDiff,isDirty:isDirty,selQ:selQ,accom:accom,accHtml:accHtml,accStyle:accStyle,accClass:accClass,parseText:parseText,migrateSettings:migrateSettings,normalize:normalize,autoTitle:autoTitle,docTitle:docTitle,rightLabel:rightLabel,headerText:headerText,lessonCode:lessonCode,lessonSource:lessonSource,lessonTools:lessonTools,roleOf:roleOf,reviewKind:reviewKind,isBonus:isBonus,headerSvg:headerSvg,lessonFootSvg:lessonFootSvg,pageGeom:pageGeom,fitExam:fitExam,headers:headers,recapRows:recapRows,placeOf:placeOf,browseBanks:browseBanks,curSub:curSub,go:go,subsOf:subsOf,spacing:spacing,spaceOf:spaceOf,switchCourse:switchCourse,selectedQs:selectedQs,nVersions:nVersions,totalPts:totalPts,docType:docType,isExamDoc:isExamDoc,persist:persist,idbGet:idbGet,stateKey:stateKey,splitNY:splitNY,isMixed:isMixed,needs:needs,unitGuesses:unitGuesses,addField:addField,setF:setF,getF:getF,bankFileData:bankFileData,bankFileName:bankFileName,importBankData:importBankData,isBankFile:isBankFile}};
 
 /* ================= plain-text import ================= */
 function parseText(txt,bank,topic){
@@ -4512,12 +4523,12 @@ function refreshAuto(){var t=$('#main [data-set=title]');if(t)t.placeholder='aut
 function drawSel(){
   var ul=$('#selList'),qs=selectedQs(),dt=docType(),st=state.settings;
   if(!qs.length){ul.innerHTML='<li class="sel-empty">No questions yet. <button class="small" id="selPick">Go to 1 Pick questions</button> or add random ones below.</li>';$('#selPick').onclick=function(){go('pick');};return;}
-  var G=selGroups(),total=qs.length,n=0,heads=G.length>1;
+  var G=selGroups(),total=qs.length,n=0,heads=G.length>1,movable=function(g){return g.key!=='bonus'&&g.key!==''&&G.filter(function(x){return x.key!=='bonus';}).length>1;};
   ul.innerHTML=G.map(function(g,gi){var pts=g.qs.reduce(function(a,q){return a+num(q.points,1);},0);
-    return (heads?'<li class="sel-h" role="presentation"><b>'+esc(g.label)+'</b> <span>'+plural(g.qs.length,'question')+' · '+plural(pts,'point')+'</span></li>':'')+g.qs.map(function(q){n++;var i=n-1;
-    return '<li data-sq="'+q.id+'" data-g="'+gi+'"><button class="ghost drag" data-drag="'+q.id+'" title="Drag to move (or press ↑ ↓)" aria-label="Move question '+n+'">⠿</button><input class="selnum" data-num="'+q.id+'" value="'+n+'" inputmode="numeric" aria-label="Question '+n+': type a new number to move it" title="Type a number and press Enter to move it there"><span class="t" title="'+esc(plainQ(q).t)+'"><span class="badge '+q.type+'" style="margin-right:6px">'+{mc:'MC',bm:'Bimodal',tf:'T/F',sa:'SA',es:'Open'}[q.type]+'</span>'+esc(plainQ(q).t)+(q.topic?'<small>'+esc(q.topic)+'</small>':'')+(dt==='lesson'&&roleOf(q)==='example'?'<input type="text" class="exc" data-exc="'+q.id+'" value="'+esc((st.concepts||{})[q.id]||'')+'" placeholder="Example concept, e.g. SAS">':'')+'</span><span>'+(dt==='lesson'?'<select class="rolesel" data-role="'+q.id+'" title="Where this goes in the lesson"><option value="warmup"'+(roleOf(q)==='warmup'?' selected':'')+'>Warm Up</option><option value="example"'+(roleOf(q)==='example'?' selected':'')+'>Example</option><option value="practice"'+(roleOf(q)==='practice'?' selected':'')+'>Practice</option></select>':'')+(isExamDoc()?'<button class="ghost bmt'+(isBonus(q)?' on':'')+'" data-bonus="'+q.id+'" title="Bonus questions print at the end and don’t count toward the score">'+(isBonus(q)?'bonus ✓':'bonus')+'</button>':'')+(q.type==='bm'?'<button class="ghost bmt" data-bm="'+q.id+'" title="Switch between printing with and without answer choices">'+(bmChoices(q)?'with choices':'no choices')+'</button>':'')+'<button class="ghost" data-rm="'+q.id+'" title="Take off test">✕</button></span></li>';}).join('');}).join('');
+    return (heads?'<li class="sel-h" data-gh="'+gi+'" data-g="'+gi+'"'+(movable(g)?'':' role="presentation"')+'>'+(movable(g)?'<button class="ghost drag" data-gdrag="'+gi+'" title="Drag to move this whole part (or press ↑ ↓)" aria-label="Move '+esc(g.label)+'">⠿</button>':'')+'<b>'+esc(g.label)+'</b> <span>'+plural(g.qs.length,'question')+' · '+plural(pts,'point')+'</span></li>':'')+g.qs.map(function(q){n++;var i=n-1;
+    return '<li data-sq="'+q.id+'" data-g="'+gi+'"><button class="ghost drag" data-drag="'+q.id+'" title="Drag to move (or press ↑ ↓)" aria-label="Move question '+n+'">⠿</button><input class="selnum" data-num="'+q.id+'" value="'+n+'" inputmode="numeric" aria-label="Question '+n+': type a new number to move it" title="Type a number and press Enter to move it there"><span class="t" title="'+esc(plainQ(q).t)+'"><span class="badge '+(bmOpen(q)?'sa':q.type)+'" style="margin-right:6px"'+(bmOpen(q)?' title="Bimodal, printed without choices"':'')+'>'+(bmOpen(q)?'SA':{mc:'MC',bm:'Bimodal',tf:'T/F',sa:'SA',es:'Open'}[q.type])+'</span>'+esc(plainQ(q).t)+(q.topic?'<small>'+esc(q.topic)+'</small>':'')+(dt==='lesson'&&roleOf(q)==='example'?'<input type="text" class="exc" data-exc="'+q.id+'" value="'+esc((st.concepts||{})[q.id]||'')+'" placeholder="Example concept, e.g. SAS">':'')+'</span><span>'+(dt==='lesson'?'<select class="rolesel" data-role="'+q.id+'" title="Where this goes in the lesson"><option value="warmup"'+(roleOf(q)==='warmup'?' selected':'')+'>Warm Up</option><option value="example"'+(roleOf(q)==='example'?' selected':'')+'>Example</option><option value="practice"'+(roleOf(q)==='practice'?' selected':'')+'>Practice</option></select>':'')+(isExamDoc()?'<button class="ghost bmt'+(isBonus(q)?' on':'')+'" data-bonus="'+q.id+'" title="Bonus questions print at the end and don’t count toward the score">'+(isBonus(q)?'bonus ✓':'bonus')+'</button>':'')+(q.type==='bm'?'<button class="ghost bmt" data-bm="'+q.id+'" title="Switch between printing with and without answer choices">'+(bmChoices(q)?'with choices':'no choices')+'</button>':'')+'<button class="ghost" data-rm="'+q.id+'" title="Take off test">✕</button></span></li>';}).join('');}).join('');
   function after(){changed();$('#stN').textContent=state.selected.length;$('#stP').textContent=totalPts();drawPrintBar();drawSel();drawPreview();renderTabs();}
-  wireOrder(ul,G,after);
+  wireOrder(ul,G,after);wireParts(ul,G,after);
   $$('[data-rm]',ul).forEach(function(b){b.onclick=function(){state.selected=state.selected.filter(function(x){return x!==b.dataset.rm;});after();};});
   $$('[data-role]',ul).forEach(function(x){x.onchange=function(){st.roles=Object.assign({},st.roles);st.roles[x.dataset.role]=x.value;after();};});
   $$('[data-exc]',ul).forEach(function(x){x.oninput=function(){st.concepts=Object.assign({},st.concepts);st.concepts[x.dataset.exc]=x.value;changed();drawPreviewSoon();};});
@@ -4530,14 +4541,9 @@ function drawSel(){
 function selGroups(){
   var dt=docType(),qs=selectedQs(),main=qs.filter(function(q){return !isBonus(q);}),bon=qs.filter(isBonus),out=[];
   var add=function(key,label,g){if(g.length)out.push({key:key,label:label,qs:g});};
-  if(dt==='review')[['open','Open response'],['mc','Multiple choice']].forEach(function(k){add(k[0],k[1],main.filter(function(q){return reviewKind(q)===k[0];}));});
-  else if(dt==='lesson')[['warmup','Warm Up'],['example','Examples'],['practice','Practice']].forEach(function(k){add(k[0],k[1],main.filter(function(q){return roleOf(q)===k[0];}));});
-  else if(state.settings.group){
-    var explicit=main.length&&main.every(function(q){return q.part;}),keys=[];
-    main.forEach(function(q){var k=partKeyOf(q,explicit);if(keys.indexOf(k)<0)keys.push(k);});
-    if(explicit)keys.sort(function(a,b){return romanVal(a)-romanVal(b);});else keys.sort();
-    keys.forEach(function(k,i){add(k,explicit?k:'Part '+ROMAN[i],main.filter(function(q){return partKeyOf(q,explicit)===k;}));});
-  }else add('','',main);
+  var P=docParts(main),names={};(PART_SECTIONS[dt]||[]).forEach(function(x){names[x[0]]=x[1];});
+  if(P.keys)P.keys.forEach(function(k){add(k,names[k]||partName(P.explicit?k:'',out.length),main.filter(function(q){return P.keyOf(q)===k;}));});
+  else add('','',main);
   add('bonus','Bonus',bon);
   return out;
 }
@@ -4549,6 +4555,31 @@ function moveSel(G,gi,id,to){
   var ids=[];G.forEach(function(x,k){ids=ids.concat(k===gi?g:x.qs.map(function(q){return q.id;}));});
   var prev=state.selected.slice();state.selected=ids.concat(prev.filter(function(x){return ids.indexOf(x)<0;}));
   return prev;
+}
+// moves a whole part to place `to` among the parts; the order is kept in this document's settings (Undo puts it back)
+function movePart(G,gi,to){
+  var keys=G.filter(function(g){return g.key!=='bonus';}).map(function(g){return g.key;}),from=keys.indexOf(G[gi].key);
+  to=Math.max(0,Math.min(keys.length-1,to));if(from<0||from===to)return false;
+  keys.splice(from,1);keys.splice(to,0,G[gi].key);
+  var s=state.settings,prev=s.partOrder,j=0,full=docParts(selectedQs().filter(function(q){return !isBonus(q);})).keys;
+  full=full.map(function(k){return keys.indexOf(k)>=0?keys[j++]:k;}); // parts with no questions keep their place
+  s.partOrder=Object.assign({},prev||{});s.partOrder[docType()]=full;
+  return {prev:prev,to:to};
+}
+function wireParts(ul,G,after){
+  var pg=-1,clear=function(){$$('.drop-a,.drop-b',ul).forEach(function(x){x.classList.remove('drop-a','drop-b');});};
+  var moved=function(r,key){if(!r)return;after();var g=selGroups(),i=g.map(function(x){return x.key;}).indexOf(key);
+    toast('Moved '+(g[i]?g[i].label:'the part')+'.',function(){state.settings.partOrder=r.prev;after();});var f=$('[data-gdrag="'+i+'"]',$('#selList'));if(f)f.focus();};
+  var mi=function(gi){return G.filter(function(g){return g.key!=='bonus';}).map(function(g){return g.key;}).indexOf(G[gi].key);};
+  $$('[data-gdrag]',ul).forEach(function(h){var gi=+h.dataset.gdrag,li=h.closest('li');
+    h.onkeydown=function(e){if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();moved(movePart(G,gi,mi(gi)+(e.key==='ArrowUp'?-1:1)),G[gi].key);};
+    h.onmousedown=function(){li.draggable=true;};h.onmouseup=function(){li.draggable=false;};
+    li.ondragstart=function(e){pg=gi;li.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','part');}catch(x){}};
+    li.ondragend=function(){li.draggable=false;li.classList.remove('dragging');clear();pg=-1;};});
+  // drop anywhere on another part: moving up puts it before that part, moving down after it
+  $$('li[data-g]',ul).forEach(function(li){var tg=+li.dataset.g;
+    li.addEventListener('dragover',function(e){if(pg<0||tg===pg||G[tg].key==='bonus')return;e.preventDefault();clear();li.classList.add(mi(tg)<mi(pg)?'drop-a':'drop-b');});
+    li.addEventListener('drop',function(e){if(pg<0||tg===pg||G[tg].key==='bonus')return;e.preventDefault();var key=G[pg].key;moved(movePart(G,pg,mi(tg)),key);});});
 }
 function wireOrder(ul,G,after){
   var start=[],k=0;G.forEach(function(g){start.push(k);k+=g.qs.length;});

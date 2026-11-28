@@ -105,6 +105,11 @@ technical detail out of her way. Prints paper tests. Previously used ExamView/Ex
   for chips. Bank files: `{app,kind:'bank',version:1,bank,courses,fields,questions}`, `bankFileData`/`importBankData`
   (same id → update, fields matched by label, html sanitized), `saveBankFiles` (showDirectoryPicker, else downloads).
 - `window.__tb` exposes state/normalize/render/printJobs and `fn` (most internal functions) for tests.
+- Plan 5 release 3 (2026-11-28): `docParts(qs)` {keyOf, keys, explicit} is the one place for a document's parts in print order (used by
+  `buildVersion`, `selGroups`, `lessonHtml`); `inPartOrder` applies `settings.partOrder[docType]` (her drag on a `.sel-h` heading, `movePart`,
+  `wireParts`; parts without questions keep their place). `partName` renumbers "Part N" names by position. `bmOpen(q)` (bimodal without
+  choices) → `partKeyOf` short-answer part, `qBody` Short answer spacing, SA badge. Lesson: Notes + Essential Concept go with examples,
+  Success Criteria with practice.
 - Plan 5 release 2 (2026-11-28): `pickQ()` is the question pool on 1 Pick questions (Search, Browse banks, facets, counts): `ui.crs`
   '' = the document's course, a course name, or '__any' (`pickCrs`, `crsSelect`, `#fcrs`); `crsOf(q,c)` = in her course or, for a colleague's
   question, in `q.ownerCourses` (their own courses, kept by `sync.js` on pull; LOCAL_ONLY). Elsewhere `cq()` (her course) is unchanged.
@@ -322,7 +327,7 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
 - [ ] Her request 2026-11-26: the app should draw piecewise functions with the big curly brace (LaTeX `\begin{cases}` → app math, print,
       Word, LaTeX). Until then the eMath scripts write pieces inline (`ema1_lib.write`); re-run them once the app can draw it.
 - [ ] Noticed 2026-11-25: sync (`hostImages`) moves pictures in questions and choices to picture storage, but not pictures in answers; those stay inside the question.
-- [ ] PLAN.md **Plan 5** (approved 2026-11-28): release 1 built (not released); data step done 2026-11-28 (pictures after the text, JMAP fields hidden in all bank files); then releases 2–4.
+- [ ] PLAN.md **Plan 5** (approved 2026-11-28): releases 1 + data step (v0.30.0) and 2 (v0.31.0) released; release 3 built (not released); release 4 (picture sizes, two columns) next.
 - [ ] PLAN.md **Plan 3** (approved 2026-11-14): shared question database: owner + Public/Private per
       question, banks as lists, admin-made groups, editors per bank, Share one question, one copy per Regents question,
       personal copies that notice updates, history, comments, review status (another editor marks Ready), offline cache.
@@ -609,3 +614,4 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
 - **2026-11-28**: her letter/dot rules: dots 3 pt across (`DOT`, `pictures.sty` \point); letters 9 pt (middle) with no dot, 5 pt white space with a dot; direction = eMath's, nearest 15° (`_edirs`: letters as compact ink apart from lines, eMath's point found by sliding nearby lines or by its dot), turning 15° when blocked. All eMath Geometry pictures redrawn; review PDF redone.
 - **2026-11-28**: her OK on the 9 Integrated Algebra subtopics. Math A (Convert to JSON chat): 5 ExamView banks → bank folders (1,114 questions, pictures cut from the 2002–2009 exam PDFs) and `Bank files/MathA_PreCC_1998-2009_Bank.json`; labels `Curriculum/tools/mavocab.py` (9 new subtopics waiting for her OK). Fixed: refs from the 1990s (0699…) were read as 2099 (`parseRef` in app.js, `bank-folder.cjs` `yyyy`); `bank-folder.cjs` matches MATH A banks to MATHEMATICS A covers and reads titles like "2003-2004, 2009". 2,061 tests.
 - **2026-11-28**: her OK on the 9 Math A subtopics. Math B (Convert to JSON chat): 5 ExamView banks → bank folders (986 questions, pictures cut from the 2002–2010 PDFs) and `Bank files/MathB_PreCC_1999-2010_Bank.json`; labels `Curriculum/tools/mbvocab.py` (2 new subtopics waiting for her OK). Old-Geometry skills in none of her lists (logic, locus, solids) now go to Geometry, not the bank's course (Math A file rebuilt). No repo code changed.
+- **2026-11-28**: Plan 5 release 3 built: drag a whole part (test parts, review sections, lesson sections) in 2 Set up › Questions, parts renumber; bimodal without choices acts as short answer. 2,064 tests. Not released.

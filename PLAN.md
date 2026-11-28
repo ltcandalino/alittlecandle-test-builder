@@ -354,7 +354,7 @@ Her 14 changes, sorted and clarified with her on 2026-11-28. Waiting for her app
   ("the class this document is for": settings, saved tests).
 - Browse banks shows every public bank ("Shared by …"), narrowed by the Course filter.
 
-## Release 3: moving parts and bimodal
+## Release 3: moving parts and bimodal (built 2026-11-28)
 - 2 Set up › Questions: drag a whole part (tests/quizzes Part I–IV, review Open response / Multiple choice, lesson Warm Up / Examples / Practice)
   like a question; parts renumber, question numbers follow. Order saved per document.
 - Bimodal printed without choices acts as short answer (part, spacing, SA badge); the question stays bimodal.
