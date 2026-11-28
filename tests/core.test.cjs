@@ -17,6 +17,7 @@ describe('references (MMYYQQ)', () => {
   test('question numbers 37 to 50 are read; above 50 and junk are rejected', async () => {
     assert.deepEqual(await fn(page, 'parseRef', '062450'), { month: '06', year: 2024, qnum: 50 });
     assert.deepEqual(await fn(page, 'parseRef', '082537'), { month: '08', year: 2025, qnum: 37 });
+    assert.deepEqual(await fn(page, 'parseRef', '069912'), { month: '06', year: 1999, qnum: 12 }); // Math A / Sequential 1990s
     assert.equal(await fn(page, 'parseRef', '062451'), null);
     assert.equal(await fn(page, 'parseRef', 'abc'), null);
     assert.equal(await fn(page, 'parseRef', ''), null);

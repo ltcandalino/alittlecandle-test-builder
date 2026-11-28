@@ -26,8 +26,9 @@ const MON = { '01': 'January', '06': 'June', '08': 'August' }, MONTHS = ['Januar
 const refParts = ref => { let m = /^(\d\d)(\d\d)(\d\d)/.exec(ref || ''); if (m) return { kind: 'exam', mm: m[1], yy: m[2], n: +m[3] };
   m = /^([a-z]+)(\d\d)(\d\d)/i.exec(ref || ''); return m ? { kind: m[1].toLowerCase(), yy: m[2], n: +m[3] } : null; };
 const nameOf = (q, i) => { const r = refParts(q.ref); if (!r) return 'q' + String(i + 1).padStart(3, '0'); /* no exam reference: its place in the bank */ return (r.kind === 'exam' ? r.mm + r.yy : r.kind + r.yy) + '-' + String(r.n).padStart(2, '0'); };
-const examOf = q => { const r = refParts(q.ref); if (!r) return ''; if (r.kind === 'exam') return (MON[r.mm] || r.mm) + ' 20' + r.yy + ' #' + r.n;
-  const k = { spr: 'Spring', fall: 'Fall', sum: 'Summer', win: 'Winter' }[r.kind] || r.kind; return k + ' 20' + r.yy + ' sample #' + r.n; };
+const yyyy = yy => (+yy > 50 ? '19' : '20') + yy; // 1990s exams (Math A, Sequential) have refs like 0699
+const examOf = q => { const r = refParts(q.ref); if (!r) return ''; if (r.kind === 'exam') return (MON[r.mm] || r.mm) + ' ' + yyyy(r.yy) + ' #' + r.n;
+  const k = { spr: 'Spring', fall: 'Fall', sum: 'Summer', win: 'Winter' }[r.kind] || r.kind[0].toUpperCase() + r.kind.slice(1); return k + ' ' + yyyy(r.yy) + ' sample #' + r.n; };
 // front-matter keys the tool writes from the bank; a key it doesn't know (one of her own fields) or one of KEEP_KEYS is kept on a re-run
 const TOOL_KEYS = new Set(['id', 'ref', 'exam', 'type', 'points', 'answer', 'answer notes', 'unit', 'section', 'standard', 'cluster', 'topic', 'subtopic', 'nyStd', 'source', 'notes', 'space', 'answerArea', 'lines']);
 const KEEP_KEYS = new Set(['topic', 'subtopic', 'unit', 'section', 'notes']);
@@ -45,11 +46,11 @@ const b64 = f => fs.readFileSync(f).toString('base64');
     return { title: o.title, warnings: o.warnings, qs: o.questions.map(q => window.__tb.normalize({ questions: [q] }).questions[0]) };
   }, [b64(BNK), path.basename(BNK)]);
   const cc = /COMMON CORE/i.test(bank.title); // the older banks are the Common Core exams
-  const course = bank.title.replace(/\s*\d{4}(-\d{4})?\s*REGENTS EXAMS?\s*$/i, '').replace(/\s*COMMON CORE STATE STANDARDS/i, '').trim();
+  const course = bank.title.replace(/\s*\d{4}(-\d{4})?(,\s*\d{4}(-\d{4})?)*,?\s*REGENTS EXAMS?\s*$/i, '').replace(/\bMATH\b/, 'MATHEMATICS').replace(/\s*COMMON CORE STATE STANDARDS/i, '').trim();
   console.log(bank.title + ': ' + bank.qs.length + ' questions (course on the exams: ' + course + ')');
 
   // 2. find the exam PDFs: the cover page names the course and the date (answer keys and rating guides are skipped)
-  const want = new Set(bank.qs.map(q => refParts(q.ref)).filter(r => r && r.kind === 'exam').map(r => '20' + r.yy + r.mm));
+  const want = new Set(bank.qs.map(q => refParts(q.ref)).filter(r => r && r.kind === 'exam').map(r => yyyy(r.yy) + r.mm));
   const exams = {};
   const pdfsIn = (d, depth) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? (depth ? pdfsIn(path.join(d, e.name), depth - 1) : []) : /\.pdf$/i.test(e.name) ? [path.join(d, e.name)] : []);
   for (const full of pdfsIn(PDFS, 3)) { if (fs.statSync(full).size > 15e6) continue;
@@ -73,7 +74,7 @@ const b64 = f => fs.readFileSync(f).toString('base64');
   // 3. cut each picture from its exam page (question pictures, and pictures that are answer choices)
   const crops = {};
   for (const ym of Object.keys(exams)) {
-    const jobs = bank.qs.filter(q => { const r = refParts(q.ref); return r && r.kind === 'exam' && '20' + r.yy + r.mm === ym && /<img/.test(q.html + (q.choices || []).join('')); })
+    const jobs = bank.qs.filter(q => { const r = refParts(q.ref); return r && r.kind === 'exam' && yyyy(r.yy) + r.mm === ym && /<img/.test(q.html + (q.choices || []).join('')); })
       .map(q => ({ id: q.id, n: refParts(q.ref).n, stem: (/<img[^>]*src="([^"]+)"/.exec(q.html) || [])[1] || null, choices: (q.choices || []).map(c => (/<img[^>]*src="([^"]+)"/.exec(c) || [])[1] || null) }));
     const res = await page.evaluate(async ([d, jobs]) => {
       window.__DBG = +(new URLSearchParams(location.search).get('dbg') || 0) || globalThis.__DBGN; const u = Uint8Array.from(atob(d), c => c.charCodeAt(0)), doc = await PDFIMP.open(u), S = 300 / 72, cache = {}, out = {};
