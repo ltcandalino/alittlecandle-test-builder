@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-11-28
+
 ### Added
 - **Picture size** on Page style: **Large** (the size the picture has now, the default), **Medium** (75%) or **Small** (50%) for the whole document, and a **Pictures** menu on each question with pictures in 2 Set up › Questions to change just that one. Your bank questions don't change. A smaller picture after words starts its own line.
 - **Columns** on Page style for reviews and lessons: **2 columns** fills the left column, then the right, then the next page. Pictures and tables shrink to fit the column; a table too wide for a column spans both. Preview, print, Word and LaTeX break the pages in the same places. The accommodated copy stays in one column.
