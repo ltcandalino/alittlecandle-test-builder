@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-11-28
+
 ### Added
 - **Topics** on the rail (under Question bank): every topic and subtopic of a course, by unit and section, with how many questions your banks have for each (Next Generation banks, the ones named …_NG_…, and all banks), the points of the Next Generation questions, and how many are on the document you're making. Pick another course from its menu. Click a subtopic to see its questions on 1 Pick questions.
 
