@@ -141,7 +141,7 @@ function makeExporter(A) {
   }
 
   function DocxWriter(imgs) {
-    this.imgs = imgs; this.media = []; this.mediaIds = {}; this.body = ''; this.parts = []; this.rels = []; this.n = 0; this.nums = []; this.exam = isExamDoc(); this.ind = this.exam ? 360 : 576; // question numbers hang 0.25 in on tests, 0.4 in on lessons
+    this.imgs = imgs; this.media = []; this.mediaIds = {}; this.body = ''; this.parts = []; this.rels = []; this.n = 0; this.nums = []; this.exam = isExamDoc(); this.rv = docType() === 'review'; this.ind = this.exam || this.rv ? 360 : 576; // question numbers hang 0.25 in on tests, 0.4 in on lessons
   }
   DocxWriter.prototype = {
     rid: function () { return 'rId' + (++this.n + 10); },
@@ -437,7 +437,35 @@ function makeExporter(A) {
       var ws = []; while (ws.length < cols) ws.push(cw);
       return this.bare(ws, rows).replace('<w:tblInd w:w="0"', '<w:tblInd w:w="' + ind + '"');
     },
+    // a review in Word (her choices 2026-11-29): each run of questions is a borderless table like a test's (0.4 in number column for
+    // multiple choice, 0.5 in for the rest) with Word's own question numbers; section headings are plain bold lines, so Word never repeats
+    // one at the top of a page; choices are Word's own a. b. c. d. list like a test's; the reference sits right under the question's first line
+    rvTable: function (tb) {
+      var self = this, h = '', rows = '', cur = '', W = this.cur.width, first = true;
+      var flush = function () { if (rows) h += self.bare(cur === 'mc' ? [576, W - 576] : [730, W - 730], rows); rows = ''; };
+      Array.prototype.forEach.call(tb.querySelectorAll(':scope > tr, :scope > tbody > tr'), function (tr) {
+        if (/\brv-h\b/.test(tr.className)) { flush(); cur = ''; h += self.p(self.t(textOf(tr), { b: true }), { align: 'center', keepNext: true, before: first ? 0 : 240 }); first = false; return; }
+        var td = tr.children[1]; if (!td) return;
+        var kind = td.querySelector(':scope > ul.pt-ch, :scope > .pt-tf') ? 'mc' : 'op', w = kind === 'mc' ? [576, W - 576] : [730, W - 730];
+        if (kind !== cur) flush(); cur = kind; first = false;
+        var npr = self.numPr(textOf(tr.children[0]), tr), num = npr ? self.p('', { numPr: npr }) : self.p(self.t(textOf(tr.children[0]), { b: true }));
+        var inner = self.within(w[1], function () {
+          var x = '', ref = td.querySelector(':scope > .rv-ref'), refP = ref && textOf(ref) ? self.p(self.t(textOf(ref), { size: 8, color: '808080' }), { align: 'right' }) : '';
+          Array.prototype.forEach.call(td.children, function (c) {
+            if (/\brv-(ref|pad)\b/.test(c.className)) return;
+            if (/\bpt-qt\b/.test(c.className)) { var t = self.text(c); x += refP ? t.replace(/<\/w:p>/, '</w:p>' + refP) : t; refP = ''; }
+            else if (c.tagName === 'UL' && /\bpt-ch\b/.test(c.className)) x += self.examChoices(c, /\bc4\b/.test(c.className) ? 4 : /\bc2\b/.test(c.className) ? 2 : 1, 0);
+            else x += self.block(c);
+          });
+          return x + refP + (kind === 'mc' ? self.p('') + self.p('') : ''); // a blank line between multiple-choice questions (the first only closes the choices table, as on a test)
+        });
+        rows += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + self.cell(w[0], num) + self.cell(w[1], inner) + '</w:tr>';
+      });
+      flush();
+      return h + this.p('', { after: 60 });
+    },
     table: function (tb, indent) {
+      if (/\brv\b/.test(tb.className) && !/\bpt-key\b/.test(tb.className)) return this.rvTable(tb);
       var self = this, rows = tb.querySelectorAll(':scope > tr, :scope > thead > tr, :scope > tbody > tr'), W = this.cur.width - (indent || 0);
       if (!rows.length) return '';
       var ncol = 0; Array.prototype.forEach.call(rows, function (r) { var c = 0; Array.prototype.forEach.call(r.children, function (td) { c += +(td.getAttribute('colspan') || 1); }); ncol = Math.max(ncol, c); });
@@ -477,13 +505,15 @@ function makeExporter(A) {
     page: function () { return '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>'; },
     section: function (s, root, last) {
       var lesson = s.doc === 'lesson', paper = this.exam && s.type !== 'key', wide = s.type !== 'key', W = (wide ? 7 : 7.5) * TW, self = this; // keys keep 0.5in margins
+      var rv = s.doc === 'review' && s.type !== 'key'; // a review in Word (her choices 2026-11-29): the test's single spacing, first-page header and header line
       this.list = null;
       this.cur = { width: W, font: s.font ? ({ 'Atkinson Hyperlegible': 'Atkinson Hyperlegible Next', 'OpenDyslexic': 'OpenDyslexic' })[s.font] || s.font : (appState().settings.font || 'Century Schoolbook'), size: s.size || num(appState().settings.fontSize, 12), spacing: s.spacing,
-        lines: paper && !s.spacing ? 1 : 0, big: paper && (s.size || 0) > num(appState().settings.fontSize, 12) };
+        lines: (paper || rv) && !s.spacing ? 1 : 0, big: paper && (s.size || 0) > num(appState().settings.fontSize, 12) };
       // tests and quizzes: Name/Date and the title line (and teacher/calculator/time on the accommodated copy) go in the first-page header
       var top = '';
-      if (paper) Array.prototype.slice.call(root.children).forEach(function (el) {
-        if (/\bcl-(name|title|acc)\b/.test(el.className)) { top += self.block(el); el.remove(); }
+      // a review moves its Name/Date line and its title (last, centered) the same way
+      if (paper || rv) Array.prototype.slice.call(root.children).forEach(function (el) {
+        if (/\bcl-(name|title|acc)\b|\brv-title\b/.test(el.className)) { top += self.block(el); el.remove(); }
       });
       var sid = 'Sec' + (this.parts.length + this.media.length + Math.random().toString(36).slice(2, 6));
       var styled = function (x) { return x.replace(/<w:p>(<w:pPr>)?/g, function (m0, pp) { return '<w:p><w:pPr><w:pStyle w:val="' + sid + '"/>' + (pp ? '' : '</w:pPr>'); }); };
@@ -501,7 +531,7 @@ function makeExporter(A) {
       var bodies = chunks.map(function (c) { var d = document.createElement('div'); c.els.forEach(function (e) { d.appendChild(e); });
         return styled(self.blocks(d).split(BLANK + BLANK).join(BLANK).split(BLANK + BLANK).join(BLANK).replace(new RegExp('^(' + BLANK + ')+'), '').split(BLANK).join(blankP)); });
       var course = headerText(), right = rightLabel(), hdr = {}, boxHdr = '';
-      var bar = this.bdr(['bottom'], paper ? 12 : 10).replace(/w:space="4"/, paper ? 'w:space="1"' : 'w:space="4"'), small = { size: 9, color: '666666' };
+      var bar = this.bdr(['bottom'], paper || rv ? 12 : 10).replace(/w:space="4"/, paper || rv ? 'w:space="1"' : 'w:space="4"'), small = { size: 9, color: '666666' };
       if (s.type === 'key') {
         hdr.header = this.hf('header', this.p('')); // blank: otherwise Word repeats the test's header
         hdr.footer = this.hf('footer', this.p(this.t(course + '  —  ' + docTitle() + '  —  ' + s.label, small) + this.tab() + this.t('Page ', small) + this.page(), { tabs: [['right', W]] }));
@@ -512,6 +542,12 @@ function makeExporter(A) {
         if (chunks.some(function (c) { return c.box; })) boxHdr = this.hf('header', line(this.compBox('page', 0.83)));
         hdr.footer = this.hf('footer', styled(this.p(this.tab() + this.page(), { tabs: [['right', W]] })));
         hdr.firstFooter = this.hf('footer', styled(this.p(this.t('v. ' + (s.v + 1), { size: 10, color: '808080' }))));
+      } else if (rv) {
+        // page 1: course (bold) on the test's header line, then Name/Date and the title; later pages keep the review's own header
+        hdr.first = this.hf('header', styled(this.p(this.t(course, { b: true }), { align: 'center', border: bar, ind: { left: -180 } })) + (top ? styled(this.p('') + top) : ''));
+        hdr.header = this.hf('header', styled(this.p(this.t(course), { align: 'center', border: bar, ind: { left: -180 } })) + (right ? styled(this.p(this.t(right, { i: true }), { align: 'right' })) : ''));
+        hdr.footer = this.hf('footer', this.p(this.tab() + this.page(), { tabs: [['right', W]] }));
+        hdr.firstFooter = this.hf('footer', this.p(''));
       } else {
         var icons = lesson ? lessonTools().map(function (k) { return self.pic(LESSON_ICONS[k].src, LESSON_ICONS[k].w / 72, LESSON_ICONS[k].h / 72) + self.t(' '); }).join('') : '';
         hdr.first = this.hf('header', (icons ? this.p(icons) : '') + this.p(this.t(course, { b: true }), { align: 'center', border: bar }));
@@ -553,7 +589,7 @@ function makeExporter(A) {
       this.parts.forEach(function (p) { files.push({ name: p.name, data: p.xml }); });
       // question numbers: "1." bold, number at the margin, text at 0.4 in (wrapped lines too); one w:num per list, restarting at its first number
       if (this.nums.length) files.push({ name: 'word/numbering.xml', data: head + '<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/><w:pPr><w:tabs><w:tab w:val="num" w:pos="' + this.ind + '"/></w:tabs><w:ind w:left="' + this.ind + '" w:hanging="' + this.ind + '"/></w:pPr><w:rPr><w:b/></w:rPr></w:lvl></w:abstractNum>' +
-        (this.exam ? (function (l) { return '<w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="' + l[0] + '"/><w:lvlText w:val="' + l[1] + '"/><w:lvlJc w:val="left"/><w:pPr><w:tabs><w:tab w:val="num" w:pos="360"/></w:tabs><w:ind w:left="360" w:hanging="360"/></w:pPr><w:rPr><w:b/><w:i w:val="0"/></w:rPr></w:lvl></w:abstractNum>'; })({ lowerdot: ['lowerLetter', '%1.'], upper: ['upperLetter', '%1.'], lower: ['lowerLetter', '%1)'], num: ['decimal', '(%1)'] }[appState().settings.labels] || ['upperLetter', '%1.']) : '') +
+        (this.exam || this.rv ? (function (l) { return '<w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="' + l[0] + '"/><w:lvlText w:val="' + l[1] + '"/><w:lvlJc w:val="left"/><w:pPr><w:tabs><w:tab w:val="num" w:pos="360"/></w:tabs><w:ind w:left="360" w:hanging="360"/></w:pPr><w:rPr><w:b/><w:i w:val="0"/></w:rPr></w:lvl></w:abstractNum>'; })({ lowerdot: ['lowerLetter', '%1.'], upper: ['upperLetter', '%1.'], lower: ['lowerLetter', '%1)'], num: ['decimal', '(%1)'] }[this.exam ? appState().settings.labels : 'lowerdot'] || ['upperLetter', '%1.']) : '') + // a review's choices are always a. b. c. d. (her choice 2026-11-29)
         this.nums.map(function (n, i) { return '<w:num w:numId="' + (i + 1) + '"><w:abstractNumId w:val="' + n.abs + '"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="' + n.n + '"/></w:lvlOverride></w:num>'; }).join('') + '</w:numbering>' });
       media.forEach(function (m) { files.push({ name: 'word/media/' + m.name, data: m.data }); });
       var mediaRels = head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + media.map(function (m) { return '<Relationship Id="' + m.id + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/' + m.name + '"/>'; }).join('') + '</Relationships>';

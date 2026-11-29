@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- **Reviews in Word** look more like tests: single spacing; page 1's header has the course on the test's header line, then Name and Date, then the review's title centered; question numbers are Word's own numbering in borderless tables like a test's; answer choices are always Word's own a. b. c. d. list (one per line, 2 × 2 or four across); the small gray reference sits at the right just under the question's first line. Pages after the first keep the review's own header.
+
+### Fixed
+- A review in Word no longer repeats "Short/Extended Response Questions" at the top of later pages, and parts like (a) stay on the same line as their words.
+
 ## [0.35.0] - 2026-11-29
 
 ### Added

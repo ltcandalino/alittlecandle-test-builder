@@ -150,6 +150,29 @@ describe('tables from ExamView', () => {
   });
 });
 
+describe('Word: a review (her choices 2026-11-29)', () => {
+  test('single spacing, Name/Date and title in the page 1 header, Word numbers and a. b. c. d. lists, no repeated heading, parts on one line, reference under the first line', async () => {
+    const qs = await addQuestions(page, [
+      { type: 'es', html: 'Triangle ABC has vertices A(0, 0), B(4, 0) and C(0, 3).<br>a. Find the length of AC.<br>b. Find the area.', points: 4, source: 'RevSrc' },
+      { type: 'mc', html: 'Which point is on y = 2x + 1?', choices: ['(0, 1)', '(1, 1)', '(2, 0)', '(3, 3)'], answer: 0, source: 'RevSrc' }]);
+    await select(page, qs);
+    await page.evaluate(() => Object.assign(window.__tb.state.settings, { docType: 'review', versions: 1, columns: '1', headerText: 'Geometry', unitNum: '3', title: '', labels: 'num' }));
+    const z = unzip(await makeDocx('tests')), doc = z['word/document.xml'].toString('utf8'), num = z['word/numbering.xml'].toString('utf8');
+    const hdrs = Object.keys(z).filter(n => /^word\/header\d+\.xml$/.test(n)).map(n => z[n].toString('utf8'));
+    assert.ok(hdrs.some(h => /Name: /.test(h) && /Geometry Unit 3 Review/.test(h)), 'page 1 header has Name/Date and the title');
+    assert.ok(hdrs.every(h => !/w:sz="10"/.test(h)), 'the test’s thicker header line');
+    assert.doesNotMatch(doc, /Name: |Geometry Unit 3 Review<\/w:t>/, 'not in the page body');
+    assert.doesNotMatch(doc, /w:line="276"/, 'single spacing');
+    assert.doesNotMatch(doc, /<w:tblHeader\/>/, 'no table heading row Word would repeat on each page');
+    assert.match(doc, /<w:t[^>]*>Multiple Choice Questions<\/w:t>/);
+    assert.match(num, /<w:abstractNum w:abstractNumId="1">.*?<w:numFmt w:val="lowerLetter"\/><w:lvlText w:val="%1."\/>/, 'choices are always a. b. c. d., even when tests use (1) (2)');
+    assert.ok((doc.match(/<w:numPr>/g) || []).length >= 6, 'question numbers and choices are Word lists');
+    assert.match(doc, /\(a\)<\/w:t><\/w:r><w:r>(?:<w:rPr>.*?<\/w:rPr>)?<w:tab\/><\/w:r>.*?Find the length/, '(a) on the same line as its words');
+    assert.ok(doc.indexOf('RevSrc') < doc.indexOf('(a)'), 'the reference comes right after the question’s first line');
+    await page.evaluate(() => Object.assign(window.__tb.state.settings, { docType: 'test', versions: 2, labels: 'lowerdot' }));
+  });
+});
+
 describe('two columns (reviews and lessons)', () => {
   test('Word: each band is one two-cell row that never splits; LaTeX: two minipages with plain tables, and it compiles', async () => {
     const qs = await addQuestions(page, [1, 2, 3, 4, 5, 6].map(i => ({ type: 'es', html: 'Column question ' + i + ': prove it.', space: 1.5, points: 4 })));
