@@ -20,6 +20,10 @@ A bank without units or sections opens straight to its questions. Browsing never
 
 A question taught in more than one unit has its units separated by commas, like **10, 11**. It shows under each of those units when you browse or filter by unit, and its card says **Units 10, 11**.
 
+A question can also have its own unit and section in one course: Geometry/Algebra 2 Advanced numbers its units differently from
+Geometry, so the same question can be Unit 2 in Geometry and Unit 5 in Geometry/Algebra 2 Advanced. The filters, Topics, the card,
+the editor and **Change these…** always use the unit of the course you're in.
+
 ## Topics
 
 **Topics** on the rail lists every topic and subtopic of a course, by unit and section. For each one it shows **NG questions**

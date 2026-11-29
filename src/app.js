@@ -231,7 +231,7 @@ function normalize(s){
     if(typeof q.html==='string'&&/[ªž]/.test(q.html))q.html=q.html.replace(/ª/g,'ℓ').replace(/ž/g,'∘');if(Array.isArray(q.choices))q.choices=q.choices.map(function(c){return typeof c==='string'?c.replace(/ª/g,'ℓ').replace(/ž/g,'∘'):c;});
     // older imports showed ExamView's parallel sign as € between two segments: AB€CD → AB∥CD
     var par=/(<span class="m-ov">[^<]*<\/span>)€(?=<span class="m-ov">)/g;if(typeof q.html==='string'&&q.html.indexOf('€')>=0)q.html=q.html.replace(par,'$1∥');if(Array.isArray(q.choices))q.choices=q.choices.map(function(c){return typeof c==='string'&&c.indexOf('€')>=0?c.replace(par,'$1∥'):c;});
-    if(!q.id)q.id=uid();q.points=num(q.points,1);q.bank=q.bank||'My questions';q.topic=q.topic||'';q.standard=q.standard||'';q.unit=q.unit||'';q.section=q.section||'';q.source=q.source||'';q.part=q.part||'';q.notes=q.notes||'';q.nyStd=q.nyStd||'';if(q.visibility!=='public')delete q.visibility;if(!q.owner){delete q.owner;delete q.ownerName;}if(q.extra!==undefined&&(!q.extra||typeof q.extra!=='object'||Array.isArray(q.extra)||!Object.keys(q.extra).length))delete q.extra;q.html=q.html||textToHtml(q.text||'');fillMeta(q);
+    if(!q.id)q.id=uid();q.points=num(q.points,1);q.bank=q.bank||'My questions';q.topic=q.topic||'';q.standard=q.standard||'';q.unit=q.unit||'';q.section=q.section||'';if(q.places&&typeof q.places==='object'&&!Array.isArray(q.places)){var P={};Object.keys(q.places).forEach(function(c){var v=q.places[c];if(v&&typeof v==='object')P[c]={unit:String(v.unit||''),section:String(v.section||'')};});if(Object.keys(P).length)q.places=P;else delete q.places;}else delete q.places;q.source=q.source||'';q.part=q.part||'';q.notes=q.notes||'';q.nyStd=q.nyStd||'';if(q.visibility!=='public')delete q.visibility;if(!q.owner){delete q.owner;delete q.ownerName;}if(q.extra!==undefined&&(!q.extra||typeof q.extra!=='object'||Array.isArray(q.extra)||!Object.keys(q.extra).length))delete q.extra;q.html=q.html||textToHtml(q.text||'');fillMeta(q);
     if(q.type==='bm'){q.space=q.space||2;}
     if(isMC(q.type)){q.choices=(Array.isArray(q.choices)?q.choices:[]).map(function(c){return c;});if(typeof q.answer!=='number')q.answer=-1;}
     if(q.type==='es'){q.answerArea=q.answerArea||'lines';if(q.lines==null)q.lines=8;if(q.space==null)q.space=3;}
@@ -275,13 +275,16 @@ window.addEventListener('beforeunload',function(){saveUi();if(saveTimer){clearTi
 function byId(id){for(var i=0;i<state.questions.length;i++)if(state.questions[i].id===id)return state.questions[i];return null;}
 function isSel(id){return state.selected.indexOf(id)>=0;}
 // a question can be in several units: unit "10, 11" (her Pacing Guide); filters and Browse banks match any of them
-function unitsOf(q){return String(q.unit||'').split(/\s*,\s*/).filter(Boolean);}
+// a question can have its own unit and section in one course (q.places {course:{unit,section}}, her request 2026-11-28: Geometry/Algebra 2
+// Advanced numbers its units differently from Geometry); pl(q,c) is the place shown in course c (default: the course you're in)
+function pl(q,c){var p=q.places&&q.places[c===undefined?state.course:c];return p?{unit:p.unit||'',section:p.section||''}:{unit:q.unit||'',section:q.section||''};}
+function unitsOf(q,c){return String(pl(q,c).unit).split(/\s*,\s*/).filter(Boolean);}
 // Search filters narrow each other (her request 2026-11-22): while facetOn, a menu lists only values that questions matching the OTHER
 // filters have (search text aside), plus the current pick so it never vanishes. Elsewhere (editor lists, Pick at random) it lists everything.
 var facetOn=false,FKEY={standard:'std',subtopic:'sub'};
 function facetPool(key){if(!facetOn)return cq();var f=Object.assign({},ui,{q:''});if(picking())f.need='';f[key]='';return pickQ().filter(function(q){return matches(q,f);});}
 function facetPick(t,key){var v=facetOn&&ui[key];if(v&&v!=='__none'&&String(v).indexOf('team:')<0)t[v]=1;}
-function uniq(field){var t={};facetPick(t,FKEY[field]||field);facetPool(FKEY[field]||field).forEach(function(q){var v=q[field];if(v){if(field==='standard'||field==='nyStd'||field==='unit')String(v).split(/,\s*/).forEach(function(x){if(x)t[x]=1;});else t[v]=1;}});return Object.keys(t).sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true});});}
+function uniq(field){var t={};facetPick(t,FKEY[field]||field);facetPool(FKEY[field]||field).forEach(function(q){var v=field==='unit'||field==='section'?pl(q)[field]:q[field];if(v){if(field==='standard'||field==='nyStd'||field==='unit')String(v).split(/,\s*/).forEach(function(x){if(x)t[x]=1;});else t[v]=1;}});return Object.keys(t).sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true});});}
 function selectedQs(){return state.selected.map(selQ).filter(Boolean);}
 /* ---- Saved tests ----
    state.savedTests: [{id,name,course,created,savedAt,printedAt,settings,selected,questions}]
@@ -625,7 +628,7 @@ function keyHtml(items,v){
     else if(q.type==='tf'){l=q.answer==='T'?'T':q.answer==='F'?'F':'';a=q.answer==='T'?'True':q.answer==='F'?'False':'<i>(no answer set)</i>';}
     else if(q.type==='sa'){a=q.answer?ansHtml(q.answer):'<i>(no key)</i>';}
     else{a=q.answer?ansHtml(q.answer):'<i>Score with your rubric</i>';}
-    var ref=[[q.unit,q.section].filter(Boolean).join(', '),q.standard,[q.source,examLabel(q)||(q.source?'':q.ref)].filter(Boolean).join(' ')].filter(Boolean).map(esc).join(' · ');
+    var ref=[[pl(q).unit,pl(q).section].filter(Boolean).join(', '),q.standard,[q.source,examLabel(q)||(q.source?'':q.ref)].filter(Boolean).join(' ')].filter(Boolean).map(esc).join(' · ');
     if(s.keyNotes&&q.notes)a+='<div class="pt-mynote">Note: '+textToHtml(q.notes)+'</div>';
     h+='<tr><td class="n">'+esc(it.keyLabel)+'</td><td class="l">'+esc(l)+'</td><td>'+a+'</td><td class="p">'+ptsLabel(q.points)+'</td>'+(s.keyStd?'<td class="s">'+ref+'</td>':'')+'</tr>';
   });
@@ -704,7 +707,7 @@ function printNow(kind){
 }
 window.__printJobs=printJobs;
 var EXP=makeExporter({state:function(){return state;},nVersions:nVersions,testHtml:testHtml,buildVersion:buildVersion,LETTERS:LETTERS,accOn:accOn,accom:accom,accVersion:accVersion,accHtml:accHtml,accSize:accSize,keyHtml:keyHtml,fitHtml:fitHtml,docType:docType,headerText:headerText,docTitle:docTitle,rightLabel:rightLabel,isExamDoc:isExamDoc,lessonTools:lessonTools,lessonCode:lessonCode,lessonSource:lessonSource,num:num,saveFile:saveFile});
-window.__tb={version:APP_VERSION,get state(){return state;},set state(v){state=v;},normalize:function(x){return normalize(x);},uid:function(){return uid();},render:function(){render();},ui:function(){return ui;},printJobs:function(k){return printJobs(k);},fn:{cq:cq,partsHtml:partsHtml,fileBank:fileBank,bankFileName:bankFileName,isTall:isTall,htmlInches:htmlInches,picFont:picFont,svgSize:svgSize,own:own,selGroups:selGroups,topicRows:topicRows,regentsCourse:regentsCourse,picScaled:picScaled,scalePics:scalePics,fitCols:fitCols,colsOn:colsOn,fitPrint:fitPrint,fitHtml:fitHtml,docParts:docParts,movePart:movePart,bmOpen:bmOpen,sortSel:sortSel,copyBank:copyBank,copyQ:copyQ,usersDialog:usersDialog,shareDialog:shareDialog,parseRef:parseRef,clusterOf:clusterOf,fillMeta:fillMeta,examLabel:examLabel,monthName:monthName,sanitize:sanitize,commaSpace:commaSpace,plain:plain,textToHtml:textToHtml,esc:esc,num:num,ptsLabel:ptsLabel,guessCourse:guessCourse,calcLabel:calcLabel,timeLabel:timeLabel,creditsText:creditsText,partKeyOf:partKeyOf,partKind:partKind,romanVal:romanVal,partDir:partDir,letterOf:letterOf,bmChoices:bmChoices,rng:rng,shuffle:shuffle,buildVersion:buildVersion,labelItems:labelItems,testHtml:testHtml,keyHtml:keyHtml,qBody:qBody,printJobs:printJobs,exp:function(){return EXP;},saveTest:saveTest,openSaved:openSaved,savedDiff:savedDiff,isDirty:isDirty,selQ:selQ,accom:accom,accHtml:accHtml,accStyle:accStyle,accClass:accClass,parseText:parseText,migrateSettings:migrateSettings,normalize:normalize,autoTitle:autoTitle,docTitle:docTitle,rightLabel:rightLabel,headerText:headerText,lessonCode:lessonCode,lessonSource:lessonSource,lessonTools:lessonTools,roleOf:roleOf,reviewKind:reviewKind,isBonus:isBonus,headerSvg:headerSvg,lessonFootSvg:lessonFootSvg,pageGeom:pageGeom,fitExam:fitExam,headers:headers,recapRows:recapRows,placeOf:placeOf,browseBanks:browseBanks,curSub:curSub,go:go,subsOf:subsOf,spacing:spacing,spaceOf:spaceOf,switchCourse:switchCourse,selectedQs:selectedQs,nVersions:nVersions,totalPts:totalPts,docType:docType,isExamDoc:isExamDoc,persist:persist,idbGet:idbGet,stateKey:stateKey,splitNY:splitNY,isMixed:isMixed,needs:needs,unitGuesses:unitGuesses,addField:addField,setF:setF,getF:getF,bankFileData:bankFileData,bankFileName:bankFileName,importBankData:importBankData,isBankFile:isBankFile}};
+window.__tb={version:APP_VERSION,get state(){return state;},set state(v){state=v;},normalize:function(x){return normalize(x);},uid:function(){return uid();},render:function(){render();},ui:function(){return ui;},printJobs:function(k){return printJobs(k);},fn:{cq:cq,pl:pl,unitsOf:unitsOf,partsHtml:partsHtml,fileBank:fileBank,bankFileName:bankFileName,isTall:isTall,htmlInches:htmlInches,picFont:picFont,svgSize:svgSize,own:own,selGroups:selGroups,topicRows:topicRows,regentsCourse:regentsCourse,picScaled:picScaled,scalePics:scalePics,fitCols:fitCols,colsOn:colsOn,fitPrint:fitPrint,fitHtml:fitHtml,docParts:docParts,movePart:movePart,bmOpen:bmOpen,sortSel:sortSel,copyBank:copyBank,copyQ:copyQ,usersDialog:usersDialog,shareDialog:shareDialog,parseRef:parseRef,clusterOf:clusterOf,fillMeta:fillMeta,examLabel:examLabel,monthName:monthName,sanitize:sanitize,commaSpace:commaSpace,plain:plain,textToHtml:textToHtml,esc:esc,num:num,ptsLabel:ptsLabel,guessCourse:guessCourse,calcLabel:calcLabel,timeLabel:timeLabel,creditsText:creditsText,partKeyOf:partKeyOf,partKind:partKind,romanVal:romanVal,partDir:partDir,letterOf:letterOf,bmChoices:bmChoices,rng:rng,shuffle:shuffle,buildVersion:buildVersion,labelItems:labelItems,testHtml:testHtml,keyHtml:keyHtml,qBody:qBody,printJobs:printJobs,exp:function(){return EXP;},saveTest:saveTest,openSaved:openSaved,savedDiff:savedDiff,isDirty:isDirty,selQ:selQ,accom:accom,accHtml:accHtml,accStyle:accStyle,accClass:accClass,parseText:parseText,migrateSettings:migrateSettings,normalize:normalize,autoTitle:autoTitle,docTitle:docTitle,rightLabel:rightLabel,headerText:headerText,lessonCode:lessonCode,lessonSource:lessonSource,lessonTools:lessonTools,roleOf:roleOf,reviewKind:reviewKind,isBonus:isBonus,headerSvg:headerSvg,lessonFootSvg:lessonFootSvg,pageGeom:pageGeom,fitExam:fitExam,headers:headers,recapRows:recapRows,placeOf:placeOf,browseBanks:browseBanks,curSub:curSub,go:go,subsOf:subsOf,spacing:spacing,spaceOf:spaceOf,switchCourse:switchCourse,selectedQs:selectedQs,nVersions:nVersions,totalPts:totalPts,docType:docType,isExamDoc:isExamDoc,persist:persist,idbGet:idbGet,stateKey:stateKey,splitNY:splitNY,isMixed:isMixed,needs:needs,unitGuesses:unitGuesses,addField:addField,setF:setF,getF:getF,bankFileData:bankFileData,bankFileName:bankFileName,importBankData:importBankData,isBankFile:isBankFile}};
 
 /* ================= plain-text import ================= */
 function parseText(txt,bank,topic){
@@ -858,7 +861,7 @@ function sortList(list){
   if(ui.sort==='examnew')return list.slice().sort(function(a,b){return (num(b.year,0)-num(a.year,0))||(monthOrder(b.month)-monthOrder(a.month))||(num(a.qnum,0)-num(b.qnum,0));});
   if(ui.sort==='exam')return list.slice().sort(function(a,b){return (num(a.year,0)-num(b.year,0))||(monthOrder(a.month)-monthOrder(b.month))||(num(a.qnum,0)-num(b.qnum,0));});
   if(ui.sort==='std')return list.slice().sort(function(a,b){return String(a.standard).localeCompare(String(b.standard),undefined,{numeric:true})||(num(a.year,0)-num(b.year,0));});
-  if(ui.sort==='unit')return list.slice().sort(function(a,b){return String(a.unit||'~').localeCompare(String(b.unit||'~'),undefined,{numeric:true})||String(a.section||'~').localeCompare(String(b.section||'~'),undefined,{numeric:true});});
+  if(ui.sort==='unit')return list.slice().sort(function(a,b){var A=pl(a),B=pl(b);return String(A.unit||'~').localeCompare(String(B.unit||'~'),undefined,{numeric:true})||String(A.section||'~').localeCompare(String(B.section||'~'),undefined,{numeric:true});});
   return list;
 }
 // 1 Pick questions: which course's questions to look through (the document's course first)
@@ -867,8 +870,8 @@ function unitSelect(id,sel,allLabel,field){field=field||'unit';var u=uniq(field)
 function matches(q,f){
   if(f.bank&&(f.bank.indexOf('team:')===0?!teamsOf(q).some(function(b){return 'team:'+b.id===f.bank;}):f.bank.indexOf('sh:')===0?'sh:'+q.owner+'|'+q.bank!==f.bank:q.bank!==f.bank))return false;
   if(f.topic&&q.topic!==f.topic)return false;
-  if(f.unit&&(f.unit==='__none'?q.unit:unitsOf(q).indexOf(f.unit)<0))return false;
-  if(f.section&&(f.section==='__none'?q.section:q.section!==f.section))return false;
+  if(f.unit&&(f.unit==='__none'?pl(q).unit:unitsOf(q).indexOf(f.unit)<0))return false;
+  if(f.section&&(f.section==='__none'?pl(q).section:pl(q).section!==f.section))return false;
   if(f.year&&String(q.year)!==String(f.year))return false;
   if(f.month&&q.month!==f.month)return false;
   if(f.cluster&&q.cluster!==f.cluster)return false;
@@ -878,7 +881,7 @@ function matches(q,f){
   if(f.std&&String(q.standard).split(/,\s*/).indexOf(f.std)<0)return false;
   if(f.need&&!needs(q,f.need))return false;
   var xf=shownFields();for(var xi=0;xi<xf.length;xi++){var xv=f['x:'+xf[xi].id];if(xv&&(xv==='__none'?xval(q,xf[xi].id):xval(q,xf[xi].id)!==xv))return false;}
-  if(f.q){var hay=(plainQ(q).all+' '+q.topic+' '+q.standard+' '+(q.ref||'')+' '+(q.subtopic||'')+' '+(q.unit||'')+' '+(q.section||'')+' '+(q.notes||'')+' '+(q.cluster||'')+' '+examLabel(q)+' '+(q.source||'')+' '+(q.nyStd||'')+' '+Object.keys(q.extra||{}).map(function(k){return q.extra[k];}).join(' ')+' '+(q.searchText||'')).toLowerCase();var words=f.q.toLowerCase().split(/\s+/).filter(Boolean);for(var i=0;i<words.length;i++)if(hay.indexOf(words[i])<0)return false;}
+  if(f.q){var hay=(plainQ(q).all+' '+q.topic+' '+q.standard+' '+(q.ref||'')+' '+(q.subtopic||'')+' '+pl(q).unit+' '+pl(q).section+' '+(q.notes||'')+' '+(q.cluster||'')+' '+examLabel(q)+' '+(q.source||'')+' '+(q.nyStd||'')+' '+Object.keys(q.extra||{}).map(function(k){return q.extra[k];}).join(' ')+' '+(q.searchText||'')).toLowerCase();var words=f.q.toLowerCase().split(/\s+/).filter(Boolean);for(var i=0;i<words.length;i++)if(hay.indexOf(words[i])<0)return false;}
   return true;
 }
 function browsing(){return placeOf()==='pick'&&curSub('pick')==='browse'&&!!ui.brBank&&!!ui.brUnit;}
@@ -892,7 +895,7 @@ function qCard(q){
   else if(q.answer)body+='<div class="keyline">'+(q.type==='es'?'Key notes':'Answer')+': '+(isHtmlAns(q.answer)?'<div class="qbody">'+ansHtml(q.answer)+'</div>':'<b>'+esc(q.answer)+'</b>')+'</div>';
   if(q.notes)body+='<div class="mynote"><b>My note:</b> '+textToHtml(q.notes)+'</div>';
   body=picFont(body);
-  var meta='<span class="badge '+q.type+'">'+TYPES[q.type]+'</span>'+(picking()&&!inCourse(q,state.course)?'<span class="tag" title="From another course">'+esc(coursesOf(q)[0]||(q.ownerCourses||[])[0]||'Another course')+'</span>':'')+(q.unit||q.section?'<span class="tag unit">'+esc([q.unit&&(/^\d/.test(q.unit)?(unitsOf(q).length>1?'Units ':'Unit ')+unitsOf(q).join(', '):q.unit),q.section&&(/^\d/.test(q.section)?'Sec '+q.section:q.section)].filter(Boolean).join(' · '))+'</span>':'')+(q.bank&&!browsing()?'<span class="tag" title="Bank">'+esc(q.bank)+'</span>':'')+teamsOf(q).map(function(b){return '<span class="tag team" title="In this team bank">'+esc(b.name)+'</span>';}).join('')+(q.owner?'<span class="tag shared" title="Shared by a colleague. Only they can change it; Copy to mine makes your own version.">Shared by '+esc(q.ownerName||'a colleague')+'</span>':q.visibility==='public'?'<span class="tag pub" title="Everyone with an account on this site can see and use it">Public</span>':'')+(coursesOf(q).length>1?'<span class="tag also" title="This question is shared: editing it changes it in every course">Also in '+esc(coursesOf(q).filter(function(c){return c!==state.course;}).join(', '))+'</span>':'')+(q.topic?'<span class="tag" title="Topic">'+esc(q.topic)+'</span>':'')+(q.source?'<span class="tag src" title="Source">'+esc(q.source)+'</span>':'')+(q.subtopic?'<span class="tag" title="Subtopic">'+esc(q.subtopic)+'</span>':'')+(q.standard?'<span title="Standard">'+esc(q.standard)+'</span>':'')+(q.cluster?'<span title="Cluster">'+esc(q.cluster)+'</span>':'')+(q.nyStd?'<span title="Old NY standard">NY '+esc(q.nyStd)+'</span>':'')+shownFields().map(function(f){var v=xval(q,f.id);return v?'<span class="tag mine" title="'+esc(f.label)+'">'+esc(f.label)+': '+esc(v)+'</span>':'';}).join('')+(examLabel(q)?'<span class="tag exam" title="Exam and question number">'+esc(examLabel(q))+'</span>':'')+(q.ref?'<span title="Reference">'+esc(q.ref)+'</span>':'')+'<span>'+ptsLabel(q.points)+'</span>';
+  var meta='<span class="badge '+q.type+'">'+TYPES[q.type]+'</span>'+(picking()&&!inCourse(q,state.course)?'<span class="tag" title="From another course">'+esc(coursesOf(q)[0]||(q.ownerCourses||[])[0]||'Another course')+'</span>':'')+(pl(q).unit||pl(q).section?'<span class="tag unit">'+esc([pl(q).unit&&(/^\d/.test(pl(q).unit)?(unitsOf(q).length>1?'Units ':'Unit ')+unitsOf(q).join(', '):pl(q).unit),pl(q).section&&(/^\d/.test(pl(q).section)?'Sec '+pl(q).section:pl(q).section)].filter(Boolean).join(' · '))+'</span>':'')+(q.bank&&!browsing()?'<span class="tag" title="Bank">'+esc(q.bank)+'</span>':'')+teamsOf(q).map(function(b){return '<span class="tag team" title="In this team bank">'+esc(b.name)+'</span>';}).join('')+(q.owner?'<span class="tag shared" title="Shared by a colleague. Only they can change it; Copy to mine makes your own version.">Shared by '+esc(q.ownerName||'a colleague')+'</span>':q.visibility==='public'?'<span class="tag pub" title="Everyone with an account on this site can see and use it">Public</span>':'')+(coursesOf(q).length>1?'<span class="tag also" title="This question is shared: editing it changes it in every course">Also in '+esc(coursesOf(q).filter(function(c){return c!==state.course;}).join(', '))+'</span>':'')+(q.topic?'<span class="tag" title="Topic">'+esc(q.topic)+'</span>':'')+(q.source?'<span class="tag src" title="Source">'+esc(q.source)+'</span>':'')+(q.subtopic?'<span class="tag" title="Subtopic">'+esc(q.subtopic)+'</span>':'')+(q.standard?'<span title="Standard">'+esc(q.standard)+'</span>':'')+(q.cluster?'<span title="Cluster">'+esc(q.cluster)+'</span>':'')+(q.nyStd?'<span title="Old NY standard">NY '+esc(q.nyStd)+'</span>':'')+shownFields().map(function(f){var v=xval(q,f.id);return v?'<span class="tag mine" title="'+esc(f.label)+'">'+esc(f.label)+': '+esc(v)+'</span>':'';}).join('')+(examLabel(q)?'<span class="tag exam" title="Exam and question number">'+esc(examLabel(q))+'</span>':'')+(q.ref?'<span title="Reference">'+esc(q.ref)+'</span>':'')+'<span>'+ptsLabel(q.points)+'</span>';
   return '<li class="qcard'+(isSel(q.id)?' on':'')+'"><label class="pick" title="Put on test"><input type="checkbox" data-pick="'+q.id+'"'+(isSel(q.id)?' checked':'')+' aria-label="Put on test: '+esc(plainQ(q).t.slice(0,80))+'"></label><div><div class="qmeta">'+meta+'</div>'+body+'</div><div class="qactions">'+(picking()?((!q.owner||q.canEdit)?'<button class="small ghost" data-edit="'+q.id+'">Edit</button>':'')+(q.owner?'<button class="small ghost" data-dup="'+q.id+'" title="Make your own copy to change; the original stays as it was">Copy to mine</button>':''):q.owner?(q.canEdit?'<button class="small ghost" data-edit="'+q.id+'" title="You’re an editor of its team bank">Edit</button>':'')+'<button class="small ghost" data-dup="'+q.id+'">Copy to mine</button><button class="small ghost" data-del="'+q.id+'" title="Take it out of '+esc(state.course)+' (it stays shared)">Remove</button>':'<button class="small ghost" data-edit="'+q.id+'">Edit</button>'+(sharing()?'<button class="small ghost" data-share="'+q.id+'">Share</button>':'')+'<button class="small ghost" data-dup="'+q.id+'">Copy</button><button class="small ghost" data-del="'+q.id+'">Delete</button>')+'</div></li>';
 }
 function renderBank(){_renderBank();showPlace();}
@@ -932,7 +935,7 @@ function _renderBrowse(){
   var main=$('#main');if(!state.questions.length)return _renderBank();
   var all=browseBanks(),bk=all.filter(function(b){return b.key===ui.brBank;})[0];
   if(ui.brBank&&!bk){ui.brBank='';ui.brUnit='';ui.brSec='';}
-  var units={};if(bk)bk.qs.forEach(function(q){var x=q.section||'__none';(unitsOf(q).length?unitsOf(q):['__none']).forEach(function(u){units[u]=units[u]||{};(units[u][x]=units[u][x]||[]).push(q);});});
+  var units={};if(bk)bk.qs.forEach(function(q){var x=pl(q).section||'__none';(unitsOf(q).length?unitsOf(q):['__none']).forEach(function(u){units[u]=units[u]||{};(units[u][x]=units[u][x]||[]).push(q);});});
   var flat=bk&&Object.keys(units).join()==='__none'&&Object.keys(units.__none).join()==='__none'; // no units or sections: straight to the questions
   if(flat){ui.brUnit='__none';ui.brSec='';}
   var cpy=bk&&(bk.team||bk.who)?'<button class="small ghost" data-copybank="'+esc(bk.team?bk.key:'sh:'+bk.qs[0].owner+'|'+bk.name)+'" title="Your own copy of every question, to change as you like">Copy bank to mine</button>':'';
@@ -1123,16 +1126,17 @@ var BULK_F=[['unit','Unit'],['section','Section'],['topic','Topic'],['subtopic',
 var LIST_F={standard:', ',nyStd:', ',subtopic:'; '};
 function bulkFields(){return BULK_F.concat(shownFields().map(function(f){return ['x:'+f.id,f.label];}));}
 function bulkLabel(k){var f=bulkFields().filter(function(x){return x[0]===k;})[0];return f?f[1]:k;}
-function getF(q,k){if(k.indexOf('x:')===0)return xval(q,k.slice(2));return q[k]==null?'':String(q[k]);}
+function getF(q,k){if(k.indexOf('x:')===0)return xval(q,k.slice(2));if(k==='unit'||k==='section')return pl(q)[k];return q[k]==null?'':String(q[k]);}
 function setF(q,k,v){
   if(k.indexOf('x:')===0){var id=k.slice(2);if(v===''){if(q.extra){delete q.extra[id];if(!Object.keys(q.extra).length)delete q.extra;}return;}if(!q.extra||typeof q.extra!=='object')q.extra={};q.extra[id]=v;return;}
   if(k==='points'){q.points=num(v,q.points);return;}
   if(k==='bank'){q.bank=v||'My questions';return;}
   if(k==='standard'){var old=q.standard;q.standard=v;if(!q.cluster||q.cluster===clusterOf(old))q.cluster=clusterOf(v);return;}
+  if((k==='unit'||k==='section')&&q.places&&q.places[state.course]){q.places[state.course][k]=v;return;} // this course's own unit
   q[k]=v;
 }
-function snapF(qs,keys){return qs.map(function(q){var o={q:q,v:{}};keys.forEach(function(k){o.v[k]=k.indexOf('x:')===0?xval(q,k.slice(2)):q[k];});return o;});}
-function restoreF(snap,keys){snap.forEach(function(o){keys.forEach(function(k){if(k.indexOf('x:')===0)setF(o.q,k,o.v[k]||'');else o.q[k]=o.v[k];});});}
+function snapF(qs,keys){return qs.map(function(q){var o={q:q,v:{}};keys.forEach(function(k){o.v[k]=k.indexOf('x:')===0?xval(q,k.slice(2)):q[k];});if(q.places)o.p=JSON.parse(JSON.stringify(q.places));return o;});}
+function restoreF(snap,keys){snap.forEach(function(o){keys.forEach(function(k){if(k.indexOf('x:')===0)setF(o.q,k,o.v[k]||'');else o.q[k]=o.v[k];});if(o.p)o.q.places=o.p;});}
 
 /* Standards: older ExamView banks list the 2005 NY code next to the Common Core one ("A.REI.A.1, NY: A.N.1"). */
 function stdParts(s){return String(s||'').split(/\s*,\s*/).filter(Boolean);}
@@ -1151,7 +1155,7 @@ var NEEDS=[['noans','No correct answer'],['nostd','No standard'],['nounit','No u
 function needLabel(k){var n=NEEDS.filter(function(x){return x[0]===k;})[0];return n?n[1]:k;}
 function hasAnswer(q){if(isMC(q.type))return typeof q.answer==='number'&&q.answer>=0&&q.answer<(q.choices||[]).length;if(q.type==='tf')return q.answer==='T'||q.answer==='F';return true;}
 function needs(q,k){
-  if(k==='noans')return !hasAnswer(q);if(k==='nostd')return !String(q.standard||'').trim();if(k==='nounit')return !q.unit;if(k==='nosec')return !q.section;
+  if(k==='noans')return !hasAnswer(q);if(k==='nostd')return !String(q.standard||'').trim();if(k==='nounit')return !pl(q).unit;if(k==='nosec')return !pl(q).section;
   if(k==='nocl')return !q.cluster&&!!clusterOf(q.standard);if(k==='mixed')return isMixed(q);return false;
 }
 function firstStd(q){return stdParts(q.standard).filter(function(c){return !isNY(c);})[0]||'';}
@@ -1458,6 +1462,7 @@ function richBox(id,html,ph,big){return '<div data-richbox>'+symbar()+'<div clas
 function openEditor(q){
   edIsNew=!q;
   ed=q?JSON.parse(JSON.stringify(q)):{id:uid(),type:lastNew.type||'mc',bank:lastNew.bank||ui.bank||'My questions',unit:lastNew.unit||(ui.unit&&ui.unit!=='__none'?ui.unit:''),section:lastNew.section||(ui.section&&ui.section!=='__none'?ui.section:''),topic:lastNew.topic||'',standard:lastNew.standard||'',points:lastNew.points||1,html:'',choices:['','','',''],answer:-1,lockChoices:false,lines:1,answerArea:'lines',space:3};
+  if(q&&q.places&&q.places[state.course]){ed._pc=state.course;ed._def={unit:ed.unit||'',section:ed.section||''};ed.unit=q.places[state.course].unit;ed.section=q.places[state.course].section;} // edit this course's own unit
   if(isMC(ed.type)&&!ed.choices)ed.choices=['','','',''];
   $('#modal').innerHTML='<div class="overlay" id="ov"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT">'+(edIsNew?'New question':'Edit question')+'</h2>'+
     '<div class="row4 ed-main"><label><span class="lbl">Type</span><select id="e-type">'+TYPE_ORDER.map(function(t){return '<option value="'+t+'"'+(ed.type===t?' selected':'')+'>'+TYPES[t]+'</option>';}).join('')+'</select></label><label><span class="lbl">Points</span><input type="number" id="e-pts" min="0" step="0.5" value="'+esc(ed.points)+'"></label><label><span class="lbl">Unit</span><input type="text" id="e-unit" list="unitList2" value="'+esc(ed.unit||'')+'" placeholder="e.g. 3, or 10, 11" title="Several units: separate them with commas"><datalist id="unitList2">'+uniq('unit').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label><span class="lbl">Section</span><input type="text" id="e-sec" list="secList2" value="'+esc(ed.section||'')+'" placeholder="e.g. 3.2"><datalist id="secList2">'+uniq('section').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label><span class="lbl">Standard</span><input type="text" id="e-std" value="'+esc(ed.standard)+'" placeholder="e.g. G.CO.A.2"></label></div>'+
@@ -1544,6 +1549,7 @@ function commitEditor(another){
   if(ed.extra&&Object.keys(ed.extra).length)out.extra=JSON.parse(JSON.stringify(ed.extra));
   if(ed.visibility==='public'&&!ed.owner)out.visibility='public';if(ed.origin)out.origin=ed.origin;
   if(ed.owner){out.owner=ed.owner;out.ownerName=ed.ownerName||'';if(ed.canEdit)out.canEdit=true;if(ed.changedBy)out.changedBy=ed.changedBy;} // stays the owner's; sync sends the change to them
+  if(ed.places){out.places={};Object.keys(ed.places).forEach(function(c){if(out.courses.indexOf(c)>=0)out.places[c]=c===ed._pc?{unit:out.unit,section:out.section}:ed.places[c];});if(ed._pc){out.unit=ed._def.unit;out.section=ed._def.section;}if(!Object.keys(out.places).length)delete out.places;}
   var existing=byId(out.id);
   setCourses(out,out.courses);
   if(existing)state.questions[state.questions.indexOf(existing)]=out;else{state.questions.push(out);if(inCourse(out,state.course))state.selected.push(out.id);}
@@ -2062,8 +2068,8 @@ var REGENTS_COURSES=['algebra 1','geometry','algebra 2','geometry/algebra 2 adva
 function regentsCourse(c){var k=String(c||'').toLowerCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').replace(/\balgebra ii\b/g,'algebra 2').replace(/\balgebra i\b/g,'algebra 1').trim();return REGENTS_COURSES.indexOf(k)>=0;}
 function topicRows(c,ids){
   var on={},reg=regentsCourse(c);(ids||state.selected).forEach(function(id){on[id]=1;});
-  var units={};state.questions.forEach(function(q){if(!inCourse(q,c))return;var us=unitsOf(q);if(!us.length)us=['__none'];
-    us.forEach(function(u){var U=units[u]=units[u]||{n:0,ng:0,p:0,d:0,rows:{}},k=[q.section||'',q.topic||'',q.subtopic||''].join('\u0001'),R=U.rows[k]=U.rows[k]||{sec:q.section||'',topic:q.topic||'',sub:q.subtopic||'',n:0,ng:0,p:0,d:0};
+  var units={};state.questions.forEach(function(q){if(!inCourse(q,c))return;var us=unitsOf(q,c);if(!us.length)us=['__none'];var P=pl(q,c);
+    us.forEach(function(u){var U=units[u]=units[u]||{n:0,ng:0,p:0,d:0,rows:{}},k=[P.section,q.topic||'',q.subtopic||''].join('\u0001'),R=U.rows[k]=U.rows[k]||{sec:P.section,topic:q.topic||'',sub:q.subtopic||'',n:0,ng:0,p:0,d:0};
       R.n++;U.n++;if(isNG(q)){R.ng++;U.ng++;}if(!reg||isNG(q)){var p=num(q.points,1);R.p+=p;U.p+=p;}if(on[q.id]){R.d++;U.d++;}});});
   return natSort(Object.keys(units)).map(function(u){var U=units[u];
     return {unit:u,n:U.n,ng:U.ng,p:U.p,d:U.d,rows:Object.keys(U.rows).map(function(k){return U.rows[k];}).sort(function(a,b){var o={numeric:true};

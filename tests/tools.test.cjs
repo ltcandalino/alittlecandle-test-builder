@@ -320,6 +320,23 @@ describe('bank files', () => {
     assert.deepEqual(r, { updated: 2, e1: { courses: ['Precalculus 11', 'Algebra 1'], unit: '9', section: '4' },
       site2: { courses: ['Old Regents topics'], unit: '', section: '' }, has: true }, 'a course the file doesn\'t decide (Precalculus 11) stays; her unit is not kept');
   });
+  test('a question can have its own unit and section in one course (places), used by filters, Topics and Change these… (2026-11-28)', async () => {
+    await reset();
+    const r = await page.evaluate(() => {
+      const T = window.__tb, f = T.fn, A = T.state.course, B = 'Geometry/Algebra 2 Advanced';
+      if (!T.state.courses.includes(B)) T.state.courses.push(B);
+      const q = T.normalize({ questions: [{ id: 'pl1', type: 'tf', html: 'Copy a segment', answer: 'T', unit: '2', section: '1', courses: [A, B], places: { [B]: { unit: '5', section: '3' }, bad: 'x' } }] }).questions[0];
+      T.state.questions.push(q);
+      const inA = [f.pl(q).unit, f.unitsOf(q).join(), f.getF(q, 'section')];
+      T.state.course = B;
+      const inB = [f.pl(q).unit, f.unitsOf(q).join(), f.getF(q, 'section'), f.pl(q, A).unit];
+      f.setF(q, 'section', '4'); const afterB = [q.section, q.places[B].section, Object.keys(q.places).join()];
+      T.state.course = A;
+      const topics = [A, B].map(c => f.topicRows(c).find(u => u.unit === (c === A ? '2' : '5')).rows.map(x => x.sec).join());
+      return { inA, inB, afterB, topics };
+    });
+    assert.deepEqual(r, { inA: ['2', '2', '1'], inB: ['5', '5', '3', '2'], afterB: ['1', '4', 'Geometry/Algebra 2 Advanced'], topics: ['1', '4'] });
+  });
   test('the bank is named after its file: Algebra1_CC_2013-2024_Bank.json is the bank Algebra1_CC_2013-2024 (2026-11-28)', async () => {
     const r = await page.evaluate(() => { const T = window.__tb, f = T.fn;
       const names = ['Algebra1_CC_2013-2024_Bank.json', 'GEO2024-2026EXAMs bank file.json', 'Geometry_NG_eMath_Bank (1).json', 'QuestionBank.json'].map(f.fileBank);

@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- A question can have its own unit and section in one course (for Geometry/Algebra 2 Advanced, whose units are numbered differently from Geometry). Filters, Topics, the question card, the editor and Change these… use the unit of the course you're in.
+
 ### Changed
 - Bank files made for you that sort questions into courses (Next Generation labels for Regents courses) now have the final word: opening one moves a question out of a course it no longer belongs to and clears a unit or section the file leaves blank. Other bank files still only add courses and keep your units.
 
