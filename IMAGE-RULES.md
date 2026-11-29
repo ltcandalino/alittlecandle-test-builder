@@ -10,6 +10,11 @@ PDFs in `Regents exams/` (Algebra I, Algebra II, Geometry), not judged by eye; *
 - 56 real pictures drawn this way, beside the originals: `~/Documents/TestBuilderResource/Picture trial/` (`Picture trial.pdf`,
   `.html`, `svg/`, `trial.tex`, `picture survey.csv`, `tools/`). Exam content stays there, out of this public repo.
 
+**How pictures are stored** (SVG with real text and its LaTeX inside, label fonts, plain text in bank files, size check, when a PNG
+is removed) is Leigh's standing rule in `AGENTS.md`, section "Her standing rules for bank pictures". It is not repeated here, and it
+overrides this file where they differ: the outlined, three-drawings-per-file SVGs described below are the old way. This file keeps the
+drawing style; conversion steps are in `CONVERSION-RULES.md`.
+
 ## 1. What pictures there are
 
 Counted from the 11 current bank files in `Bank files/` (the 16 in `Archive/` are the sources of the combined ones).
