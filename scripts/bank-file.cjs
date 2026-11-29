@@ -3,13 +3,15 @@
    Import & backup › Your banks › Open bank files… reads. Math written as LaTeX goes back into the app's own math
    (fractions, roots, overlines, lines, rays, arcs, exponents, symbols); tables, bold, italics and pictures are kept.
 
-   node scripts/bank-file.cjs "<bank folder>" [--out <file.json>] [--course "Algebra 1"]
+   node scripts/bank-file.cjs "<bank folder>" [--out <file.json>] [--exact "Algebra 1,Algebra 2"] [--course "Algebra 1"]
      --out     default: "<bank>_Bank.json" in Bank files (the bank is named after the --out file) (next to Bank folders), else next to the folder
      --course  the app course to put it in (default: from bank.md; Algebra I → Algebra 1, Algebra II → Algebra 2);
-               a question with its own "courses: [Algebra 2, Precalculus]" keeps those (old banks sorted into modern courses) */
+               a question with its own "courses: [Algebra 2, Precalculus]" keeps those (old banks sorted into modern courses)
+     --exact   courses this file decides: opening it removes those courses from a question the file doesn't put in
+               them, and its unit/section replace hers even when blank (questions sorted into courses for her) */
 const fs = require('fs'), path = require('path'), PICS = require('./pics-after.cjs');
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; };
-const OUTF = opt('--out'), COURSE = opt('--course'), DIR = args[0];
+const EXACT = (opt('--exact') || '').split(',').map(s => s.trim()).filter(Boolean), OUTF = opt('--out'), COURSE = opt('--course'), DIR = args[0];
 if (!DIR || !fs.existsSync(path.join(DIR, 'questions'))) { console.error('usage: node scripts/bank-file.cjs "<bank folder>" [--out file.json] [--course name]'); process.exit(1); }
 
 /* ---------- front matter (the simple "key: value" lines bank-folder writes) ---------- */
@@ -131,6 +133,6 @@ const questions = fs.readdirSync(path.join(DIR, 'questions')).filter(f => f.ends
 // next to the folder, or in "Bank files" when the folders are in "Bank folders" (Documents/TestBuilderResource)
 const near = path.basename(path.dirname(path.resolve(DIR))) === 'Bank folders' ? path.join(path.dirname(path.dirname(path.resolve(DIR))), 'Bank files') : path.dirname(path.resolve(DIR));
 const out = OUTF || path.join(near, bankName + '_Bank.json');
-fs.writeFileSync(out, JSON.stringify({ app: 'test-builder', kind: 'bank', version: 1, saved: new Date().toISOString(), bank: bankName, courses: [...new Set(courses.concat(...questions.map(q => q.courses)))], fields: [...FIELDS].map(([id, label]) => HIDDEN.has(label) ? { id, label, hidden: true } : { id, label }), questions }));
+fs.writeFileSync(out, JSON.stringify({ app: 'test-builder', kind: 'bank', version: 1, ...(EXACT.length && { exact: EXACT }), saved: new Date().toISOString(), bank: bankName, courses: [...new Set(courses.concat(...questions.map(q => q.courses)))], fields: [...FIELDS].map(([id, label]) => HIDDEN.has(label) ? { id, label, hidden: true } : { id, label }), questions }));
 console.log('wrote ' + out + ': ' + questions.length + ' questions, ' + pics + ' pictures, course ' + courses.join(', ') + ' (' + (fs.statSync(out).size / 1e6).toFixed(1) + ' MB)');
 if (unknown.size) console.log('LaTeX the app can’t draw yet (left as written): ' + [...unknown].join(' '));

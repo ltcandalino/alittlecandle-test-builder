@@ -4114,6 +4114,8 @@ function bankFileData(name){
 }
 function isBankFile(d){return !!(d&&d.kind===BANK_KIND&&Array.isArray(d.questions));}
 // adds the questions in bank files; a question that's already here (same id) is updated to the file's version
+// a file with exact: [courses] (labels decided for her, 2026-11-28) has the final word on unit and section, even blank ones, and on
+// those courses: a question loses one of them the file doesn't give it; the file's courses are added to her course list
 function importBankData(list){
   var prevQ=state.questions.slice(),prevF=JSON.parse(JSON.stringify(myFields())),byId={},added=0,updated=0,same=0,bad=[],banks=[];
   state.questions.forEach(function(q,i){byId[q.id]=i;});
@@ -4130,6 +4132,8 @@ function importBankData(list){
     var fb=fileBank(it.name)||d.bank||'My questions'; // the file's name is the bank's name
     var map={};(Array.isArray(d.fields)?d.fields:[]).forEach(function(f){if(f&&f.id&&f.label){var mine=addField(f.label);if(mine){map[f.id]=mine.id;if(f.hidden)mine.hidden=true;}}});
     var qs=JSON.parse(JSON.stringify(d.questions)).filter(function(q){return q&&typeof q==='object'&&TYPES[q.type];});
+    var str=function(a){return Array.isArray(a)?a.filter(function(c){return typeof c==='string'&&c.trim();}):[];},fc=str(d.exact),ex=fc.length>0;
+    if(ex)str(d.courses).forEach(function(c){if(state.courses.indexOf(c)<0){state.courses.push(c);sortCourses(state.courses);}});
     qs.forEach(function(q){
       q.html=sanitize(String(q.html||''));if(Array.isArray(q.choices))q.choices=q.choices.map(function(c){return sanitize(String(c||''));});
       var cs=coursesOf(q).filter(function(c){return state.courses.indexOf(c)>=0;});setCourses(q,cs.length?cs:[state.course]);
@@ -4141,12 +4145,12 @@ function importBankData(list){
     qs.forEach(function(q){
       var i=byId[q.id],rk=q.ref&&q.bank+'\u0001'+q.ref;
       if(i==null&&!(rk&&refN[rk]===1&&fileN[rk]===1))coursesOf(q).some(function(c){var kc=sameKey(q,c);if(crsN[kc]===1&&fileC[kc]===1&&plain(q.html||'').trim()&&byId[q.id]==null){var j=byCrs[kc];if(usedH[j]||!q.ref&&state.questions[j].ref)return false;usedH[j]=1;rk=null;i=j;var h=state.questions[i];q.id=h.id;
-        ['unit','section','source','notes'].forEach(function(k){if(h[k]&&!q[k])q[k]=h[k];});if(h.extra)q.extra=Object.assign({},q.extra||{},h.extra);if(h.visibility)q.visibility=h.visibility;return true;}return false;});
+        (ex?['source','notes']:['unit','section','source','notes']).forEach(function(k){if(h[k]&&!q[k])q[k]=h[k];});if(h.extra)q.extra=Object.assign({},q.extra||{},h.extra);if(h.visibility)q.visibility=h.visibility;return true;}return false;});
       if(i==null&&rk&&refN[rk]===1&&fileN[rk]===1){i=byRef[rk];var h=state.questions[i];q.id=h.id;
-        ['unit','section','source','notes'].forEach(function(k){if(h[k]&&!q[k])q[k]=h[k];}); // her own sorting stays unless the file sets it; topics and standards come from the file
+        (ex?['source','notes']:['unit','section','source','notes']).forEach(function(k){if(h[k]&&!q[k])q[k]=h[k];}); // her own sorting stays unless the file sets it; topics and standards come from the file
         if(h.extra)q.extra=Object.assign({},q.extra||{},h.extra);if(h.visibility)q.visibility=h.visibility;}
       if(i==null){state.questions.push(q);byId[q.id]=state.questions.length-1;added++;return;}
-      var have=state.questions[i];setCourses(q,coursesOf(have).concat(coursesOf(q)));
+      var have=state.questions[i];setCourses(q,coursesOf(have).filter(function(c){return fc.indexOf(c)<0;}).concat(coursesOf(q)));
       if(JSON.stringify(have)===JSON.stringify(q)){same++;return;}
       state.questions[i]=q;updated++;
     });

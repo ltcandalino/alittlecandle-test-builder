@@ -78,6 +78,8 @@ original), **Rename** and **Delete** (click twice; Undo brings it back).
 
 **Opening a bank file of a bank you already have** updates it: a question with the same exam reference (like `062502geo`)
 is replaced by the file's version, keeping your units, sections and your own fields, and no copy is made.
+A bank file made to sort questions into courses (the Next Generation labels for Regents courses) has the final word instead:
+it can take a question out of a course and clear a unit or section.
 
 **A bank file that combines several banks** (like `Algebra1CC2013-2024`, made from five Algebra I banks) moves the questions
 you already have into the combined bank: each one is found by its exam reference, or by its exact text when it has none, even

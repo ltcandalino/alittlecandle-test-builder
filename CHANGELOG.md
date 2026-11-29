@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Bank files made for you that sort questions into courses (Next Generation labels for Regents courses) now have the final word: opening one moves a question out of a course it no longer belongs to and clears a unit or section the file leaves blank. Other bank files still only add courses and keep your units.
+
 ## [0.34.2] - 2026-11-28
 
 ### Changed

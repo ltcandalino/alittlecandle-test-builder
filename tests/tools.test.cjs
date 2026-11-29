@@ -306,6 +306,20 @@ describe('bank files', () => {
     });
     assert.deepEqual(r, { added: 1, updated: 3, by: { 'AI all': ['a1', 'a2', 'a3', 'f4'], 'AI 2013': ['d1'], 'My copy': ['d2'] }, a1: { unit: '3', topic: 'Lines' } });
   });
+  test('an exact bank file decides its courses, unit and section: moves a question out of a course, clears a blank unit (2026-11-28)', async () => {
+    await reset();
+    const r = await page.evaluate(() => {
+      const T = window.__tb, Q = (id, ref, extra) => Object.assign({ id, type: 'mc', html: 'Q ' + id, choices: ['a', 'b'], answer: 0, bank: 'Old', ref }, extra);
+      if (T.state.courses.indexOf('Algebra 2') < 0) T.state.courses.push('Algebra 2');
+      T.state.questions.push(...T.normalize({ questions: [Q('e1', '0101a2', { unit: '3', section: '4', courses: ['Algebra 2', 'Precalculus 11'] }), Q('site2', '0102a2', { unit: '9', section: '4', courses: ['Algebra 1'] })], courses: T.state.courses.slice() }).questions);
+      const res = T.fn.importBankData([{ name: 'Old_Bank.json', data: { app: 'test-builder', kind: 'bank', version: 1, exact: ['Algebra 1', 'Algebra 2', 'Old Regents topics'], courses: ['Algebra 1', 'Old Regents topics'], questions: [
+        Q('e1', '0101a2', { unit: '9', section: '4', courses: ['Algebra 1'] }), Q('file2', '0102a2', { courses: ['Old Regents topics'] })] } }]);
+      const g = id => (({ courses, unit, section }) => ({ courses, unit: unit || '', section: section || '' }))(T.state.questions.find(q => q.id === id));
+      return { updated: res.updated, e1: g('e1'), site2: g('site2'), has: T.state.courses.includes('Old Regents topics') };
+    });
+    assert.deepEqual(r, { updated: 2, e1: { courses: ['Precalculus 11', 'Algebra 1'], unit: '9', section: '4' },
+      site2: { courses: ['Old Regents topics'], unit: '', section: '' }, has: true }, 'a course the file doesn\'t decide (Precalculus 11) stays; her unit is not kept');
+  });
   test('the bank is named after its file: Algebra1_CC_2013-2024_Bank.json is the bank Algebra1_CC_2013-2024 (2026-11-28)', async () => {
     const r = await page.evaluate(() => { const T = window.__tb, f = T.fn;
       const names = ['Algebra1_CC_2013-2024_Bank.json', 'GEO2024-2026EXAMs bank file.json', 'Geometry_NG_eMath_Bank (1).json', 'QuestionBank.json'].map(f.fileBank);

@@ -3,11 +3,13 @@
    Questions keep their ids, so opening the new file in the app moves questions you already have into the new bank
    (no copies) when they came from these bank files. Her own fields are merged by name.
 
-   node scripts/merge-banks.cjs "<new bank name>" <bank file.json> <bank file.json> … [--out <file.json>]
-     --out  default: "<new bank name>_Bank.json" next to the first file (the app names the bank after the file) */
+   node scripts/merge-banks.cjs "<new bank name>" <bank file.json> <bank file.json> … [--out <file.json>] [--exact "Algebra 1,Algebra 2"]
+     --out  default: "<new bank name>_Bank.json" next to the first file (the app names the bank after the file)
+     --exact   courses this file decides: opening it removes those courses from a question the file doesn't put in
+               them, and its unit/section replace hers even when blank (questions sorted into courses for her) */
 const fs = require('fs'), path = require('path');
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; };
-const OUTF = opt('--out'), [NAME, ...FILES] = args;
+const EXACT = (opt('--exact') || '').split(',').map(s => s.trim()).filter(Boolean), OUTF = opt('--out'), [NAME, ...FILES] = args;
 if (!NAME || !FILES.length) { console.error('usage: node scripts/merge-banks.cjs "<new bank name>" <bank file.json>… [--out file.json]'); process.exit(1); }
 
 const hidden = new Set(), fields = new Map(), courses = [], questions = [], ids = new Set(), refs = new Map();
@@ -28,5 +30,5 @@ for (const f of FILES) {
   console.log(path.basename(f) + ': ' + d.questions.length + ' questions');
 }
 const out = OUTF || path.join(path.dirname(path.resolve(FILES[0])), NAME + '_Bank.json');
-fs.writeFileSync(out, JSON.stringify({ app: 'test-builder', kind: 'bank', version: 1, saved: new Date().toISOString(), bank: NAME, courses, fields: [...fields].map(([id, label]) => hidden.has(id) ? { id, label, hidden: true } : { id, label }), questions }));
+fs.writeFileSync(out, JSON.stringify({ app: 'test-builder', kind: 'bank', version: 1, ...(EXACT.length && { exact: EXACT }), saved: new Date().toISOString(), bank: NAME, courses, fields: [...fields].map(([id, label]) => hidden.has(id) ? { id, label, hidden: true } : { id, label }), questions }));
 console.log('wrote ' + out + ': ' + questions.length + ' questions, course ' + courses.join(', ') + ', fields ' + [...fields.values()].join(', ') + ' (' + (fs.statSync(out).size / 1e6).toFixed(1) + ' MB)');
