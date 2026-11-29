@@ -122,8 +122,10 @@ const questions = fs.readdirSync(path.join(DIR, 'questions')).filter(f => f.ends
   if (ch.length) q.choices = ch.map(c => inline(c, pic));
   ['ref', 'unit', 'section', 'standard', 'cluster', 'topic', 'subtopic', 'nyStd', 'source', 'notes', 'answerArea'].forEach(k => { if (meta[k] != null && meta[k] !== '') q[k] = String(meta[k]); });
   ['points', 'space', 'lines'].forEach(k => { if (meta[k] != null && meta[k] !== '' && !isNaN(+meta[k])) q[k] = +meta[k]; });
+  // "unit in Geometry/Algebra 2 Advanced: 4": that course's own unit/section (its map numbers units differently), q.places in the app
+  Object.keys(meta).forEach(k => { const m = /^(unit|section) in (.+)$/.exec(k); if (m) { const P = ((q.places = q.places || {})[m[2]] = q.places[m[2]] || { unit: '', section: '' }); P[m[1]] = String(meta[k] ?? ''); } });
   // any other front-matter key is one of her own fields ("JMAP topic: …"): carried as an app field matched by its name
-  Object.keys(meta).filter(k => !BUILT_IN.has(k) && meta[k] !== '').forEach(k => { const id = 'f_' + k.toLowerCase().replace(/[^a-z0-9]+/g, '_'); if (!FIELDS.has(id)) FIELDS.set(id, k); (q.extra = q.extra || {})[id] = String(meta[k]); });
+  Object.keys(meta).filter(k => !BUILT_IN.has(k) && !/^(unit|section) in /.test(k) && meta[k] !== '').forEach(k => { const id = 'f_' + k.toLowerCase().replace(/[^a-z0-9]+/g, '_'); if (!FIELDS.has(id)) FIELDS.set(id, k); (q.extra = q.extra || {})[id] = String(meta[k]); });
   if (type === 'mc' || type === 'bm') q.answer = meta.answer ? +meta.answer - 1 : -1;
   else if (type === 'tf') q.answer = meta.answer === 'true' ? 'T' : meta.answer === 'false' ? 'F' : '';
   else q.answer = ansMd ? blocks(ansMd, pic) : meta['answer notes'] || '';
