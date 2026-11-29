@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.35.1] - 2026-11-29
+
 ### Changed
 - **Reviews in Word** look more like tests: single spacing; page 1's header has the course on the test's header line, then Name and Date, then the review's title centered; question numbers are Word's own numbering in borderless tables like a test's; answer choices are always Word's own a. b. c. d. list (one per line, 2 × 2 or four across); the small gray reference sits at the right just under the question's first line, above any picture. Pages after the first keep the review's own header.
 
