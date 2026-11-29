@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-11-29
+
 ### Added
 - **Points** filter under More filters, between Type and Month.
 - **Difficulty** filter right after Points, listed Easy, Moderate, Difficult. It comes from the bank files: Regents questions get Easy / Moderate / Difficult from NYSED's own results (how many students earned credit on each question) or, where there are none, from the question's place on the exam and its subtopic. College Statistics already had one.
