@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-11-29
+
 ### Added
 - A question can have its own unit and section in one course (for Geometry/Algebra 2 Advanced, whose units are numbered differently from Geometry). Filters, Topics, the question card, the editor and Change these… use the unit of the course you're in.
 
