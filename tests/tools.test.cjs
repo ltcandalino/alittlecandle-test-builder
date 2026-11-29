@@ -70,14 +70,14 @@ describe('needs attention', () => {
     await gotoTab(page, 'bank');
     await page.evaluate(() => { window.__tb.ui().need = ''; window.__tb.render(); });
   });
-  test('filters in her order: search, unit, section, topic, subtopic; more: type, month, year, cluster, standard, bank', async () => {
+  test('filters in her order: search, unit, section, topic, subtopic; more: type, points, month, year, cluster, standard, bank', async () => {
     await reset();
     await add([{ html: 'A', unit: '1', section: '2', topic: 'T', subtopic: 'S', standard: 'A.1', cluster: 'A', year: '2024', month: '06', bank: 'X' }, { html: 'B', unit: '2', section: '1', topic: 'U', subtopic: 'R', standard: 'A.2', cluster: 'B', year: '2025', month: '01', bank: 'Y' }]);
     await gotoTab(page, 'pick');
     await page.evaluate(() => { window.__tb.ui().moreF = true; window.__tb.render(); });
     const ids = sel => page.$$eval(sel + ' > select, ' + sel + ' > input', e => e.map(x => x.id));
     assert.deepEqual(await ids('#main .toolbar:not(.morebar)'), ['fq', 'fu', 'fsec', 'ft', 'fsub']);
-    assert.deepEqual((await ids('#moreBar')).filter(Boolean), ['fy', 'fmo', 'fyr', 'fcl', 'fs', 'fb', 'fsrc'], 'Source last');
+    assert.deepEqual((await ids('#moreBar')).filter(Boolean), ['fy', 'fpts', 'fmo', 'fyr', 'fcl', 'fs', 'fb', 'fsrc'], 'Source last');
     await page.selectOption('#fs', 'A.2');
     assert.equal(await page.$$eval('#qlist .qcard', e => e.length), 1);
     await page.click('#clearF');

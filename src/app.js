@@ -766,7 +766,7 @@ function switchCourse(name){
   state.course=name;
   state.settings=migrateSettings(Object.assign({},DEFAULT_SETTINGS,{course:name,roles:{},concepts:{},bonus:{},seed:Math.floor(Math.random()*2147483647)},t?t.settings:{}),name);
   state.selected=t&&Array.isArray(t.selected)?t.selected.filter(function(id){return !!selQ(id);}):[]; // questions borrowed from another course stay on the test
-  ['crs','q','bank','topic','type','std','unit','section','source','year','month','cluster','sub','pickBank','pickTopic','pickType','pickUnit','pickSection'].forEach(function(k){ui[k]='';});
+  ['crs','q','bank','topic','type','points','std','unit','section','source','year','month','cluster','sub','pickBank','pickTopic','pickType','pickUnit','pickSection'].forEach(function(k){ui[k]='';});
   ui.limit=40;saveUi();changed();render();toast('Switched to '+name+'.');
 }
 /* Plan 4: one thing at a time. The rail on the left holds the four steps of making a test, then Question bank and
@@ -829,20 +829,21 @@ document.addEventListener('keydown',function(e){if(!e.altKey||e.ctrlKey||e.metaK
 /* ================= bank tab ================= */
 function opts(list,sel,allLabel){return '<option value="">'+esc(allLabel)+'</option>'+list.map(function(x){return '<option value="'+esc(x)+'"'+(sel===x?' selected':'')+'>'+esc(x)+'</option>';}).join('');}
 function typeOpts(sel,allLabel){return '<option value="">'+allLabel+'</option>'+TYPE_ORDER.map(function(t){return '<option value="'+t+'"'+(sel===t?' selected':'')+'>'+TYPES[t]+'</option>';}).join('');}
-/* Filters in her order (2026-11-28): search, unit, section, topic, subtopic always; behind "More filters" type, month, year, cluster,
+/* Filters in her order (2026-11-28): search, unit, section, topic, subtopic always; behind "More filters" type, points, month, year, cluster,
    standard, bank (then source and her own fields). Needs attention is a Question bank filter only (not while picking). */
-var MORE_F=['need','type','month','year','cluster','std','bank','source'];
-var F_LABEL={crs:'Course',q:'Search',unit:'Unit',section:'Section',topic:'Topic',std:'Standard',bank:'Bank',type:'Type',year:'Year',month:'Month',cluster:'Cluster',sub:'Subtopic',source:'Source',need:'Needs attention'};
+var MORE_F=['need','type','points','month','year','cluster','std','bank','source'];
+var F_LABEL={crs:'Course',q:'Search',unit:'Unit',section:'Section',topic:'Topic',std:'Standard',bank:'Bank',type:'Type',points:'Points',year:'Year',month:'Month',cluster:'Cluster',sub:'Subtopic',source:'Source',need:'Needs attention'};
 function fLabels(){var o=Object.assign({},F_LABEL);if(picking())delete o.need;else delete o.crs;shownFields().forEach(function(f){o['x:'+f.id]=f.label;});return o;}
-function fValue(k,v){if(v==='__none')return '(none)';if(k==='bank'&&String(v).indexOf('team:')===0){var tb=teamById(v.slice(5));return tb?tb.name:'Team bank';}if(k==='need')return needLabel(v);if(k==='crs')return v==='__any'?'Any course':v;if(k==='type')return TYPES[v]||v;if(k==='month')return monthName(v)||v;if(k==='q')return '“'+v+'”';return v;}
+function fValue(k,v){if(v==='__none')return '(none)';if(k==='bank'&&String(v).indexOf('team:')===0){var tb=teamById(v.slice(5));return tb?tb.name:'Team bank';}if(k==='need')return needLabel(v);if(k==='crs')return v==='__any'?'Any course':v;if(k==='type')return TYPES[v]||v;if(k==='month')return monthName(v)||v;if(k==='points')return v+(String(v)==='1'?' point':' points');if(k==='q')return '“'+v+'”';return v;}
 function activeFilters(){return Object.keys(fLabels()).filter(function(k){return ui[k]!==''&&ui[k]!=null;});}
 function moreCount(){return MORE_F.filter(function(k){return k!=='need'||!picking();}).concat(shownFields().map(function(f){return 'x:'+f.id;})).filter(function(k){return ui[k];}).length;}
 function moreFilters(){
   if(!ui.moreF)return '';
-  var yrs=uniq('year'),mos=uniq('month'),cls=uniq('cluster'),banks=uniq('bank'),srcs=uniq('source');
+  var yrs=uniq('year'),mos=uniq('month'),pts=uniq('points'),cls=uniq('cluster'),banks=uniq('bank'),srcs=uniq('source');
   var h='<div class="toolbar morebar" id="moreBar">',all=cq();
   if(!picking())h+='<select id="fneed" aria-label="Needs attention"><option value="">Needs attention: any</option>'+NEEDS.map(function(n){var c=all.filter(function(q){return needs(q,n[0]);}).length;return '<option value="'+n[0]+'"'+(ui.need===n[0]?' selected':'')+(c||ui.need===n[0]?'':' disabled')+'>'+esc(n[1])+' ('+c+')</option>';}).join('')+'</select>';
   h+='<select id="fy" aria-label="Type">'+typeOpts(ui.type,'All types')+'</select>';
+  if(pts.length)h+='<select id="fpts" aria-label="Points"><option value="">All points</option>'+pts.map(function(n){return '<option value="'+esc(n)+'"'+(String(ui.points)===String(n)?' selected':'')+'>'+esc(fValue('points',n))+'</option>';}).join('')+'</select>';
   if(mos.length)h+='<select id="fmo" aria-label="Month"><option value="">All months</option>'+mos.map(function(m){return '<option value="'+esc(m)+'"'+(ui.month===m?' selected':'')+'>'+esc(monthName(m)||m)+'</option>';}).join('')+'</select>';
   if(yrs.length)h+='<select id="fyr" aria-label="Year"><option value="">All years</option>'+yrs.map(function(y){return '<option value="'+esc(y)+'"'+(String(ui.year)===String(y)?' selected':'')+'>'+esc(y)+'</option>';}).join('')+'</select>';
   if(cls.length)h+='<select id="fcl" aria-label="Cluster">'+opts(cls,ui.cluster,'All clusters')+'</select>';
@@ -878,6 +879,7 @@ function matches(q,f){
   if(f.sub&&q.subtopic!==f.sub)return false;
   if(f.source&&q.source!==f.source)return false;
   if(f.type&&q.type!==f.type)return false;
+  if(f.points&&String(q.points)!==String(f.points))return false;
   if(f.std&&String(q.standard).split(/,\s*/).indexOf(f.std)<0)return false;
   if(f.need&&!needs(q,f.need))return false;
   var xf=shownFields();for(var xi=0;xi<xf.length;xi++){var xv=f['x:'+xf[xi].id];if(xv&&(xv==='__none'?xval(q,xf[xi].id):xval(q,xf[xi].id)!==xv))return false;}
@@ -990,7 +992,7 @@ function _renderBank(){
   if($('#fs'))$('#fs').onchange=function(){ui.std=this.value;ui.limit=40;saveUi();refilter(this);};
   if($('#fy'))$('#fy').onchange=function(){ui.type=this.value;ui.limit=40;saveUi();refilter(this);};
   if($('#newQ'))$('#newQ').onclick=function(){openEditor(null);};
-  [['fneed','need'],['fyr','year'],['fmo','month'],['fcl','cluster'],['fsub','sub'],['fsrc','source']].forEach(function(p){var el=$('#'+p[0]);if(el)el.onchange=function(){ui[p[1]]=this.value;ui.limit=40;saveUi();refilter(this);};});
+  [['fneed','need'],['fyr','year'],['fpts','points'],['fmo','month'],['fcl','cluster'],['fsub','sub'],['fsrc','source']].forEach(function(p){var el=$('#'+p[0]);if(el)el.onchange=function(){ui[p[1]]=this.value;ui.limit=40;saveUi();refilter(this);};});
   $$('[data-xff]').forEach(function(el){el.onchange=function(){ui['x:'+el.dataset.xff]=this.value;ui.limit=40;saveUi();refilter(el);};});
   if($('#cleanBtn'))$('#cleanBtn').onclick=openCleanup;
   drawList();
@@ -2093,7 +2095,7 @@ function renderTopics(){$('#main').innerHTML='<div class="place-cards"><div clas
 function wireTopics(){
   var d=$('#refDoc');if(d)d.onchange=function(){ui.refDoc=this.value;saveUi();$('#topicsCard').innerHTML=topicsCard();wireTopics();};
   $$('[data-ref]').forEach(function(b){b.onclick=function(){var v=JSON.parse(b.dataset.ref),c=state.course;
-    ['q','bank','type','std','source','year','month','cluster','need'].forEach(function(k){ui[k]='';});
+    ['q','bank','type','points','std','source','year','month','cluster','need'].forEach(function(k){ui[k]='';});
     ui.unit=v[0];ui.section=v[1]||'';ui.topic=v[2]||'';ui.sub=v[3]||'';ui.crs='';ui.limit=40;saveUi();go('pick','search');};});
 }
 function _renderIO(){

@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Points** filter under More filters, between Type and Month.
+
 ## [0.35.1] - 2026-11-29
 
 ### Changed

@@ -588,6 +588,16 @@ describe('simpler screens', () => {
     await page.click('#clearF');
     assert.equal(await page.inputValue('#fq'), '');
   });
+  test('Points filter sits between Type and Month (her request 2026-11-29)', async () => {
+    await addQuestions(page, [{ html: 'A', points: 2, month: '06', year: 2024 }, { html: 'B', points: 4, month: '06', year: 2024 }, { html: 'C', points: 2, month: '08', year: 2024 }]);
+    await gotoTab(page, 'bank');
+    if (!await page.$('#fpts')) await page.click('#moreF');
+    assert.deepEqual(await page.$$eval('#moreBar select', e => e.map(x => x.id).filter(i => /^f(y|pts|mo)$/.test(i))), ['fy', 'fpts', 'fmo']);
+    await page.selectOption('#fpts', '2');
+    assert.match(await page.textContent('#subbar'), /Showing 2 of 3/);
+    assert.match(await page.textContent('#chips'), /Points: 2 points/);
+    await page.click('#clearF');
+  });
   test('cards say Unit and Sec instead of bare numbers', async () => {
     await addQuestions(page, [{ html: 'A', unit: '3', section: '2' }]);
     await gotoTab(page, 'bank');
