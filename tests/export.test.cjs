@@ -154,7 +154,8 @@ describe('Word: a review (her choices 2026-11-29)', () => {
   test('single spacing, Name/Date and title in the page 1 header, Word numbers and a. b. c. d. lists, no repeated heading, parts on one line, reference under the first line', async () => {
     const qs = await addQuestions(page, [
       { type: 'es', html: 'Triangle ABC has vertices A(0, 0), B(4, 0) and C(0, 3).<br>a. Find the length of AC.<br>b. Find the area.', points: 4, source: 'RevSrc' },
-      { type: 'mc', html: 'Which point is on y = 2x + 1?', choices: ['(0, 1)', '(1, 1)', '(2, 0)', '(3, 3)'], answer: 0, source: 'RevSrc' }]);
+      { type: 'mc', html: 'Which point is on y = 2x + 1?', choices: ['(0, 1)', '(1, 1)', '(2, 0)', '(3, 3)'], answer: 0, source: 'RevSrc' },
+      { type: 'mc', html: 'Find angle x in the diagram.<img class="q-img" src="data:image/svg+xml;base64,' + Buffer.from("<svg xmlns='http://www.w3.org/2000/svg' width='72pt' height='72pt'><rect width='72' height='72' fill='none' stroke='black'/></svg>").toString('base64') + '" style="width:1in">', choices: ['30°', '60°', '90°', '120°'], answer: 1, source: 'PicSrc' }]);
     await select(page, qs);
     await page.evaluate(() => Object.assign(window.__tb.state.settings, { docType: 'review', versions: 1, columns: '1', headerText: 'Geometry', unitNum: '3', title: '', labels: 'num' }));
     const z = unzip(await makeDocx('tests')), doc = z['word/document.xml'].toString('utf8'), num = z['word/numbering.xml'].toString('utf8');
@@ -169,6 +170,8 @@ describe('Word: a review (her choices 2026-11-29)', () => {
     assert.ok((doc.match(/<w:numPr>/g) || []).length >= 6, 'question numbers and choices are Word lists');
     assert.match(doc, /\(a\)<\/w:t><\/w:r><w:r>(?:<w:rPr>.*?<\/w:rPr>)?<w:tab\/><\/w:r>.*?Find the length/, '(a) on the same line as its words');
     assert.ok(doc.indexOf('RevSrc') < doc.indexOf('(a)'), 'the reference comes right after the question’s first line');
+    const at = doc.indexOf('Find angle x');
+    assert.ok(at > 0 && doc.indexOf('PicSrc', at) < doc.indexOf('<w:drawing>', at), 'the reference goes above a picture in the first line');
     await page.evaluate(() => Object.assign(window.__tb.state.settings, { docType: 'test', versions: 2, labels: 'lowerdot' }));
   });
 });

@@ -2499,6 +2499,15 @@ function makeExporter(A) {
     // a review in Word (her choices 2026-11-29): each run of questions is a borderless table like a test's (0.4 in number column for
     // multiple choice, 0.5 in for the rest) with Word's own question numbers; section headings are plain bold lines, so Word never repeats
     // one at the top of a page; choices are Word's own a. b. c. d. list like a test's; the reference sits right under the question's first line
+    // the reference goes right under the question's first line, and above a picture (her choice 2026-11-29): a picture sitting in that
+    // first line gets its own paragraph after the reference
+    refAbove: function (t, refP) {
+      var end = t.indexOf('</w:p>'), d = t.indexOf('<w:drawing>');
+      if (d < 0 || d > end) return t.replace(/<\/w:p>/, '</w:p>' + refP);
+      var ps = t.lastIndexOf('<w:p>', d), pp = /^<w:p>(<w:pPr>[\s\S]*?<\/w:pPr>)?/.exec(t.slice(ps)), head = pp[0], ppr = pp[1] || '', rs = t.lastIndexOf('<w:r>', d);
+      var words = t.slice(ps + head.length, rs);
+      return t.slice(0, ps) + (/<w:t[ >]/.test(words) ? head + words + '</w:p>' : '') + refP + '<w:p>' + ppr + t.slice(rs);
+    },
     rvTable: function (tb) {
       var self = this, h = '', rows = '', cur = '', W = this.cur.width, first = true;
       var flush = function () { if (rows) h += self.bare(cur === 'mc' ? [576, W - 576] : [730, W - 730], rows); rows = ''; };
@@ -2512,7 +2521,7 @@ function makeExporter(A) {
           var x = '', ref = td.querySelector(':scope > .rv-ref'), refP = ref && textOf(ref) ? self.p(self.t(textOf(ref), { size: 8, color: '808080' }), { align: 'right' }) : '';
           Array.prototype.forEach.call(td.children, function (c) {
             if (/\brv-(ref|pad)\b/.test(c.className)) return;
-            if (/\bpt-qt\b/.test(c.className)) { var t = self.text(c); x += refP ? t.replace(/<\/w:p>/, '</w:p>' + refP) : t; refP = ''; }
+            if (/\bpt-qt\b/.test(c.className)) { var t = self.text(c); x += refP ? self.refAbove(t, refP) : t; refP = ''; }
             else if (c.tagName === 'UL' && /\bpt-ch\b/.test(c.className)) x += self.examChoices(c, /\bc4\b/.test(c.className) ? 4 : /\bc2\b/.test(c.className) ? 2 : 1, 0);
             else x += self.block(c);
           });
