@@ -47,6 +47,31 @@ technical detail out of her way. Prints paper tests. Previously used ExamView/Ex
    Issue forms live in `.github/ISSUE_TEMPLATE/` (bug, import problem, feature, question); keep their options in step
    with the app's tabs.
 
+## Her standing rules for bank pictures (all chats follow these; other files point here)
+
+**Picture storage (agreed 2026-11-29, from the Combine Banks and Image rules chats).** Her words: "Let's do the SVG with real text for
+now. Century Schoolbook on computers without it should be Georgia. I want to have the ability to change to LaTex in the future. So, the
+rule for now should be to have both stored but one used." and "I want the PNG files removed once I have confirmed that the text version
+is correct."
+1. Each picture is drawn in LaTeX; the `.tex` file is the master copy. It is made into an SVG that holds the drawing once, with labels as
+   real text (not three copies with letter outlines, as before).
+2. Fonts: labels follow each person's **Picture labels** setting (Arial, Century Schoolbook or Times). Where Century Schoolbook isn't on
+   the computer, Georgia is used. π, μ and σ always stay in Times.
+3. Both stored, one used: each SVG carries its LaTeX code and the `scripts/pictures.sty` version inside it. The app shows, prints and
+   downloads the SVG; the LaTeX waits for later use (a LaTeX download from each picture's own TikZ code is a later step, not built now).
+4. In a bank file, each SVG is stored as plain text, not base64.
+5. Size check: each SVG is measured against the PNG it replaces; any SVG that is larger is flagged for her.
+6. PNG removal: only after she confirms a picture's text version is correct, its PNG is copied to `Backups/` and removed from the bank
+   folder, and the bank file is rebuilt without it. Nothing is removed for a picture she hasn't confirmed.
+7. Pictures already done (AP, GEO2024-2026, Algebra I NG, Algebra II NG and the later SVG banks) are remade this way and shown to her
+   again before any PNG is removed.
+Open before any bank or app change: how each person's label font reaches an SVG shown as `<img>` (fallbacks for Arial and Times too);
+labels must not overlap in any of the three fonts or Georgia; the hidden LaTeX must stay inert and survive `sanitize`, server picture
+storage, sync, saved tests, Copy to mine and bank files; plain-text SVG must work in `bank-file.cjs`, `importBankData` and sync
+(`hostImages`). First step: about 5 sample pictures in all three fonts plus Georgia with old and new file sizes, for her review.
+How pictures are drawn (style, labels, dots, grids) stays in `IMAGE-RULES.md`; how banks are converted stays in
+`~/Documents/TestBuilderResource/CONVERSION-RULES.md`.
+
 ## Repo map
 
 | Path | What |
