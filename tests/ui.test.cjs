@@ -598,6 +598,20 @@ describe('simpler screens', () => {
     assert.match(await page.textContent('#chips'), /Points: 2 points/);
     await page.click('#clearF');
   });
+  test('Difficulty (her own field) sits between Points and Month, easiest first (her request 2026-11-29)', async () => {
+    await page.evaluate(() => { window.__tb.state.fields = [{ id: 'f_note', label: 'Notes 2' }, { id: 'f_difficulty', label: 'Difficulty' }]; });
+    await addQuestions(page, [{ html: 'A', points: 2, month: '06', year: 2024, extra: { f_difficulty: 'Difficult' } }, { html: 'B', points: 4, month: '06', year: 2024, extra: { f_difficulty: 'Easy', f_note: 'x' } },
+      { html: 'C', points: 2, month: '08', year: 2024, extra: { f_difficulty: 'Moderate' } }]);
+    await gotoTab(page, 'bank');
+    if (!await page.$('#fpts')) await page.click('#moreF');
+    const ids = await page.$$eval('#moreBar select', e => e.map(x => x.id || x.dataset.xff));
+    assert.deepEqual(ids.filter(i => /^(fpts|fmo|f_difficulty|f_note)$/.test(i)), ['fpts', 'f_difficulty', 'fmo', 'f_note']);
+    assert.deepEqual(await page.$$eval('[data-xff="f_difficulty"] option', e => e.map(o => o.value).filter(v => v && v !== '__none')), ['Easy', 'Moderate', 'Difficult']);
+    await page.selectOption('[data-xff="f_difficulty"]', 'Easy');
+    assert.match(await page.textContent('#subbar'), /Showing 1 of 3/);
+    await page.click('#clearF');
+    await page.evaluate(() => { window.__tb.state.fields = []; });
+  });
   test('cards say Unit and Sec instead of bare numbers', async () => {
     await addQuestions(page, [{ html: 'A', unit: '3', section: '2' }]);
     await gotoTab(page, 'bank');

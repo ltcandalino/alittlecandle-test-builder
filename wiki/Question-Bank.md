@@ -43,7 +43,7 @@ On **1 Pick questions**, the **Course** menu right after Search starts on your d
 **Any course**, to find questions from banks that fit several courses (like older Math A banks); you can put them on your document, and a
 question from another course shows that course's name on its card.
 
-Search by words, or filter by **unit**, **section**, **topic** and **subtopic**. Click **More filters** for type, points, month, year, cluster, standard, bank, source and your own fields; the button shows how many of those are in use. On **Question bank**, More filters also has **Needs attention** (it isn't on 1 Pick questions).
+Search by words, or filter by **unit**, **section**, **topic** and **subtopic**. Click **More filters** for type, points, difficulty (when your bank files have it), month, year, cluster, standard, bank, source and your own fields; the button shows how many of those are in use. On **Question bank**, More filters also has **Needs attention** (it isn't on 1 Pick questions).
 
 The filters narrow each other: after you pick **Unit 4**, the other menus only list sections, topics and standards that Unit 4's questions have. What you already picked always stays in its menu.
 

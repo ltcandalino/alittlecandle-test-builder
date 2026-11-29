@@ -837,13 +837,19 @@ function fLabels(){var o=Object.assign({},F_LABEL);if(picking())delete o.need;el
 function fValue(k,v){if(v==='__none')return '(none)';if(k==='bank'&&String(v).indexOf('team:')===0){var tb=teamById(v.slice(5));return tb?tb.name:'Team bank';}if(k==='need')return needLabel(v);if(k==='crs')return v==='__any'?'Any course':v;if(k==='type')return TYPES[v]||v;if(k==='month')return monthName(v)||v;if(k==='points')return v+(String(v)==='1'?' point':' points');if(k==='q')return '“'+v+'”';return v;}
 function activeFilters(){return Object.keys(fLabels()).filter(function(k){return ui[k]!==''&&ui[k]!=null;});}
 function moreCount(){return MORE_F.filter(function(k){return k!=='need'||!picking();}).concat(shownFields().map(function(f){return 'x:'+f.id;})).filter(function(k){return ui[k];}).length;}
+var DIF_ORDER=['easy','moderate','medium','difficult','hard'];
+function difRank(v){var i=DIF_ORDER.indexOf(String(v).toLowerCase());return i<0?99:i;}
 function moreFilters(){
   if(!ui.moreF)return '';
   var yrs=uniq('year'),mos=uniq('month'),pts=uniq('points'),cls=uniq('cluster'),banks=uniq('bank'),srcs=uniq('source');
   var h='<div class="toolbar morebar" id="moreBar">',all=cq();
+  /* Difficulty (her own field, from the bank files) sits after Points, easiest first (her request 2026-11-29). */
+  var dif=shownFields().filter(function(f){return /^difficulty$/i.test(f.label);})[0];
+  function xSel(f){var v=uniqX(f.id),k='x:'+f.id;if(!v.length&&!ui[k])return '';if(f===dif)v=v.slice().sort(function(a,b){return difRank(a)-difRank(b);});return '<select data-xff="'+esc(f.id)+'" aria-label="'+esc(f.label)+'">'+opts(v,ui[k],'All: '+f.label)+(all.some(function(q){return !xval(q,f.id);})?'<option value="__none"'+(ui[k]==='__none'?' selected':'')+'>(no '+esc(f.label)+')</option>':'')+'</select>';}
   if(!picking())h+='<select id="fneed" aria-label="Needs attention"><option value="">Needs attention: any</option>'+NEEDS.map(function(n){var c=all.filter(function(q){return needs(q,n[0]);}).length;return '<option value="'+n[0]+'"'+(ui.need===n[0]?' selected':'')+(c||ui.need===n[0]?'':' disabled')+'>'+esc(n[1])+' ('+c+')</option>';}).join('')+'</select>';
   h+='<select id="fy" aria-label="Type">'+typeOpts(ui.type,'All types')+'</select>';
   if(pts.length)h+='<select id="fpts" aria-label="Points"><option value="">All points</option>'+pts.map(function(n){return '<option value="'+esc(n)+'"'+(String(ui.points)===String(n)?' selected':'')+'>'+esc(fValue('points',n))+'</option>';}).join('')+'</select>';
+  if(dif)h+=xSel(dif);
   if(mos.length)h+='<select id="fmo" aria-label="Month"><option value="">All months</option>'+mos.map(function(m){return '<option value="'+esc(m)+'"'+(ui.month===m?' selected':'')+'>'+esc(monthName(m)||m)+'</option>';}).join('')+'</select>';
   if(yrs.length)h+='<select id="fyr" aria-label="Year"><option value="">All years</option>'+yrs.map(function(y){return '<option value="'+esc(y)+'"'+(String(ui.year)===String(y)?' selected':'')+'>'+esc(y)+'</option>';}).join('')+'</select>';
   if(cls.length)h+='<select id="fcl" aria-label="Cluster">'+opts(cls,ui.cluster,'All clusters')+'</select>';
@@ -851,7 +857,7 @@ function moreFilters(){
   var tbs=teams().filter(function(b){return teamQs(b).some(function(q){return inCourse(q,state.course);});});
   if(banks.length>1||tbs.length)h+='<select id="fb" aria-label="Bank">'+opts(banks,ui.bank,'All banks')+(tbs.length?'<optgroup label="Team banks">'+tbs.map(function(b){return '<option value="team:'+esc(b.id)+'"'+(ui.bank==='team:'+b.id?' selected':'')+'>'+esc(b.name)+'</option>';}).join('')+'</optgroup>':'')+'</select>';
   if(srcs.length)h+='<select id="fsrc" aria-label="Source">'+opts(srcs,ui.source,'All sources')+'</select>';
-  shownFields().forEach(function(f){var v=uniqX(f.id),k='x:'+f.id;if(!v.length&&!ui[k])return;h+='<select data-xff="'+esc(f.id)+'" aria-label="'+esc(f.label)+'">'+opts(v,ui[k],'All: '+f.label)+(all.some(function(q){return !xval(q,f.id);})?'<option value="__none"'+(ui[k]==='__none'?' selected':'')+'>(no '+esc(f.label)+')</option>':'')+'</select>';});
+  shownFields().forEach(function(f){if(f!==dif)h+=xSel(f);});
   return h+'</div>';
 }
 function chipsHtml(){var a=activeFilters();if(!a.length)return '';
