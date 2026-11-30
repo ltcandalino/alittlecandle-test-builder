@@ -280,6 +280,18 @@ describe('bank files', () => {
     await page.click('#toast button');
     assert.equal((await qs()).length, 3);
   });
+  test('saved bank files carry their pictures, so they work on another site (2026-11-30)', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
+    const url = 'http://127.0.0.1:8080/storage/v1/object/public/images/da206726-61cb-4592-9ef5-08460c0929e3/abc123def456.svg';
+    await page.route(url, r => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg }));
+    const gone = url.replace('abc123', 'fff000');
+    await page.route(gone, r => r.fulfill({ status: 404, body: '' }));
+    const text = JSON.stringify({ questions: [{ html: '<img src="' + url + '"> <img src="' + url + '"> <img src="' + gone + '">' }] });
+    const out = JSON.parse(await page.evaluate(t => window.__tb.fn.embedPics(t), text)).questions[0].html;
+    assert.equal((out.match(/src="data:image\/svg\+xml;base64,/g) || []).length, 2, 'both copies embedded');
+    assert.ok(out.includes(gone), 'a picture that cannot be read keeps its address');
+    await page.unroute(url); await page.unroute(gone);
+  });
   test('a bank file updates questions you have from the same bank and exam (same reference), keeping their id and your details', async () => {
     await reset();
     const r = await page.evaluate(() => {

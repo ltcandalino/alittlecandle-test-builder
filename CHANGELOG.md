@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- Saved bank files carry their pictures inside the file, so a bank saved on one site (like the one on your own computer) shows its pictures when opened on another. Before, they pointed back at the first site and showed as empty boxes there.
+
 ## [0.36.0] - 2026-11-29
 
 ### Added

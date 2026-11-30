@@ -707,7 +707,7 @@ function printNow(kind){
 }
 window.__printJobs=printJobs;
 var EXP=makeExporter({state:function(){return state;},nVersions:nVersions,testHtml:testHtml,buildVersion:buildVersion,LETTERS:LETTERS,accOn:accOn,accom:accom,accVersion:accVersion,accHtml:accHtml,accSize:accSize,keyHtml:keyHtml,fitHtml:fitHtml,docType:docType,headerText:headerText,docTitle:docTitle,rightLabel:rightLabel,isExamDoc:isExamDoc,lessonTools:lessonTools,lessonCode:lessonCode,lessonSource:lessonSource,num:num,saveFile:saveFile});
-window.__tb={version:APP_VERSION,get state(){return state;},set state(v){state=v;},normalize:function(x){return normalize(x);},uid:function(){return uid();},render:function(){render();},ui:function(){return ui;},printJobs:function(k){return printJobs(k);},fn:{cq:cq,pl:pl,unitsOf:unitsOf,partsHtml:partsHtml,fileBank:fileBank,bankFileName:bankFileName,isTall:isTall,htmlInches:htmlInches,picFont:picFont,svgSize:svgSize,own:own,selGroups:selGroups,topicRows:topicRows,regentsCourse:regentsCourse,picScaled:picScaled,scalePics:scalePics,fitCols:fitCols,colsOn:colsOn,fitPrint:fitPrint,fitHtml:fitHtml,docParts:docParts,movePart:movePart,bmOpen:bmOpen,sortSel:sortSel,copyBank:copyBank,copyQ:copyQ,usersDialog:usersDialog,shareDialog:shareDialog,parseRef:parseRef,clusterOf:clusterOf,fillMeta:fillMeta,examLabel:examLabel,monthName:monthName,sanitize:sanitize,commaSpace:commaSpace,plain:plain,textToHtml:textToHtml,esc:esc,num:num,ptsLabel:ptsLabel,guessCourse:guessCourse,calcLabel:calcLabel,timeLabel:timeLabel,creditsText:creditsText,partKeyOf:partKeyOf,partKind:partKind,romanVal:romanVal,partDir:partDir,letterOf:letterOf,bmChoices:bmChoices,rng:rng,shuffle:shuffle,buildVersion:buildVersion,labelItems:labelItems,testHtml:testHtml,keyHtml:keyHtml,qBody:qBody,printJobs:printJobs,exp:function(){return EXP;},saveTest:saveTest,openSaved:openSaved,savedDiff:savedDiff,isDirty:isDirty,selQ:selQ,accom:accom,accHtml:accHtml,accStyle:accStyle,accClass:accClass,parseText:parseText,migrateSettings:migrateSettings,normalize:normalize,autoTitle:autoTitle,docTitle:docTitle,rightLabel:rightLabel,headerText:headerText,lessonCode:lessonCode,lessonSource:lessonSource,lessonTools:lessonTools,roleOf:roleOf,reviewKind:reviewKind,isBonus:isBonus,headerSvg:headerSvg,lessonFootSvg:lessonFootSvg,pageGeom:pageGeom,fitExam:fitExam,headers:headers,recapRows:recapRows,placeOf:placeOf,browseBanks:browseBanks,curSub:curSub,go:go,subsOf:subsOf,spacing:spacing,spaceOf:spaceOf,switchCourse:switchCourse,selectedQs:selectedQs,nVersions:nVersions,totalPts:totalPts,docType:docType,isExamDoc:isExamDoc,persist:persist,idbGet:idbGet,stateKey:stateKey,splitNY:splitNY,isMixed:isMixed,needs:needs,unitGuesses:unitGuesses,addField:addField,setF:setF,getF:getF,bankFileData:bankFileData,bankFileName:bankFileName,importBankData:importBankData,isBankFile:isBankFile}};
+window.__tb={version:APP_VERSION,get state(){return state;},set state(v){state=v;},normalize:function(x){return normalize(x);},uid:function(){return uid();},render:function(){render();},ui:function(){return ui;},printJobs:function(k){return printJobs(k);},fn:{cq:cq,pl:pl,unitsOf:unitsOf,partsHtml:partsHtml,fileBank:fileBank,bankFileName:bankFileName,isTall:isTall,htmlInches:htmlInches,picFont:picFont,svgSize:svgSize,own:own,selGroups:selGroups,topicRows:topicRows,regentsCourse:regentsCourse,picScaled:picScaled,scalePics:scalePics,fitCols:fitCols,colsOn:colsOn,fitPrint:fitPrint,fitHtml:fitHtml,docParts:docParts,movePart:movePart,bmOpen:bmOpen,sortSel:sortSel,copyBank:copyBank,copyQ:copyQ,usersDialog:usersDialog,shareDialog:shareDialog,parseRef:parseRef,clusterOf:clusterOf,fillMeta:fillMeta,examLabel:examLabel,monthName:monthName,sanitize:sanitize,commaSpace:commaSpace,plain:plain,textToHtml:textToHtml,esc:esc,num:num,ptsLabel:ptsLabel,guessCourse:guessCourse,calcLabel:calcLabel,timeLabel:timeLabel,creditsText:creditsText,partKeyOf:partKeyOf,partKind:partKind,romanVal:romanVal,partDir:partDir,letterOf:letterOf,bmChoices:bmChoices,rng:rng,shuffle:shuffle,buildVersion:buildVersion,labelItems:labelItems,testHtml:testHtml,keyHtml:keyHtml,qBody:qBody,printJobs:printJobs,exp:function(){return EXP;},saveTest:saveTest,openSaved:openSaved,savedDiff:savedDiff,isDirty:isDirty,selQ:selQ,accom:accom,accHtml:accHtml,accStyle:accStyle,accClass:accClass,parseText:parseText,migrateSettings:migrateSettings,normalize:normalize,autoTitle:autoTitle,docTitle:docTitle,rightLabel:rightLabel,headerText:headerText,lessonCode:lessonCode,lessonSource:lessonSource,lessonTools:lessonTools,roleOf:roleOf,reviewKind:reviewKind,isBonus:isBonus,headerSvg:headerSvg,lessonFootSvg:lessonFootSvg,pageGeom:pageGeom,fitExam:fitExam,headers:headers,recapRows:recapRows,placeOf:placeOf,browseBanks:browseBanks,curSub:curSub,go:go,subsOf:subsOf,spacing:spacing,spaceOf:spaceOf,switchCourse:switchCourse,selectedQs:selectedQs,nVersions:nVersions,totalPts:totalPts,docType:docType,isExamDoc:isExamDoc,persist:persist,idbGet:idbGet,stateKey:stateKey,splitNY:splitNY,isMixed:isMixed,needs:needs,unitGuesses:unitGuesses,addField:addField,setF:setF,getF:getF,bankFileData:bankFileData,embedPics:embedPics,bankFileName:bankFileName,importBankData:importBankData,isBankFile:isBankFile}};
 
 /* ================= plain-text import ================= */
 function parseText(txt,bank,topic){
@@ -1336,17 +1336,27 @@ function bankImportMsg(r){
   if(r.bad.length)m+=(m?' ':'')+r.bad.map(function(n){return '“'+n+'”';}).join(', ')+(r.bad.length===1?' isn’t a bank file.':' aren’t bank files.')+' (A full backup goes in <b>Restore a backup…</b>.)';
   return m;
 }
+// pictures in picture storage go into the file itself, so the file works on another site (2026-11-30: a bank file saved on her Mac's
+// site opened on her public site kept 127.0.0.1 picture addresses). A picture that can't be read keeps its address.
+function embedPics(text){
+  var re=/https?:\/\/[^"\\\s]+\/storage\/v1\/object\/public\/images\/[^"\\\s#?]+\.(?:png|jpg|gif|webp|svg)/g,urls={};
+  (text.match(re)||[]).forEach(function(u){urls[u]=1;});
+  return Object.keys(urls).reduce(function(p,u){return p.then(function(t){
+    return fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){return new Promise(function(ok){var fr=new FileReader();fr.onload=function(){ok(fr.result);};fr.readAsDataURL(b);});})
+      .then(function(d){return t.split(u).join(d);},function(){return t;});
+  });},Promise.resolve(text));
+}
 function saveBankFiles(names,res){
-  var files=names.map(function(n){return {name:bankFileName(n),text:JSON.stringify(bankFileData(n))};});
-  function done(where){res.className='result ok';res.innerHTML='Saved '+plural(files.length,'bank file')+where+'.';}
-  if(window.showDirectoryPicker){
+  function build(){res.className='result';res.textContent='Getting the pictures…';
+    return Promise.all(names.map(function(n){return embedPics(JSON.stringify(bankFileData(n))).then(function(t){return {name:bankFileName(n),text:t};});}));}
+  function done(where){res.className='result ok';res.innerHTML='Saved '+plural(names.length,'bank file')+where+'.';}
+  if(window.showDirectoryPicker){  // the folder first: the picker needs the click, which fetching pictures would use up
     return window.showDirectoryPicker({id:'alctb-banks',mode:'readwrite'}).then(function(dir){
-      return files.reduce(function(p,f){return p.then(function(){return dir.getFileHandle(f.name,{create:true}).then(function(h){return h.createWritable();}).then(function(w){return w.write(f.text).then(function(){return w.close();});});});},Promise.resolve()).then(function(){done(' to “'+esc(dir.name)+'”');});
+      return build().then(function(files){return files.reduce(function(p,f){return p.then(function(){return dir.getFileHandle(f.name,{create:true}).then(function(h){return h.createWritable();}).then(function(w){return w.write(f.text).then(function(){return w.close();});});});},Promise.resolve());}).then(function(){done(' to “'+esc(dir.name)+'”');});
     },function(e){if(e&&e.name==='AbortError')return;res.className='result bad';res.textContent='Couldn’t open that folder: '+(e&&e.message||e);});
   }
-  files.forEach(function(f){saveFile(f.name,f.text,'application/json');});
-  done(' to your Downloads folder. Move them to your NAS folder (Chrome and Edge can save straight to a folder you choose)');
-  return Promise.resolve();
+  return build().then(function(files){files.forEach(function(f){saveFile(f.name,f.text,'application/json');});
+    done(' to your Downloads folder. Move them to your NAS folder (Chrome and Edge can save straight to a folder you choose)');});
 }
 
 /* ---- Import & backup cards: bank files, her own fields ---- */
