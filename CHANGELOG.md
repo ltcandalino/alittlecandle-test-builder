@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-11-30
+
 ### Fixed
 - Saved bank files carry their pictures inside the file, so a bank saved on one site (like the one on your own computer) shows its pictures when opened on another. Before, they pointed back at the first site and showed as empty boxes there.
 - Questions whose pictures are stored on another site (from a backup or bank file saved there) get those pictures copied to this site when they sync, so they show here too. The copy comes from the other site, or from the same picture already on this site. Pictures inside written answers are now moved to picture storage too.
