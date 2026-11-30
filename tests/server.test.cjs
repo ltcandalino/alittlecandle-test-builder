@@ -173,6 +173,13 @@ describe('pictures', () => {
     assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/svg+xml');
     assert.match(r.headers.get('content-security-policy'), /default-src 'none'.*sandbox/);
   });
+  test('the same picture saved by another account is found by its name, and other sites may read pictures', async () => {
+    const u = await newUser('pics4@example.com');
+    assert.equal((await A.call('POST', '/storage/v1/object/images/' + u.user.id + '/abcdef0123456789aa.png', { token: u.access_token, body: PNG, raw: true })).status, 200);
+    const r = await fetch(srv.url + '/storage/v1/object/public/images/' + admin.user.id + '/abcdef0123456789aa.png');
+    assert.equal(r.status, 200); assert.deepEqual(Buffer.from(await r.arrayBuffer()), PNG);
+    assert.equal(r.headers.get('access-control-allow-origin'), '*');
+  });
   test('missing pictures are 404', async () => {
     assert.equal((await fetch(srv.url + '/storage/v1/object/public/images/' + admin.user.id + '/0000000000000000.png')).status, 404);
     assert.notEqual((await fetch(srv.url + '/storage/v1/object/public/images/../server.js')).status, 200);
@@ -324,10 +331,10 @@ describe('Manage accounts (admin)', () => {
   test('delete an account removes their questions and pictures; you cannot delete yourself', async () => {
     const u = await newUser('gone@example.com');
     await A.call('POST', '/rest/v1/questions', { token: u.access_token, body: [{ id: 'z', data: {} }] });
-    await A.call('POST', '/storage/v1/object/images/' + u.user.id + '/abcdef0123456789.png', { token: u.access_token, body: PNG, raw: true });
+    await A.call('POST', '/storage/v1/object/images/' + u.user.id + '/abcdef0123456789dd.png', { token: u.access_token, body: PNG, raw: true });
     assert.equal((await A.call('DELETE', '/admin/api/users/' + u.user.id, { token: admin.access_token })).status, 200);
     assert.equal((await A.login('gone@example.com', 'colleague-pass-1')).status, 400);
-    assert.equal((await fetch(srv.url + '/storage/v1/object/public/images/' + u.user.id + '/abcdef0123456789.png')).status, 404);
+    assert.equal((await fetch(srv.url + '/storage/v1/object/public/images/' + u.user.id + '/abcdef0123456789dd.png')).status, 404);
     const list = (await A.call('GET', '/admin/api/users', { token: admin.access_token })).json;
     assert.ok(!list.some(x => x.email === 'gone@example.com'));
     assert.equal((await A.call('DELETE', '/admin/api/users/' + admin.user.id, { token: admin.access_token })).status, 422);

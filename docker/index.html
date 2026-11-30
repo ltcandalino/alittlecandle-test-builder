@@ -1881,23 +1881,58 @@ function foreign(q){return !!(q&&q.owner);}
   /* ---------- pictures ---------- */
   var uploaded={};
   function b64ToBlob(b64,type){var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:type});}
-  function hashOf(b64){
-    if(window.crypto&&crypto.subtle){var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-      return crypto.subtle.digest('SHA-256',u).then(function(d){return Array.prototype.map.call(new Uint8Array(d),function(x){return ('0'+x.toString(16)).slice(-2);}).join('').slice(0,40);});}
-    return Promise.resolve(fnv(b64)+fnv(b64.split('').reverse().join(''))+b64.length.toString(36));
+  function hashBytes(u){
+    if(window.crypto&&crypto.subtle)return crypto.subtle.digest('SHA-256',u).then(function(d){return Array.prototype.map.call(new Uint8Array(d),function(x){return ('0'+x.toString(16)).slice(-2);}).join('').slice(0,40);});
+    return null;
   }
-  // moves embedded pictures into online storage and returns html that points at them
+  function hashOf(b64){
+    var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    return hashBytes(u)||Promise.resolve(fnv(b64)+fnv(b64.split('').reverse().join(''))+b64.length.toString(36));
+  }
+  var PUB='/storage/v1/object/public/images/',TYPES={png:'image/png',jpg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml'};
+  function upload(path,blob,type){return call('POST','/storage/v1/object/images/'+path,blob,{headers:{'x-upsert':'true','Content-Type':type,'cache-control':'31536000'}}).then(function(){uploaded[path]=1;});}
+  // pictures stored on another site (a bank file or backup saved there): their addresses, minus ones already found missing
+  var OTHER=/src="([^"]*\/storage\/v1\/object\/public\/images\/[0-9a-f-]{36}\/([a-z0-9]{8,64})\.(png|jpg|gif|webp|svg))"/g,missing={};
+  function otherPics(html){
+    var m,out=[];OTHER.lastIndex=0;
+    while((m=OTHER.exec(String(html||''))))if(m[1].indexOf(URL_+PUB)!==0&&!missing[m[1]])out.push({full:m[0],url:m[1],name:m[2],ext:m[3]});
+    return out;
+  }
+  function hasOther(q){return [q.html,typeof q.answer==='string'?q.answer:''].concat(q.choices||[]).some(function(h){return otherPics(h).length;});}
+  // copies a picture from another site into this one: from that site if it can be reached, else from this site if someone here has the same picture
+  function copyPic(j){
+    var path=session.user.id+'/'+j.name+'.'+j.ext,mine=URL_+PUB+path;
+    if(uploaded[path])return Promise.resolve(mine);
+    function get(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(function(b){
+      // the name is the picture's own code: take only the picture it names
+      var h=j.name.length===40&&hashBytes(new Uint8Array(b));
+      return (h||Promise.resolve(j.name)).then(function(x){if(x!==j.name)throw new Error('different picture');return b;});
+    });}
+    return get(j.url).catch(function(){return get(mine);}).then(function(b){return upload(path,new Blob([b],{type:TYPES[j.ext]}),TYPES[j.ext]).then(function(){return mine;});},
+      function(){missing[j.url]=1;return null;}); // ponytail: tried once per visit; the bank file with the pictures inside repairs it
+  }
+  // moves embedded pictures into online storage, copies pictures from other sites, and returns html that points at them
   function hostImages(html){
+    if(!html||typeof html!=='string')return Promise.resolve(html);
     var re=/src="data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,([^"]+)"/g,m,jobs=[],out=html;
-    if(!html||html.indexOf('data:image/')<0)return Promise.resolve(html);
     while((m=re.exec(html)))jobs.push({full:m[0],ext:m[1]==='jpeg'?'jpg':m[1]==='svg+xml'?'svg':m[1],type:'image/'+(m[1]==='jpg'?'jpeg':m[1]),b64:m[2]});
-    return jobs.reduce(function(p,j){return p.then(function(){
+    var p=jobs.reduce(function(p,j){return p.then(function(){
       return hashOf(j.b64).then(function(h){
-        var path=session.user.id+'/'+h+'.'+j.ext,pub=URL_+'/storage/v1/object/public/images/'+path;
-        var up=uploaded[path]?Promise.resolve():call('POST','/storage/v1/object/images/'+path,b64ToBlob(j.b64,j.type),{headers:{'x-upsert':'true','Content-Type':j.type,'cache-control':'31536000'}}).then(function(){uploaded[path]=1;});
-        return up.then(function(){out=out.split(j.full).join('src="'+pub+'"');});
+        var path=session.user.id+'/'+h+'.'+j.ext,pub=URL_+PUB+path;
+        return (uploaded[path]?Promise.resolve():upload(path,b64ToBlob(j.b64,j.type),j.type)).then(function(){out=out.split(j.full).join('src="'+pub+'"');});
       });
-    });},Promise.resolve()).then(function(){return out;});
+    });},Promise.resolve());
+    return otherPics(html).reduce(function(p,j){return p.then(function(){
+      return copyPic(j).then(function(u){if(u)out=out.split(j.full).join('src="'+u+'"');});
+    });},p).then(function(){return out;});
+  }
+  // a question's pictures: question, choices and a written answer
+  function hostQ(q){
+    return hostImages(q.html).then(function(h){return Promise.all((q.choices||[]).map(hostImages)).then(function(ch){return hostImages(q.answer).then(function(a){
+      var changed=h!==q.html||a!==q.answer||(q.choices&&ch.some(function(c,i){return c!==q.choices[i];}));
+      if(changed){q.html=h;if(q.choices)q.choices=ch;q.answer=a;}
+      return changed;
+    });});});
   }
 
   /* ---------- sync ---------- */
@@ -1976,9 +2011,10 @@ function foreign(q){return !!(q&&q.owner);}
   function push(){
     var st=hooks.getState(),ups=[],dels=[],have={},uid=session.user.id;
     var fups=[];meta.fsynced=meta.fsynced||{};
-    st.questions.forEach(function(q){if(foreign(q)){if(q.canEdit&&meta.fsynced[q.id]!=null&&sigC(q)!==meta.fsynced[q.id])fups.push(q);return;}have[q.id]=1;if(meta.synced[q.id]!==sigQ(q))ups.push(q);});
+    st.questions.forEach(function(q){if(foreign(q)){if(q.canEdit&&meta.fsynced[q.id]!=null&&sigC(q)!==meta.fsynced[q.id])fups.push(q);return;}have[q.id]=1;if(meta.synced[q.id]!==sigQ(q)||hasOther(q))ups.push(q);});
     Object.keys(meta.synced).forEach(function(id){if(!have[id])dels.push(id);});
-    var stateDirty=sigState(st)!==meta.stateSig;
+    var tests=[];(st.savedTests||[]).forEach(function(t){(t.questions||[]).forEach(function(q){tests.push(q);});});
+    var stateDirty=sigState(st)!==meta.stateSig||tests.some(hasOther);
     if(!ups.length&&!dels.length&&!stateDirty&&!fups.length)return Promise.resolve(false);
     var total=ups.length,done=0,localChanged=false;
     setStatus('Syncing…');
@@ -1986,13 +2022,10 @@ function foreign(q){return !!(q&&q.owner);}
     for(var b=0;b<ups.length;b+=20)(function(batch){
       chain=chain.then(function(){
         return Promise.all(batch.map(function(q){
-          return hostImages(q.html).then(function(h){
-            return Promise.all((q.choices||[]).map(hostImages)).then(function(ch){
-              if(h!==q.html||(q.choices&&ch.some(function(c,i){return c!==q.choices[i];}))){q.html=h;if(q.choices)q.choices=ch;localChanged=true;}
-              return q;
-            });
-          });
+          return hostQ(q).then(function(ch){if(ch)localChanged=true;return q;});
         })).then(function(qs){
+          qs=qs.filter(function(q){return meta.synced[q.id]!==sigQ(q);}); // a picture that couldn't be copied: nothing new to send
+          if(!qs.length)return;
           // remember exactly what was sent: an edit made while this upload is running must still count as unsynced
           var sent=qs.map(function(q){return {sig:sigQ(q),data:JSON.parse(JSON.stringify(q))};});
           return call('POST','/rest/v1/questions?on_conflict=user_id,id',sent.map(function(x){return {user_id:uid,id:x.data.id,data:x.data,deleted:false,updated_at:new Date().toISOString()};}),{headers:{'Prefer':'resolution=merge-duplicates,return=minimal'}}).then(function(){
@@ -2003,15 +2036,15 @@ function foreign(q){return !!(q&&q.owner);}
     })(ups.slice(b,b+20));
     // edits to colleagues' questions in team banks I'm an editor of, one at a time (a refusal only affects that one)
     fups.forEach(function(q){chain=chain.then(function(){
-      return hostImages(q.html).then(function(h){return Promise.all((q.choices||[]).map(hostImages)).then(function(ch){
-        if(h!==q.html||(q.choices&&ch.some(function(c,i){return c!==q.choices[i];}))){q.html=h;if(q.choices)q.choices=ch;localChanged=true;}
+      return hostQ(q).then(function(ch){
+        if(ch)localChanged=true;
         var sent=ownerCopy(q),sg=sigC(q);
         return call('POST','/rest/v1/questions',[{user_id:q.owner,id:q.id,data:sent}],{headers:{'Prefer':'return=minimal'}}).then(function(){meta.fsynced[q.id]=sg;return saveMeta();},function(e){
           if(e.status!==403&&e.status!==409)throw e;
           // no longer allowed (or deleted): drop my copy; the next full pull brings back the owner's version if I may still see it
           var cur=hooks.getState();cur.questions=cur.questions.filter(function(x){return x!==q;});delete meta.fsynced[q.id];meta.lastPull=null;localChanged=true;return saveMeta();
         });
-      });});
+      });
     });});
     if(dels.length)chain=chain.then(function(){
       return call('POST','/rest/v1/questions?on_conflict=user_id,id',dels.map(function(id){return {user_id:uid,id:id,data:{},deleted:true,updated_at:new Date().toISOString()};}),{headers:{'Prefer':'resolution=merge-duplicates,return=minimal'}}).then(function(){dels.forEach(function(id){delete meta.synced[id];});return saveMeta();});
@@ -2019,10 +2052,11 @@ function foreign(q){return !!(q&&q.owner);}
     // saved tests keep frozen copies of questions: move their pictures to online storage too (same files)
     if(stateDirty)chain=chain.then(function(){
       var qs=[];(hooks.getState().savedTests||[]).forEach(function(t){(t.questions||[]).forEach(function(q){qs.push(q);});});
-      return qs.reduce(function(p,q){return p.then(function(){return hostImages(q.html).then(function(h){q.html=h;return Promise.all((q.choices||[]).map(hostImages)).then(function(ch){if(q.choices)q.choices=ch;});});});},Promise.resolve());
+      return qs.reduce(function(p,q){return p.then(function(){return hostQ(q).then(function(ch){if(ch)localChanged=true;});});},Promise.resolve());
     });
     if(stateDirty)chain=chain.then(function(){
       var now=new Date().toISOString(),cur=hooks.getState(),body=JSON.parse(JSON.stringify(statePart(cur))),sg=sigState(cur);
+      if(sg===meta.stateSig)return;
       return call('POST','/rest/v1/app_state?on_conflict=user_id',[{user_id:uid,data:body,updated_at:now}],{headers:{'Prefer':'resolution=merge-duplicates,return=minimal'}}).then(function(){meta.stateSig=sg;return saveMeta();});
     });
     return chain.then(function(){return localChanged;});

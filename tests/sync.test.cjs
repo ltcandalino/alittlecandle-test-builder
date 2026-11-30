@@ -65,6 +65,40 @@ describe('website version', () => {
     await s.context.close();
   });
 
+  test('pictures stored on another site are copied to this one when the questions sync (2026-11-30)', async () => {
+    const crypto = require('node:crypto'), A = api(srv.url);
+    const pic = t => "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><text>" + t + '</text></svg>';
+    const code = t => crypto.createHash('sha256').update(pic(t)).digest('hex').slice(0, 40);
+    const far = 'http://other-site.test/storage/v1/object/public/images/da206726-61cb-4592-9ef5-08460c0929e3/';
+    // 1 the other site still has it; 2 the other site can't be reached but someone here saved the same picture; 3 nowhere
+    const admin = (await A.login('admin@example.com', 'admin-password-1')).json;
+    assert.equal((await A.call('POST', '/storage/v1/object/images/' + admin.user.id + '/' + code('two') + '.svg', { token: admin.access_token, body: Buffer.from(pic('two')), raw: true })).status, 200);
+    await A.call('POST', '/admin/api/users', { token: admin.access_token, body: { email: 'far@example.com', password: 'far-pass-1' } });
+    const a = await signIn('far@example.com', 'far-pass-1');
+    await a.context.route(far + '**', r => r.request().url().includes(code('one'))
+      ? r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'Access-Control-Allow-Origin': '*' }, body: pic('one') }) : r.abort());
+    await a.page.evaluate(([far, c1, c2, c3]) => {
+      const T = window.__tb, st = T.state;
+      st.questions.push({ id: 'far-1', course: st.course, type: 'sa', html: 'From afar <img src="' + far + c1 + '.svg"> <img src="' + far + c3 + '.svg">', choices: [], answer: 'Look: <img src="' + far + c2 + '.svg">', bank: 'B', points: 2 });
+      T.state = T.normalize(st);
+    }, [far, code('one'), code('two'), code('three')]);
+    await a.page.evaluate(() => window.__tb.fn.persist());
+    await syncNow(a.page);
+    const q = await a.page.evaluate(() => window.__tb.state.questions.find(x => x.id === 'far-1'));
+    const uid = await a.page.evaluate(() => JSON.parse(localStorage.getItem('alctb-session')).user.id);
+    const mine = srv.url + '/storage/v1/object/public/images/' + uid + '/';
+    assert.ok(q.html.includes(mine + code('one') + '.svg'), 'copied from the other site');
+    assert.ok(q.answer.includes(mine + code('two') + '.svg'), 'copied from the same picture on this site (pictures in answers too)');
+    assert.ok(q.html.includes(far + code('three') + '.svg'), 'a picture found nowhere keeps its address');
+    for (const t of ['one', 'two']) {
+      const r = await fetch(mine + code(t) + '.svg');
+      assert.equal(r.status, 200); assert.equal(await r.text(), pic(t));
+    }
+    const tok = await a.page.evaluate(() => JSON.parse(localStorage.getItem('alctb-session')).access);
+    await serverHas(tok, (st, qs) => qs.some(x => x.id === 'far-1' && x.data.html.includes(mine + code('one'))));
+    assert.deepEqual(a.errors, []);
+    await a.context.close();
+  });
   test('questions, settings and pictures sync to another computer, and deletes follow', async () => {
     const a = await signIn();
     await a.page.evaluate(png => {

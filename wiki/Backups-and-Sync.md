@@ -26,3 +26,7 @@ When you're signed in, your work is saved on the server and follows you to any c
 ### Moving from the single file to the website
 
 In the single-file app: **Download backup**. On the website, sign in and choose **Restore a backup**. Each colleague does the same with their own backup.
+
+### Moving questions between two websites
+
+Bank files you save carry their pictures inside, so they work on any site. A backup or older bank file only remembers where each picture is stored. When you open one on another site, that site copies the pictures over the next time it syncs. It copies them from the first site if it can reach it, or uses the same picture if someone on this site already has it. If neither has it (for example, the first site is the copy on your own computer and you're somewhere else), the picture stays empty. Open the bank file again, saved from the first site, to bring it in.

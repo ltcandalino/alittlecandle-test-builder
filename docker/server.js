@@ -219,9 +219,16 @@ async function handle(req, res) {
     const rel = p.slice('/storage/v1/object/public/images/'.length);
     const m = rel.match(/^([0-9a-f-]{36})\/([a-z0-9]{8,64})\.(png|jpg|gif|webp|svg)$/);
     if (!m) return err(res, 404, 'Not found');
-    const file = path.join(IMG_DIR, m[1], m[2] + '.' + m[3]);
-    if (!fs.existsSync(file)) return err(res, 404, 'Not found');
-    res.writeHead(200, Object.assign({ 'Content-Type': IMG_TYPES[m[3]], 'Cache-Control': 'public, max-age=31536000, immutable' }, SEC, m[3] === 'svg' ? SVG_SEC : {}));
+    const name = m[2] + '.' + m[3];
+    let file = path.join(IMG_DIR, m[1], name);
+    if (!fs.existsSync(file)) {
+      // a name is the picture's own code, so the same picture saved by another account is the same file (copying questions between sites)
+      const d = fs.readdirSync(IMG_DIR).find((x) => /^[0-9a-f-]{36}$/.test(x) && fs.existsSync(path.join(IMG_DIR, x, name)));
+      if (!d) return err(res, 404, 'Not found');
+      file = path.join(IMG_DIR, d, name);
+    }
+    // other sites may copy a picture (public anyway): allow reading it from their pages
+    res.writeHead(200, Object.assign({ 'Content-Type': IMG_TYPES[m[3]], 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' }, SEC, m[3] === 'svg' ? SVG_SEC : {}));
     return fs.createReadStream(file).pipe(res);
   }
 
