@@ -2,7 +2,7 @@
 % Make an SVG:  scripts/picture-svg.sh file.tex [out folder]   (one SVG per tikzpicture)
 \ProvidesPackage{pictures}[2026/11/25 A Little Candle Test Builder picture rules]
 \RequirePackage{tikz,fontspec,amsmath}
-\usetikzlibrary{calc,arrows.meta,intersections}
+\usetikzlibrary{calc,arrows.meta,intersections,patterns,patterns.meta}
 % The label font is each user's choice (decided 2026-11-25). picture-svg.sh draws the picture once per font:
 % \picfont = arial (default) | schoolbook | times. \V{A} = a letter (point, variable, axis, line name): bold italic in Times, upright in the others.
 \providecommand\picfont{arial}
@@ -14,6 +14,11 @@
 \else \usefont@{Arial}{TeX Gyre Heros}\fi\fi
 \ifx\picfont\pf@t \newcommand\V[1]{{\bfseries\itshape #1}}\newcommand\labelweight{\bfseries}
 \else \newcommand\V[1]{#1}\newcommand\labelweight{}\fi
+% \Ln{m} = the name of a line: a lowercase script letter in every label font (decided 2026-11-28)
+\IfFontExistsTF{STIX Two Math}{\newfontfamily\ln@font{STIX Two Math}}{\newfontfamily\ln@font{Latin Modern Math}}
+\def\Ln@a{1D4B6}\def\Ln@b{1D4B7}\def\Ln@c{1D4B8}\def\Ln@d{1D4B9}\def\Ln@e{212F}\def\Ln@f{1D4BB}\def\Ln@g{210A}\def\Ln@h{1D4BD}\def\Ln@i{1D4BE}\def\Ln@j{1D4BF}\def\Ln@k{1D4C0}\def\Ln@l{2113}\def\Ln@m{1D4C2}\def\Ln@n{1D4C3}\def\Ln@o{2134}\def\Ln@p{1D4C5}\def\Ln@q{1D4C6}\def\Ln@r{1D4C7}\def\Ln@s{1D4C8}\def\Ln@t{1D4C9}\def\Ln@u{1D4CA}\def\Ln@v{1D4CB}\def\Ln@w{1D4CC}\def\Ln@x{1D4CD}\def\Ln@y{1D4CE}\def\Ln@z{1D4CF}
+% Snell Roundhand Bold (a real script: m and n in math script fonts look like plain italic; her request 2026-11-28); 14 bp so it matches 11 pt letters
+\IfFontExistsTF{Snell Roundhand}{\newfontfamily\ln@snell{Snell Roundhand}[UprightFont={* Bold}]\newcommand\Ln[1]{{\ln@snell\mdseries\upshape\fontsize{14bp}{14bp}\selectfont #1}}}{\newcommand\Ln[1]{{\ln@font\mdseries\upshape\char"\csname Ln@#1\endcsname}}}
 % π, μ and σ are always Times, whatever the label font (decided 2026-11-25)
 \RequirePackage{newunicodechar}
 \IfFontExistsTF{Times New Roman}{\newfontfamily\pi@times{Times New Roman}}{\newfontfamily\pi@times{TeX Gyre Termes}}
@@ -49,7 +54,7 @@
 \NewDocumentCommand\axname{mO{}}{{\bfseries #1}{\mdseries #2}}
 % ---- points ------------------------------------------------------------------------------------------------------------
 \newcommand\datum[1]{\fill (#1) circle[radius=2bp];}           % data point, 4 bp across
-\newcommand\point[1]{\fill (#1) circle[radius=2.5bp];}         % labeled point or center, 5 bp across
+\newcommand\point[1]{\fill (#1) circle[radius=1.5bp];}         % labeled point or center, 3 bp across (her choice 2026-11-28; was 5)
 \newcommand\opendot[1]{\filldraw[line width=.5bp,fill=white] (#1) circle[radius=2bp];}
 % \lbl{point}{direction in degrees}{text}[distance]
 \NewDocumentCommand\lbl{mmmO{9}}{\node[lab] at ($(#1)+(#2:#4bp)$) {\V{#3}};}
