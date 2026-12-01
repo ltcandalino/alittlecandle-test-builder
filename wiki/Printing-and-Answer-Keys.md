@@ -28,7 +28,9 @@ Use **Chrome** or **Edge** (version 131 or newer). Other browsers may leave out 
 
 ## Answer keys
 
-Each version gets its own key, listing every question's answer in that version's order. Bonus questions are listed as *Bonus 1, Bonus 2…* and lesson questions as *Warm Up*, *Example 1*… Options:
+Each version gets its own key, listing every question's answer in that version's order. Bonus questions are listed as *Bonus 1, Bonus 2…* and lesson questions as *Warm Up*, *Example 1*…
+
+The key looks like a Regents scoring key. Multiple-choice and true/false answers sit in a grid at the top, read down each column (three columns, or five without unit and standards). Written answers follow in a table with two columns: the number and the full answer. Under each answer, a small italic line gives its points and, when turned on, its unit, section, standard and exam. Options:
 - **Show unit and standards on the answer key**
 - **Show my notes on the answer key** (notes never print on student copies)
 

@@ -620,19 +620,32 @@ function keyHtml(items,v){
   var s=state.settings,n=nVersions(),tp=items.reduce(function(a,it){return a+(it.bonus?0:num(it.q.points,0));},0);
   labelItems(items);
   var h='<div class="pt-head"><div><h1>Answer Key'+(n>1?' — Version '+LETTERS[v]:'')+'</h1><div class="pt-sub">'+esc(headerText())+' &nbsp;|&nbsp; '+esc(docTitle())+' &nbsp;|&nbsp; '+items.length+' questions'+(isExamDoc()?' &nbsp;|&nbsp; '+ptsLabel(tp):'')+'</div></div></div><hr class="pt-rule">';
-  h+='<table class="pt-key"><thead><tr><th>#</th><th>Answer</th><th></th><th>Points</th>'+(s.keyStd?'<th>Unit · standard · exam</th>':'')+'</tr></thead><tbody>';
-  items.forEach(function(it,i){
+  // Regents style (her choice 2026-12-01): answers with a letter in a grid at the top, read down each column; the rest in a
+  // two-column table; points, unit, standard and exam as a small italic line under each answer
+  var grid=[],rest=[];
+  items.forEach(function(it){
     var q=it.q,l='',a='';
     if(q.inImage){if(it.answer>=0){l=plain(q.choices[it.answer]);a='<i style="color:#666">choice shown in the question picture</i>';}else a='<i>(no answer set)</i>';}
     else if(isMC(q.type)){if(it.answer>=0){l=it.open?'':letterOf(it.answer);a=it.choices[it.answer]+(it.open?' <i style="color:#666;font-size:9pt">(asked without choices)</i>':'');}else a='<i>(no answer set)</i>';}
     else if(q.type==='tf'){l=q.answer==='T'?'T':q.answer==='F'?'F':'';a=q.answer==='T'?'True':q.answer==='F'?'False':'<i>(no answer set)</i>';}
     else if(q.type==='sa'){a=q.answer?ansHtml(q.answer):'<i>(no key)</i>';}
     else{a=q.answer?ansHtml(q.answer):'<i>Score with your rubric</i>';}
-    var ref=[[pl(q).unit,pl(q).section].filter(Boolean).join(', '),q.standard,[q.source,examLabel(q)||(q.source?'':q.ref)].filter(Boolean).join(' ')].filter(Boolean).map(esc).join(' · ');
-    if(s.keyNotes&&q.notes)a+='<div class="pt-mynote">Note: '+textToHtml(q.notes)+'</div>';
-    h+='<tr><td class="n">'+esc(it.keyLabel)+'</td><td class="l">'+esc(l)+'</td><td>'+a+'</td><td class="p">'+ptsLabel(q.points)+'</td>'+(s.keyStd?'<td class="s">'+ref+'</td>':'')+'</tr>';
+    var P=pl(q),ref=[ptsLabel(q.points)].concat(s.keyStd?[[P.unit?'Unit '+P.unit:'',P.section?'Sec '+P.section:''].filter(Boolean).join(', '),q.standard,[q.source,examLabel(q)||(q.source?'':q.ref)].filter(Boolean).join(' ')]:[]).filter(Boolean).map(esc).join(' · ');
+    var more='<div class="pt-kref">'+ref+'</div>'+(s.keyNotes&&q.notes?'<div class="pt-mynote">Note: '+textToHtml(q.notes)+'</div>':'');
+    (l?grid:rest).push({n:it.keyLabel,l:l,a:a,more:more});
   });
-  h+='</tbody></table>';return picFont(isExamDoc()?h.replace(/[△∆]/g,'Δ'):h);
+  if(grid.length){
+    var cols=s.keyStd?3:5,rows=Math.ceil(grid.length/cols);
+    h+='<table class="pt-key pt-kgrid"><tbody>';
+    for(var r=0;r<rows;r++){h+='<tr>';for(var c=0;c<cols;c++){var g=grid[c*rows+r];h+='<td>'+(g?'<div class="pt-kl"><b>'+esc(g.n)+'</b> &nbsp;'+esc(g.l)+'</div>'+g.more:'')+'</td>';}h+='</tr>';}
+    h+='</tbody></table>';
+  }
+  if(rest.length){
+    h+='<table class="pt-key pt-kopen"><thead><tr><th>#</th><th>Answer</th></tr></thead><tbody>';
+    rest.forEach(function(g){h+='<tr><td class="n">'+esc(g.n)+'</td><td><div class="pt-kans">'+g.a+'</div>'+g.more+'</td></tr>';});
+    h+='</tbody></table>';
+  }
+  return picFont(isExamDoc()?h.replace(/[△∆]/g,'Δ'):h);
 }
 function cssStr(t){return '"'+String(t).replace(/["\\]/g,'').replace(/\n/g,' ')+'"';}
 function waitImgs(root){var imgs=$$('img',root).filter(function(i){return !i.complete;});if(!imgs.length)return Promise.resolve();return new Promise(function(res){var left=imgs.length;imgs.forEach(function(i){i.onload=i.onerror=function(){if(--left===0)res();};});setTimeout(res,3000);});}

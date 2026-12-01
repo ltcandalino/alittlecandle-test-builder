@@ -344,6 +344,22 @@ describe('answer keys', () => {
     assert.ok(t.includes('BCDE'[0]) && mc1.choices[mc1.answer] === 'y');
     assert.match(t, /F/); assert.match(t, /12/);
   });
+  test('key: letter answers in a grid read down the columns, written answers below with a small details line (2026-12-01)', async () => {
+    await settings(page, { shuffleQ: false, keyStd: true });
+    const r = await page.evaluate(() => { const f = window.__tb.fn, items = f.buildVersion(0), d = document.createElement('div'); d.innerHTML = f.keyHtml(items, 0);
+      const grid = d.querySelector('table.pt-kgrid'), open = d.querySelector('table.pt-kopen');
+      return { cols: grid.rows[0].cells.length, first: [...grid.rows].map(r => r.cells[0].querySelector('.pt-kl')?.textContent.trim()).filter(Boolean),
+        gridN: grid.querySelectorAll('.pt-kl').length, openRows: [...open.tBodies[0].rows].map(r => r.cells.length + ':' + r.cells[1].querySelector('.pt-kans').textContent),
+        ref: [...open.querySelectorAll('.pt-kref')].pop().textContent, all: d.textContent }; });
+    assert.equal(r.cols, 3, 'three columns when unit and standards show');
+    assert.equal(r.gridN, 5, 'MC one-three, TF, BM in the grid');
+    assert.deepEqual(r.first.map(s => s.split(/\s+/)[0]), ['1.', '2.'], 'read down: 1 and 2 in the first column');
+    assert.deepEqual(r.openRows, ['2:12', '2:proof'], 'short answer and essay in the two-column table');
+    assert.match(r.ref, /^4 pts · Unit 1, Sec 1 · Regents June 2024 #12$/);
+    await settings(page, { keyStd: false });
+    const cols = await page.evaluate(() => { const f = window.__tb.fn, d = document.createElement('div'); d.innerHTML = f.keyHtml(f.buildVersion(0), 0); return [d.querySelector('.pt-kgrid').rows[0].cells.length, d.querySelector('.pt-kref').textContent]; });
+    assert.deepEqual(cols, [5, '2 pts'], 'five columns, points only, without unit and standards');
+  });
   test('notes appear on the key only when turned on, never on the test', async () => {
     await page.evaluate(() => { window.__tb.state.questions[0].notes = 'SECRET-NOTE'; });
     await settings(page, { keyNotes: true });

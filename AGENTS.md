@@ -208,6 +208,10 @@ How pictures are drawn (style, labels, dots, grids) stays in `IMAGE-RULES.md`; h
   `fitPrint` (runJobs) and `fitHtml` (downloads). `pvBreaks` must match Chrome. Word: `row`/`qparts`/`bare` tables, boxes are `wps` text boxes (`float`),
   a boxed part is its own section (header with the box); choices are Word lists (abstractNum 1). LaTeX: eso-pic `\compbox` via `\afterpage`, `\scorebox`.
 - Review tables have no borders (CSS, Word `nil`, LaTeX no rules); answer keys keep their light lines.
+- Answer keys (her choice 2026-12-01, Regents style): `keyHtml` puts answers with a letter (MC, TF, inImage) in `table.pt-kgrid` read down the columns
+  (3 columns, 5 without `keyStd`), the rest in `table.pt-kopen` [#, `.pt-kans` answer]; points/unit/standard/exam are `.pt-kref` (small italic) under
+  each answer. Word/LaTeX give `pt-kopen` 0.5 in + rest and write `.pt-kref` small italic gray; the answer must stay in its own block (`.pt-kans`), or
+  the writers' block path drops the words between math.
 - Layouts were matched to the user's Word templates: Geometry Unit Exam, Geometry Unit Review, Lesson.
   Lesson heading fonts are Mac fonts (Papyrus, Noteworthy, Chalkduster, Baskerville, Bradley Hand)
   with fallbacks; purple `#8064A2`; review MC header shading `#E5DFEC`.
@@ -741,3 +745,4 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
 - **2026-12-01**: Korpis World AP Calculus BC finished (Convert to JSON chat): all 44 BC PDFs → `Bank folders/Korpis AP Calculus BC bank folder` + `Bank files/Calculus_BC_Korpis_Bank.json` (620 questions, 126 pictures, 9.4 MB; AB questions on the BC Reviews reused with `ab()` in `kp_lib.py`, her two-bank choice). Book key errors fixed with notes; sheets without keys worked out. Fresh-app check adds 620, no MC without an answer. CONVERSION-RULES 10g. Kept outside the repo.
 - **2026-12-01**: her Algebra 2 August 2026 scoring key (`algtwo-82026-sk`): all 24 multiple-choice answers worked out earlier match it; the "worked out" notes removed from `AII2026AugEXAMs bank folder` and `Algebra2_NG_2025-2027_Bank.json` (only those notes changed). Backup `Backups/2026-12-01 before Algebra 2 Aug scoring key/`. Her site needs that bank file opened again. Algebra 1 August still waits for its key.
 - **2026-12-01**: her Algebra 1 August 2026 scoring key (`algone-82026-sk`): all 24 worked-out multiple-choice answers match; notes removed from `AI2026AugEXAMs bank folder` and `Algebra1_NG_2023-2027_Bank.json` (only those notes changed). Backup `Backups/2026-12-01 before Algebra 1 Aug scoring key/`. Her site needs that bank file opened again.
+- **2026-12-01**: her request: answer keys were hard to read and too long. Word/LaTeX keys split the page into five equal columns (answer 1.5 in). Now Regents style in print, Word and LaTeX: MC grid at the top, written answers in a two-column table, points/unit/standard/exam as a small italic line under each answer. 35-question Geometry key: 2 pages in all three. Also wrote a How-To doc for colleagues (claude.ai doc, screenshots from the app). Not released.

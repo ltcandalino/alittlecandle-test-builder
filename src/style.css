@@ -236,8 +236,9 @@ kbd{font-family:inherit;font-size:11px;border:1px solid var(--line2);border-bott
 .pt .pt-key td{border-bottom:1px solid #ddd;padding:4pt 6pt;vertical-align:top}
 .pt .pt-mynote{font-family:Arial,sans-serif;font-size:9pt;color:#6b4e12;margin-top:2pt}
 .pt .pt-key td.n{font-weight:700;width:28pt}
-.pt .pt-key td.l{font-weight:700;width:30pt}
-.pt .pt-key td.p,.pt .pt-key td.s{font-size:9.5pt;color:#555;white-space:nowrap}
+.pt .pt-kref{font-family:Arial,sans-serif;font-size:8pt;font-style:italic;color:#555;margin-top:1pt}
+.pt .pt-kgrid{table-layout:fixed}
+.pt .pt-kl{font-size:1.05em}
 .pt .pt-key .q-img{max-height:1.4in;width:auto!important}
 .pt-version+.pt-version{break-before:page}
 #printRoot{display:none}

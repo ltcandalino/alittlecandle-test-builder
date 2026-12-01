@@ -359,6 +359,7 @@ function makeExporter(A) {
       if (/\bpt-tf\b/.test(cls)) { var L = (this.inQ || 0) + 0.1 * TW; return this.p(this.t('T', { b: true }) + this.tab() + this.t('F', { b: true }), { tabs: [['left', L + 0.8 * TW]], ind: { left: L } }); }
       if (/\bcl-cred\b/.test(cls)) return this.p(this.t(textOf(el)), { align: 'right' });
       if (/\bpt-keynote\b|\brv-ref\b/.test(cls)) return this.p(this.t(textOf(el), { size: 8, color: '808080' }), { align: 'right' });
+      if (/\bpt-kref\b/.test(cls)) return this.p(this.t(textOf(el), { size: 8, i: true, color: '555555' }), { after: 60 });
       if (tag === 'ul' || tag === 'ol') return Array.prototype.map.call(el.children, function (li, k) { return self.p(self.t(tag === 'ol' ? (k + 1) + '. ' : '• ') + self.runs(inlines(li)), { ind: { left: 0.4 * TW, hanging: 0.25 * TW } }); }).join('');
       // anything else: text and blocks mixed → paragraphs for the text, blocks for the blocks
       return this.mixed(el);
@@ -480,7 +481,7 @@ function makeExporter(A) {
       var ncol = 0; Array.prototype.forEach.call(rows, function (r) { var c = 0; Array.prototype.forEach.call(r.children, function (td) { c += +(td.getAttribute('colspan') || 1); }); ncol = Math.max(ncol, c); });
       var isRv = /\brv\b/.test(tb.className), isKey = /\bpt-key\b/.test(tb.className), grid = /\bq-grid\b/.test(tb.className);
       if (grid) W = Math.min(W, ncol * 1.5 * TW); // ExamView tables: as narrow as they need, centered
-      var widths = isRv ? [0.45 * TW, W - 0.45 * TW] : null;
+      var widths = isRv ? [0.45 * TW, W - 0.45 * TW] : /\bpt-kopen\b/.test(tb.className) ? [0.5 * TW, W - 0.5 * TW] : null; // answer key: # narrow, answer the rest
       if (!widths) { widths = []; for (var k = 0; k < ncol; k++) widths.push(W / ncol); }
       var grid = '<w:tblGrid>' + widths.map(function (w) { return '<w:gridCol w:w="' + Math.round(w) + '"/>'; }).join('') + '</w:tblGrid>';
       var borders = isKey ? '<w:tblBorders><w:insideH w:val="single" w:sz="4" w:color="DDDDDD"/><w:bottom w:val="single" w:sz="4" w:color="DDDDDD"/></w:tblBorders>' :
@@ -736,6 +737,7 @@ function makeExporter(A) {
       if (/\bpt-tf\b/.test(cls)) return '\\hspace*{0.1in}\\textbf{T}\\hspace{0.7in}\\textbf{F}\\par\n';
       if (/\bcl-cred\b/.test(cls)) return '{\\hfill ' + texEsc(textOf(el)) + '\\par}\n';
       if (/\bpt-keynote\b|\brv-ref\b/.test(cls)) return '{\\hfill\\color{gray}\\tiny ' + this.uniText(textOf(el)) + '\\par}\n';
+      if (/\bpt-kref\b/.test(cls)) return '{\\color{darkgray}\\scriptsize\\itshape ' + this.uniText(textOf(el)) + '\\par}\n';
       if (tag === 'ul' || tag === 'ol') return '\\begin{' + (tag === 'ol' ? 'enumerate' : 'itemize') + '}[nosep]\n' + Array.prototype.map.call(el.children, function (li) { return '\\item ' + self.runs(inlines(li)) + '\n'; }).join('') + '\\end{' + (tag === 'ol' ? 'enumerate' : 'itemize') + '}\n';
       return this.mixed(el);
     },
@@ -768,7 +770,7 @@ function makeExporter(A) {
       var ncol = 0; Array.prototype.forEach.call(rows, function (r) { var c = 0; Array.prototype.forEach.call(r.children, function (td) { c += +(td.getAttribute('colspan') || 1); }); ncol = Math.max(ncol, c); });
       var isRv = /\brv\b/.test(tb.className), isKey = /\bpt-key\b/.test(tb.className), grid = /\bq-grid\b/.test(tb.className), W = this.width;
       if (grid) W = Math.min(W, ncol * 1.5);
-      var widths = isRv ? [0.35, W - 0.35] : null; if (!widths) { widths = []; for (var k = 0; k < ncol; k++) widths.push(W / ncol); }
+      var widths = isRv ? [0.35, W - 0.35] : /\bpt-kopen\b/.test(tb.className) ? [0.5, W - 0.5] : null; if (!widths) { widths = []; for (var k = 0; k < ncol; k++) widths.push(W / ncol); }
       var ruled = !isKey && !isRv, bar = ruled ? '|' : ''; // Review: no borders
       var colspec = bar + widths.map(function (w) { return (grid ? '>{\\centering\\arraybackslash}' : '') + 'p{\\dimexpr' + (Math.round(w * 100) / 100) + 'in-2\\tabcolsep}'; }).join(bar) + bar;
       var long = (isRv || isKey) && !this.inCol; // inside a column (a minipage) a review table is a plain tabular
