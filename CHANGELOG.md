@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-02
+
 ### Changed
 - **Banks** replaces Question bank and Your banks: one page lists every bank (yours, shared with you, team banks) with its courses and question count, and a **Course** menu to show one course's banks. Click a bank's name to see and change its questions; **All questions** opens them all for clean-up and changes across banks.
 - **The course is part of the document.** The course menu at the top is gone: choose the course on **2 Set up › Document** (or **By topic**). Changing it keeps the document's questions and settings. **Saved documents** lists every course's; opening one brings its course back. **Import** has its own **Put new questions in** course menu.
