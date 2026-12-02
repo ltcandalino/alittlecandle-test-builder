@@ -753,3 +753,7 @@ details.card.fold>summary:hover h2{color:var(--accent)}
 .tp-h h2{margin:0}
 .tp-h label,.imp-crs label{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
 .imp-crs{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+/* Banks: Team banks and Shared with you side by side, each half of Your banks (her request 2026-12-02) */
+main[data-place="bank"] .place-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+main[data-place="bank"] .place-cards>div{min-width:0}
+@media (max-width:760px){main[data-place="bank"] .place-cards{grid-template-columns:minmax(0,1fr)}}
