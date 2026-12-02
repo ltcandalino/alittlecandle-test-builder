@@ -135,11 +135,11 @@ var BNK=(function(){
       return '<tr>'+r.map(function(cell,ci){var t=textHtml(cell,objHtml,oi);oi=t.next;
         var x=t.html.replace(/\b(mi|cm|in|ft|m|km|yd|mm)([23])\b/g,'$1<sup>$2</sup>'); // units like mi2, cm3: the 2 was a superscript in ExamView
         var bold=ri<head||(side?ci===0:ri===head);
-        return '<td'+(r.length===1&&ncol>1?' colspan="'+ncol+'"':'')+'>'+(bold&&x?'<b>'+x+'</b>':x)+'</td>';}).join('')+'</tr>';}).join('')+'</table>';
+        return '<td'+(r.length===1&&ncol>1?' colspan="'+ncol+'"':'')+'>'+(bold&&x?'<b>'+x.replace(/<\/?b>/g,'')+'</b>':x)+'</td>';}).join('')+'</tr>';}).join('')+'</table>';
     return {html:h,next:oi};
   }
   /* Text styles come after the text: n runs [position, style, 0], then m styles [size, flags, 0, weight 400|700, font, 0] (24 bytes each);
-     n and m are at S+20 and S+24. Flags: 1 bold, 2 underline, 4 italic, 8 superscript, 16 subscript. Superscripts and subscripts
+     n and m are at S+20 and S+24. Flags: 1 bold (or weight 700), 2 underline, 4 italic, 8 superscript, 16 subscript. All five are kept; they
      (cm3, H0) are marked in the text with -, never across cells, choices or line breaks. */
   // a few questions have the 3 of cm3 as a plain digit in ExamView too
   function unitPowers(t){return t.replace(/(^|[^A-Za-z])(mi|cm|in|ft|km|yd|mm)([23])(?![A-Za-z0-9])/g,'$1$2\ue001$3\ue002');}
@@ -158,7 +158,8 @@ var BNK=(function(){
     for(var k=0;k<n;k++){
       var b=R.i32(found+12*k),e=k+1<n?R.i32(found+12*k+12):text.length,f=R.i32(found+12*n+24*R.i32(found+12*k+4)+4)&24;
       out+=text.slice(end,b);end=e;
-      out+=f===8||f===16?text.slice(b,e).replace(/[^\x00-\x0e\x10-\x1f]+/g,function(seg){var x=/^(\s*)([\s\S]*?)([\s:;.,]*)$/.exec(seg);return x[2]?x[1]+(f===8?'':'')+x[2]+(f===8?'':'')+x[3]:seg;}):text.slice(b,e);
+      var sp2=found+12*n+24*R.i32(found+12*k+4),fl=R.i32(sp2+4),bo=(fl&1)||R.i32(sp2+12)===700,O=(bo?'\ue005':'')+(fl&4?'\ue007':'')+(fl&2?'\ue009':''),C=(fl&2?'\ue00a':'')+(fl&4?'\ue008':'')+(bo?'\ue006':'');
+      out+=f===8||f===16||O?text.slice(b,e).replace(/[^\x00-\x0e\x10-\x1f]+/g,function(seg){var x=(f?/^(\s*)([\s\S]*?)([\s:;.,]*)$/:/^(\s*)([\s\S]*?)(\s*)$/).exec(seg);return x[2]?x[1]+O+(f===8?'\ue001':f===16?'\ue003':'')+x[2]+(f===8?'\ue002':f===16?'\ue004':'')+C+x[3]:seg;}):text.slice(b,e);
     }
     return out+text.slice(end);
   }
@@ -170,11 +171,12 @@ var BNK=(function(){
       if(c===0x0f){h+=objHtml[oi++]||'';}
       else if(c===0x0d||c===0x0b){h+='<br>';}
       else if(c===9){h+='&emsp;';}
-      else if(c>=0xe001&&c<=0xe004){h+=['<sup>','</sup>','<sub>','</sub>'][c-0xe001];}
+      else if(c>=0xe001&&c<=0xe00a){h+=['<sup>','</sup>','<sub>','</sub>','<b>','</b>','<i>','</i>','<u>','</u>'][c-0xe001];}
       else if(c>=0xf000&&c<=0xf0ff){var m=SYM[c-0xf000];h+=m!==undefined?esc(m):esc(String.fromCharCode(c-0xf000));}
       else if(c<0x20){}
       else h+=esc(s[i]);
     }
+    for(var was='';was!==h;){was=h;h=h.replace(/<\/(b|i|u)>(\s*)<\1>/g,'$2');} // one style across several runs
     return {html:h.replace(/^(<br>)+|(<br>)+$/g,''),next:oi};
   }
 

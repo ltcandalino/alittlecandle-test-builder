@@ -911,11 +911,11 @@ var BNK=(function(){
       return '<tr>'+r.map(function(cell,ci){var t=textHtml(cell,objHtml,oi);oi=t.next;
         var x=t.html.replace(/\b(mi|cm|in|ft|m|km|yd|mm)([23])\b/g,'$1<sup>$2</sup>'); // units like mi2, cm3: the 2 was a superscript in ExamView
         var bold=ri<head||(side?ci===0:ri===head);
-        return '<td'+(r.length===1&&ncol>1?' colspan="'+ncol+'"':'')+'>'+(bold&&x?'<b>'+x+'</b>':x)+'</td>';}).join('')+'</tr>';}).join('')+'</table>';
+        return '<td'+(r.length===1&&ncol>1?' colspan="'+ncol+'"':'')+'>'+(bold&&x?'<b>'+x.replace(/<\/?b>/g,'')+'</b>':x)+'</td>';}).join('')+'</tr>';}).join('')+'</table>';
     return {html:h,next:oi};
   }
   /* Text styles come after the text: n runs [position, style, 0], then m styles [size, flags, 0, weight 400|700, font, 0] (24 bytes each);
-     n and m are at S+20 and S+24. Flags: 1 bold, 2 underline, 4 italic, 8 superscript, 16 subscript. Superscripts and subscripts
+     n and m are at S+20 and S+24. Flags: 1 bold (or weight 700), 2 underline, 4 italic, 8 superscript, 16 subscript. All five are kept; they
      (cm3, H0) are marked in the text with -, never across cells, choices or line breaks. */
   // a few questions have the 3 of cm3 as a plain digit in ExamView too
   function unitPowers(t){return t.replace(/(^|[^A-Za-z])(mi|cm|in|ft|km|yd|mm)([23])(?![A-Za-z0-9])/g,'$1$2\ue001$3\ue002');}
@@ -934,7 +934,8 @@ var BNK=(function(){
     for(var k=0;k<n;k++){
       var b=R.i32(found+12*k),e=k+1<n?R.i32(found+12*k+12):text.length,f=R.i32(found+12*n+24*R.i32(found+12*k+4)+4)&24;
       out+=text.slice(end,b);end=e;
-      out+=f===8||f===16?text.slice(b,e).replace(/[^\x00-\x0e\x10-\x1f]+/g,function(seg){var x=/^(\s*)([\s\S]*?)([\s:;.,]*)$/.exec(seg);return x[2]?x[1]+(f===8?'':'')+x[2]+(f===8?'':'')+x[3]:seg;}):text.slice(b,e);
+      var sp2=found+12*n+24*R.i32(found+12*k+4),fl=R.i32(sp2+4),bo=(fl&1)||R.i32(sp2+12)===700,O=(bo?'\ue005':'')+(fl&4?'\ue007':'')+(fl&2?'\ue009':''),C=(fl&2?'\ue00a':'')+(fl&4?'\ue008':'')+(bo?'\ue006':'');
+      out+=f===8||f===16||O?text.slice(b,e).replace(/[^\x00-\x0e\x10-\x1f]+/g,function(seg){var x=(f?/^(\s*)([\s\S]*?)([\s:;.,]*)$/:/^(\s*)([\s\S]*?)(\s*)$/).exec(seg);return x[2]?x[1]+O+(f===8?'\ue001':f===16?'\ue003':'')+x[2]+(f===8?'\ue002':f===16?'\ue004':'')+C+x[3]:seg;}):text.slice(b,e);
     }
     return out+text.slice(end);
   }
@@ -946,11 +947,12 @@ var BNK=(function(){
       if(c===0x0f){h+=objHtml[oi++]||'';}
       else if(c===0x0d||c===0x0b){h+='<br>';}
       else if(c===9){h+='&emsp;';}
-      else if(c>=0xe001&&c<=0xe004){h+=['<sup>','</sup>','<sub>','</sub>'][c-0xe001];}
+      else if(c>=0xe001&&c<=0xe00a){h+=['<sup>','</sup>','<sub>','</sub>','<b>','</b>','<i>','</i>','<u>','</u>'][c-0xe001];}
       else if(c>=0xf000&&c<=0xf0ff){var m=SYM[c-0xf000];h+=m!==undefined?esc(m):esc(String.fromCharCode(c-0xf000));}
       else if(c<0x20){}
       else h+=esc(s[i]);
     }
+    for(var was='';was!==h;){was=h;h=h.replace(/<\/(b|i|u)>(\s*)<\1>/g,'$2');} // one style across several runs
     return {html:h.replace(/^(<br>)+|(<br>)+$/g,''),next:oi};
   }
 
@@ -5137,7 +5139,7 @@ function repairTables(out,name,course){
   var pairs=out.questions.map(function(n){return [n,by[tblKey(n)]];}).filter(function(p){return p[1];});
   if(pairs.length<out.questions.length*0.8)return '';
   var undo=[];
-  // what older versions got wrong, only where the words are unchanged (her edits stay): subscripts and superscripts run into the text
+  // what older versions got wrong, only where the words are unchanged (her edits stay): bold/italic/underline dropped, subscripts and superscripts run into the text
   // (cm3), Greek letters as plain ones (2p for 2π), lost prime marks (A for A′), and equations or pictures left blank
   var GR={'θ':'q','π':'p','μ':'m','σ':'s','χ':'c','β':'b','α':'a','φ':'f','η':'h'},EMPTY=/<span class="m"><\/span>/g;
   var subs=0,words=function(h){return plain(h||'').replace(/\[picture\]/g,'').replace(/[\s′″]+/g,'').replace(/[θπμσχβαφη]/g,function(c){return GR[c];});};
@@ -5146,7 +5148,7 @@ function repairTables(out,name,course){
     if(w.indexOf(seg[0])!==0)return false;
     for(var k=0;k<seg.length;k++){var p=w.indexOf(seg[k],at);if(p<0)return false;at=p+seg[k].length;}
     var tail=seg[seg.length-1];return w.slice(w.length-tail.length)===tail;};
-  var rich=function(h){h=String(h||'');return (h.match(/<su[bp]>/g)||[]).length+(h.replace(/<[^>]+>/g,'').match(/[θπμσχβαφη′″]/g)||[]).length+2*(h.match(/<img/g)||[]).length-(h.match(EMPTY)||[]).length*2;};
+  var rich=function(h){h=String(h||'');return (h.match(/<(su[bp]|[biu])>/g)||[]).length+(h.replace(/<[^>]+>/g,'').match(/[θπμσχβαφη′″]/g)||[]).length+2*(h.match(/<img/g)||[]).length-(h.match(EMPTY)||[]).length*2;};
   var pics=function(nh,oh){var im=String(oh||'').match(/<img[^>]*>/g)||[],k=0;return (String(nh).match(/<img/g)||[]).length===im.length?String(nh).replace(/<img[^>]*>/g,function(){return im[k++];}):nh;}; // keep the pictures she has (they may be better ones)
   pairs.forEach(function(p){var n=p[0],o=p[1];
     var nc=n.choices||[],oc=o.choices||[],ok=nc.length===oc.length&&fits(n.html,o.html)&&nc.every(function(c,i){return fits(c,oc[i]);});
@@ -5158,7 +5160,7 @@ function repairTables(out,name,course){
     if(!/q-grid/.test(n.html)||/q-grid/.test(o.html))return;
     undo.push([o,{html:o.html,choices:o.choices,answer:o.answer,type:o.type}]);
     o.html=n.html;o.type=n.type;o.answer=n.answer;if(n.choices)o.choices=n.choices;else delete o.choices;});
-  var tbls=undo.length-subs,what=[tbls?plural(tbls,'question')+' with a table: the table and anything after it were missing before':'',subs?plural(subs,'question')+' with math that came in wrong or blank before (cm³, log₂x, 2π, A′)':''].filter(Boolean).join('; ');
+  var tbls=undo.length-subs,what=[tbls?plural(tbls,'question')+' with a table: the table and anything after it were missing before':'',subs?plural(subs,'question')+' with math or bold/italic words that came in wrong, plain or blank before (cm³, log₂x, 2π, A′, <i>nearest tenth</i>)':''].filter(Boolean).join('; ');
   if(undo.length){changed();toast('Fixed '+plural(undo.length,'question')+' in “'+name+'”.',function(){undo.forEach(function(u){Object.assign(u[0],u[1]);if(!u[1].choices)delete u[0].choices;});changed();render();});}
   return '<b>'+esc(name)+'</b>: you already have this bank, so nothing was added. '+(undo.length?'Fixed '+what+'. Your other changes are kept.':'Its questions are all up to date.');
 }

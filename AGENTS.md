@@ -228,7 +228,7 @@ How pictures are drawn (style, labels, dots, grids) stays in `IMAGE-RULES.md`; h
 
 - **Text styles** (`markScripts`): block header S+8 text length, S+20 runs n, S+24 styles m, S+28 fonts; after the text and paragraph data come n runs
   [pos, style, 0] (12 bytes), m styles [size, flags, 0, weight 400|700, font, 0] (24 bytes), font names (64 bytes). Flags 1 bold, 2 underline, 4 italic,
-  8 superscript, 16 subscript. Only superscript/subscript are used so far (italic 16,787, bold 1,567, underline 34 runs in her banks are ignored).
+  8 superscript, 16 subscript. All five are read since 2026-12-01 (weight 700 = bold too): 5,717 of 11,838 questions gain italics (mostly variables), 250 bold, 27 underline.
 
 - **Object table** (`block`): a real entry's offset points after the table, inside the block (T), at an equation (byte 48 of the object = 9), a picture
   (int 1, then bitmap header 40 at +12) or a web link (UTF-16 text). Without those checks paragraph records matched and equations came in blank.
@@ -341,7 +341,7 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
       \x11\x11 row, ends at \x11\x11 + \r/\x10/end; title row → colspan, bold header row (first column when ≤2 rows and >3 cols), unit
       superscripts (mi2). `<table class="q-tbl q-grid">` (sanitize keeps q-grid; CSS ruled + centered; Word/LaTeX 1.5 in per column, centered).
       582 of 11,833 questions in her banks, 264 MC got a lost choice back; nothing else changed. Re-import repairs in place: `repairTables`/`tblKey`.
-- [ ] Bold/italic/underline in ExamView text (*nearest tenth*, *not*) could be read too: see Text styles. Her call.
+- [x] Bold/italic/underline in ExamView text (her request 2026-12-01): read by `markScripts` (\ue005–\ue00a), `repairTables` re-import repairs them. Bank files from bank folders still need a rebuild (Convert to JSON chat).
 - [x] ExamView equation codes: 3+0x10 ′, 3+0x11 ″, 3+0x17 bar, 3+0x18 hat; font -6 symbols, -10 Greek, -9 script (ℓ). Left: code 2 (13×), 3+0x14 (1×), all in Sequential III (2026-11-24).
 - [x] Design review 2026-11-13 (`/impeccable critique`, 27/40, snapshot in `.impeccable/critique/`). She chose
       all 5 issues, work-protection first: (1) DONE editor asks before discarding edits (`requestClose`); (2) DONE
@@ -747,3 +747,4 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
 - **2026-12-01**: her Algebra 1 August 2026 scoring key (`algone-82026-sk`): all 24 worked-out multiple-choice answers match; notes removed from `AI2026AugEXAMs bank folder` and `Algebra1_NG_2023-2027_Bank.json` (only those notes changed). Backup `Backups/2026-12-01 before Algebra 1 Aug scoring key/`. Her site needs that bank file opened again.
 - **2026-12-01**: her request: answer keys were hard to read and too long. Word/LaTeX keys split the page into five equal columns (answer 1.5 in). Now Regents style in print, Word and LaTeX: MC grid at the top, written answers in a two-column table, points/unit/standard/exam as a small italic line under each answer. 35-question Geometry key: 2 pages in all three. Also wrote a How-To doc for colleagues (claude.ai doc, screenshots from the app). Not released.
 - **2026-12-01**: released v0.38.0 (CI, Release green; her local site healthz 0.38.0). Public site (James) needs updating.
+- **2026-12-01**: her request: ExamView bold, italic and underline kept (`bnk.js` `markScripts`; adjacent runs joined; re-import repairs saved questions). Old vs new on 102 banks: 5,963 questions changed, words identical, none wholly styled. 2,079 tests. Not released. Bank files (built from bank folders) don't have them yet.

@@ -121,7 +121,7 @@ describe('ExamView (.bnk)', () => {
       });
       test('superscripts and subscripts in plain text are kept (cm³, H₀)', () => {
         if (/GEO2024-2026/.test(file)) { assert.match(r.questions.find(q => q.ref === '012614geo').html, /333 cm<sup>3<\/sup>\. {1,2}To the/); assert.match(r.questions.find(q => q.ref === '082532geo').html, /1000 cm<sup>3<\/sup>/); }
-        if (/Ch 10 Test Bank/.test(file)) assert.ok(r.questions.some(q => /H<sub>0<\/sub>/.test(q.html)));
+        if (/Ch 10 Test Bank/.test(file)) assert.ok(r.questions.some(q => /H(<\/i>)?<sub>0<\/sub>/.test(q.html)));
       });
       test('written-response answers are read (the second text block of a question)', () => {
         if (!/^BFW/.test(path.basename(file))) return; // JMAP banks have no written answers
@@ -158,14 +158,14 @@ describe('ExamView (.bnk)', () => {
   }
 });
 
-test('text styles after the text: superscripts and subscripts are marked, not punctuation or other cells', async () => {
+test('text styles after the text: superscripts, subscripts, bold, italic, underline are marked, not punctuation or other cells', async () => {
   const out = await page.evaluate(() => {
-    const text = 'is 5 cm3. H0: x\x11y', runs = [[0, 0], [7, 1], [8, 0], [11, 2], [13, 0], [14, 2], [17, 0]], styles = [[11, 0, 0, 400, 0, 0], [11, 8, 0, 400, 0, 0], [11, 20, 0, 700, 0, 0]];
+    const text = 'is 5 cm3. H0: x\x11y, not nearest tenth', runs = [[0, 0], [7, 1], [8, 0], [11, 2], [13, 0], [14, 2], [17, 0], [19, 3], [23, 4], [36, 0]], styles = [[11, 0, 0, 400, 0, 0], [11, 8, 0, 400, 0, 0], [11, 16, 0, 400, 0, 0], [11, 2, 0, 700, 0, 0], [11, 4, 0, 400, 0, 0]];
     const dv = new DataView(new ArrayBuffer(400)); dv.setInt32(20, runs.length, true); dv.setInt32(24, styles.length, true);
     let o = 101; runs.forEach(r => { dv.setInt32(o, r[0], true); dv.setInt32(o + 4, r[1], true); o += 12; }); styles.forEach(s => s.forEach(v => { dv.setInt32(o, v, true); o += 4; }));
-    return BNK._markScripts(text, new Uint8Array(dv.buffer), { i32: x => dv.getInt32(x, true) }, 0, 60, 400).replace(/[\ue001-\ue004]/g, c => ['^(', ')', '_(', ')'][c.charCodeAt(0) - 0xe001]);
+    return BNK._markScripts(text, new Uint8Array(dv.buffer), { i32: x => dv.getInt32(x, true) }, 0, 60, 400).replace(/[\ue001-\ue00a]/g, c => ['^(', ')', '_(', ')', '[b]', '[/b]', '[i]', '[/i]', '[u]', '[/u]'][c.charCodeAt(0) - 0xe001]);
   });
-  assert.equal(out, 'is 5 cm^(3). H_(0): _(x)\x11_(y)');
+  assert.equal(out, 'is 5 cm^(3). H_(0): _(x)\x11_(y), [b][u]not[/u][/b] [i]nearest tenth[/i]');
 });
 describe('importing a bank again fills blank equations and Greek letters, keeps labels and edits', () => {
   const g14 = privateFixtures('.bnk').find(f => /GEOCCSS2014-2016/.test(f));
@@ -178,7 +178,7 @@ describe('importing a bank again fills blank equations and Greek letters, keeps 
       S.questions.forEach(q => { q.html = old(q.html); if (q.choices) q.choices = q.choices.map(old); });
       const c = g('081509geo'); c.html = c.html.replace(/<span class="m">[\s\S]*<\/span>(?= is the equation)/, '<span class="m"></span>'); c.unit = '10';
       g('061516geo').html += ' (my edit)'; });
-    assert.match(await imp(), /nothing was added.*math that came in wrong/);
+    assert.match(await imp(), /nothing was added.*math or bold\/italic words that came in wrong/);
     const q = await p2.evaluate(() => Object.fromEntries(window.__tb.state.questions.map(q => [q.ref, { h: q.html, u: q.unit, c: (q.choices || []).join(' ').replace(/<[^>]+>/g, '') }])));
     assert.match(q['081509geo'].h, /x<sup>2<\/sup>/); assert.equal(q['081509geo'].u, '10'); assert.match(q['081518geo'].c, /2π/);
     assert.match(q['061516geo'].h, /\(my edit\)$/); assert.doesNotMatch(q['061516geo'].h, /′/, 'an edited question is left alone');
@@ -192,14 +192,15 @@ describe('importing a bank again repairs subscripts older versions ran into the 
     const imp = async () => { await goPlace(p2, 'io', 'import'); await p2.setInputFiles('input[type=file][accept*=".bnk"]', ge);
       await p2.waitForFunction(() => /GEOMETRY 2013-2014/.test((document.querySelector('#bnkRes') || {}).textContent || ''), null, { timeout: 60000 }); return p2.textContent('#bnkRes'); };
     await imp();
-    await p2.evaluate(() => { const S = window.__tb.state, old = h => h.replace(/<\/?sub>/g, '');
+    await p2.evaluate(() => { const S = window.__tb.state, old = h => h.replace(/<\/?(sub|i)>/g, ''); // older versions dropped subscripts and italics
       S.questions.forEach(q => { q.html = old(q.html); if (q.choices) q.choices = q.choices.map(old); }); // as older versions read them
       S.questions.find(q => q.ref === '011336ge').html += ' (my edit)'; });
     const msg = await imp();
-    assert.match(msg, /nothing was added.*math that came in wrong/);
+    assert.match(msg, /nothing was added.*math or bold\/italic words that came in wrong/);
     const qs = await p2.evaluate(() => Object.fromEntries(window.__tb.state.questions.filter(q => /^0[18]1336ge$/.test(q.ref)).map(q => [q.ref, q.html])));
     assert.match(qs['081336ge'], /r<sub>x-axis<\/sub>∘T<sub>7, 5<\/sub>/);
     assert.match(qs['011336ge'], /\(my edit\)$/); assert.doesNotMatch(qs['011336ge'], /<sub>/, 'an edited question is left alone');
+    assert.ok(await p2.evaluate(() => window.__tb.state.questions.filter(q => /<i>/.test(q.html)).length) > 50, 'italic words come back');
     assert.deepEqual(e2, []); await context.close();
   });
 });

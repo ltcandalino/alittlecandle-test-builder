@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- ExamView questions keep their bold, italic and underlined words (*nearest tenth*, **not**, italic letters like *x* and *H*₀). Before, only superscripts and subscripts were read. To fix a bank you already imported, import the same `.bnk` file again: questions whose words you haven't changed get their styles back, everything else you changed stays.
+
 ## [0.38.0] - 2026-12-01
 
 ### Changed

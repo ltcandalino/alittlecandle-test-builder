@@ -2214,7 +2214,7 @@ function repairTables(out,name,course){
   var pairs=out.questions.map(function(n){return [n,by[tblKey(n)]];}).filter(function(p){return p[1];});
   if(pairs.length<out.questions.length*0.8)return '';
   var undo=[];
-  // what older versions got wrong, only where the words are unchanged (her edits stay): subscripts and superscripts run into the text
+  // what older versions got wrong, only where the words are unchanged (her edits stay): bold/italic/underline dropped, subscripts and superscripts run into the text
   // (cm3), Greek letters as plain ones (2p for 2π), lost prime marks (A for A′), and equations or pictures left blank
   var GR={'θ':'q','π':'p','μ':'m','σ':'s','χ':'c','β':'b','α':'a','φ':'f','η':'h'},EMPTY=/<span class="m"><\/span>/g;
   var subs=0,words=function(h){return plain(h||'').replace(/\[picture\]/g,'').replace(/[\s′″]+/g,'').replace(/[θπμσχβαφη]/g,function(c){return GR[c];});};
@@ -2223,7 +2223,7 @@ function repairTables(out,name,course){
     if(w.indexOf(seg[0])!==0)return false;
     for(var k=0;k<seg.length;k++){var p=w.indexOf(seg[k],at);if(p<0)return false;at=p+seg[k].length;}
     var tail=seg[seg.length-1];return w.slice(w.length-tail.length)===tail;};
-  var rich=function(h){h=String(h||'');return (h.match(/<su[bp]>/g)||[]).length+(h.replace(/<[^>]+>/g,'').match(/[θπμσχβαφη′″]/g)||[]).length+2*(h.match(/<img/g)||[]).length-(h.match(EMPTY)||[]).length*2;};
+  var rich=function(h){h=String(h||'');return (h.match(/<(su[bp]|[biu])>/g)||[]).length+(h.replace(/<[^>]+>/g,'').match(/[θπμσχβαφη′″]/g)||[]).length+2*(h.match(/<img/g)||[]).length-(h.match(EMPTY)||[]).length*2;};
   var pics=function(nh,oh){var im=String(oh||'').match(/<img[^>]*>/g)||[],k=0;return (String(nh).match(/<img/g)||[]).length===im.length?String(nh).replace(/<img[^>]*>/g,function(){return im[k++];}):nh;}; // keep the pictures she has (they may be better ones)
   pairs.forEach(function(p){var n=p[0],o=p[1];
     var nc=n.choices||[],oc=o.choices||[],ok=nc.length===oc.length&&fits(n.html,o.html)&&nc.every(function(c,i){return fits(c,oc[i]);});
@@ -2235,7 +2235,7 @@ function repairTables(out,name,course){
     if(!/q-grid/.test(n.html)||/q-grid/.test(o.html))return;
     undo.push([o,{html:o.html,choices:o.choices,answer:o.answer,type:o.type}]);
     o.html=n.html;o.type=n.type;o.answer=n.answer;if(n.choices)o.choices=n.choices;else delete o.choices;});
-  var tbls=undo.length-subs,what=[tbls?plural(tbls,'question')+' with a table: the table and anything after it were missing before':'',subs?plural(subs,'question')+' with math that came in wrong or blank before (cm³, log₂x, 2π, A′)':''].filter(Boolean).join('; ');
+  var tbls=undo.length-subs,what=[tbls?plural(tbls,'question')+' with a table: the table and anything after it were missing before':'',subs?plural(subs,'question')+' with math or bold/italic words that came in wrong, plain or blank before (cm³, log₂x, 2π, A′, <i>nearest tenth</i>)':''].filter(Boolean).join('; ');
   if(undo.length){changed();toast('Fixed '+plural(undo.length,'question')+' in “'+name+'”.',function(){undo.forEach(function(u){Object.assign(u[0],u[1]);if(!u[1].choices)delete u[0].choices;});changed();render();});}
   return '<b>'+esc(name)+'</b>: you already have this bank, so nothing was added. '+(undo.length?'Fixed '+what+'. Your other changes are kept.':'Its questions are all up to date.');
 }
