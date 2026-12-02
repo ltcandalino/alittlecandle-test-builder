@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-01
+
 ### Changed
 - **2 Set up** has two tabs instead of six: **Questions** and **Document**. On Document, Versions, Spacing, Accommodations, Page style and Part directions fold open and closed, and each says in one line what it's set to when closed. Opening one moves the preview to what it changes (Accommodations shows the accommodated copy, Spacing the first written question). The lines on 3 Print open their section.
 - 2 Set up › Questions: each question shows two lines of its text; a question with pictures has a **⋯** menu for its picture size. **✕** has Undo.
