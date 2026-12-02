@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-01
+
 ### Changed
 - Answer keys look like a Regents scoring key: multiple-choice and true/false answers in a grid at the top, written answers below in a two-column table (number, answer). Points, unit, standard and exam are a small italic line under each answer instead of their own columns, so the answer has the full width. Word and LaTeX keys used five equal columns, which squeezed the answer into 1½ inches and stretched the key over many pages; a 35-question Geometry key is now 2 pages in print, Word and LaTeX.
 
