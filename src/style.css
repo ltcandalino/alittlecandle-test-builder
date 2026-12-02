@@ -757,3 +757,4 @@ details.card.fold>summary:hover h2{color:var(--accent)}
 main[data-place="bank"] .place-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 main[data-place="bank"] .place-cards>div{min-width:0}
 @media (max-width:760px){main[data-place="bank"] .place-cards{grid-template-columns:minmax(0,1fr)}}
+.result .warn-line{margin-top:6px;color:var(--danger)}

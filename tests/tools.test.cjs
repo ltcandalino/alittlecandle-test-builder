@@ -359,6 +359,14 @@ describe('bank files', () => {
     assert.equal(r.save, 'Algebra2_NG_2025-2027_Bank.json', 'saving makes the same file name again');
     assert.equal(await page.evaluate(() => window.__tb.fn.fileBank(window.__tb.fn.bankFileName('Unit 3 bank'))), 'Unit 3 bank', 'a bank name ending in "bank" survives save and open');
   });
+  test('a bank file naming a course you don’t have says so (2026-12-02: Korpi files said "AP Calculus")', async () => {
+    await reset();
+    const r = await page.evaluate(() => { const f = window.__tb.fn;
+      const res = f.importBankData([{ name: 'Calc_Bank.json', data: { app: 'test-builder', kind: 'bank', version: 1, bank: 'Calc', courses: ['AP Calculus'], questions: [{ id: 'nc1', type: 'tf', html: 'Limit', answer: 'T', courses: ['AP Calculus'] }, { id: 'nc2', type: 'tf', html: 'Here', answer: 'T', courses: ['Algebra 1', 'AP Calculus'] }] } }]);
+      return { noCrs: res.noCrs, into: res.into, msg: f.bankImportMsg(res) }; });
+    assert.deepEqual([r.noCrs, r.into], [['AP Calculus'], 1]);
+    assert.match(r.msg, /A course you don’t have:<\/b> “AP Calculus”\. 1 question went into Algebra 1 instead/);
+  });
   test('a backup file is not taken as a bank file', async () => {
     await reset();
     const r = await page.evaluate(() => window.__tb.fn.importBankData([{ name: 'backup.json', data: { app: 'test-builder', version: 1, state: { questions: [] } } }]));
