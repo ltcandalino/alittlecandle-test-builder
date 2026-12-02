@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-02
+
 ### Fixed
 - Banks: **Team banks** and **Shared with you** sit side by side at equal width, each half of **Your banks**; bank names in a team bank's list read easier.
 
