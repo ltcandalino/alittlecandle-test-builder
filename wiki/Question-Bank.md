@@ -4,9 +4,17 @@
 **Copy**, **Delete**, **Change these…**, **Check & clean up** and **+ New question**. **1 Pick questions** is only for picking:
 its lists have the tick box and **Edit** (and **Copy to mine** on a colleague's question), so a question can only be deleted here in the Question bank.
 
+## Picking questions
+
+On **1 Pick questions** each question is one short row: its first two lines, a small picture, unit and section, subtopic, points and
+difficulty. **Click a row** to see the whole question on the right, with its pictures and choices. **Tick its box** to put it on your
+document (Shift-tick adds every question between), or use **Put on the test** above the question on the right. With the keyboard:
+**↑ ↓** move from row to row, **Space** ticks, **Enter** opens the editor. The bar along the bottom always shows how many questions are on
+your document, their points, and how many are multiple choice and written, with **Next: 2 Set up**.
+
 ## Browse banks
 
-**Browse banks** is the last tab on **1 Pick questions** (**Search** opens first). Inside a colleague's bank or a team bank, **Copy bank to mine** makes your own copy of the whole bank.
+**1 Pick questions** has **By topic** first, then **Search**, and **Browse banks** last. Inside a colleague's bank or a team bank, **Copy bank to mine** makes your own copy of the whole bank.
 
 **1 Pick questions › Browse banks** opens with one card per bank (your banks, every bank a colleague made public, and team banks).
 The **Course** menu at the top chooses which course's banks show: this course to begin with, another of your courses, or **Any course**.
@@ -24,9 +32,12 @@ A question can also have its own unit and section in one course: Geometry/Algebr
 Geometry, so the same question can be Unit 2 in Geometry and Unit 5 in Geometry/Algebra 2 Advanced. The filters, Topics, the card,
 the editor and **Change these…** always use the unit of the course you're in.
 
-## Topics
+## By topic
 
-**Topics** on the rail lists every topic and subtopic of a course, by unit and section. For each one it shows **NG questions**
+**1 Pick questions › By topic** lists every topic and subtopic of a course, by unit and section (it was its own place on the rail, **Topics**, before version 0.39).
+Type **how many** questions you want in a subtopic's **How many?** box ("of 4" says how many aren't on your document yet). The bar at the top
+shows how many questions and points you're adding; **Add these questions** picks them at random and puts them on your document (with **Undo**).
+For each one it also shows **NG questions**
 (from Next Generation banks, the ones with _NG_ in their name), **NG points** (the points of those Next Generation questions),
 **All questions**, and **On document**: how many are on the document you pick in the **On document** menu, either the one you're
 making or any saved one of that course. Rows with questions on it are bold, so you can see what a document covers and what it

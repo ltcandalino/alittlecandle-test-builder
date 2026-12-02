@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Faster picking on **1 Pick questions**: each question is one short row (its first two lines, a small picture, unit and section, subtopic, points, difficulty), so about a dozen fit on a screen. Click a row to see the whole question on the right; tick its box, press Space or use the button above it to put it on your document. ↑ ↓ move between rows, Enter opens the editor.
+- A bar along the bottom of 1 Pick questions shows what's on your document so far: questions, points, multiple choice and written, with **Next: 2 Set up**.
+- **Topics** moved from the rail into 1 Pick questions as its first tab, **By topic**. Each subtopic has a **How many?** box: type how many questions you want, see the count and points at the top, and **Add these questions** picks them at random from the ones not on your document yet (with Undo).
+
 ### Fixed
 - ExamView questions keep their bold, italic and underlined words (*nearest tenth*, **not**, italic letters like *x* and *H*₀). Before, only superscripts and subscripts were read. To fix a bank you already imported, import the same `.bnk` file again: questions whose words you haven't changed get their styles back, everything else you changed stays.
 

@@ -356,7 +356,7 @@ describe('Browse banks (1 Pick questions)', () => {
     await page.click('[data-brbank="Regents"]');
     assert.equal(await page.$$eval('.br-u', e => e.length), 2, 'Unit 2 and Unit 3');
     await page.click('[data-brunit="2"][data-brsec="2"]');
-    assert.equal(await page.$$eval('#qlist .qcard', e => e.length), 3, 'only Unit 2 · Section 2');
+    assert.equal(await page.$$eval('#qlist .qrow', e => e.length), 3, 'only Unit 2 · Section 2');
     assert.match(await page.textContent('.crumbs'), /All banks.*Regents.*Unit 2 · Section 2/);
     await page.check('#qlist [data-pick]');
     assert.equal(await page.evaluate(() => window.__tb.state.selected.length), 1);
@@ -368,7 +368,7 @@ describe('Browse banks (1 Pick questions)', () => {
     assert.match(await page.textContent('.br-tree'), /1 on the test/);
     await page.click('[data-crumb="0"]');
     await page.click('[data-brbank="Warm ups"]');
-    assert.equal(await page.$$eval('#qlist .qcard', e => e.length), 1, 'a bank without units opens straight to its questions');
+    assert.equal(await page.$$eval('#qlist .qrow', e => e.length), 1, 'a bank without units opens straight to its questions');
     // the Search filters are not touched by browsing
     assert.equal(await page.evaluate(() => window.__tb.ui().unit), '');
   });
@@ -389,7 +389,7 @@ describe('filters narrow each other', () => {
     await page.selectOption('#ft', 'Rotations');
     assert.deepEqual(await vals('#fu'), ['4'], 'Unit menu narrows to the topic too');
     assert.deepEqual(await vals('#ft'), ['Dilations', 'Rotations'], 'a menu ignores its own pick');
-    assert.equal(await page.$$eval('#qlist .qcard', e => e.length), 1);
+    assert.equal(await page.$$eval('#qlist .qrow', e => e.length), 1);
   });
 });
 
@@ -401,15 +401,15 @@ describe('several units per question', () => {
     const units = await page.$$eval('#fu option', e => e.map(o => o.value).filter(Boolean));
     assert.deepEqual(units, ['10', '11'], 'the Unit menu lists each unit once, not "10, 11"');
     await page.selectOption('#fu', '11');
-    assert.deepEqual(await page.$$eval('#qlist .qcard', e => e.map(c => c.textContent.includes('Sector') ? 'S' : c.textContent.includes('Volume') ? 'V' : 'A').sort()), ['S', 'V']);
-    assert.match(await page.textContent('#qlist .qcard:has-text("Sector area") .tag.unit'), /Units 10, 11 · Sec 11\.2/);
+    assert.deepEqual(await page.$$eval('#qlist .qrow', e => e.map(c => c.textContent.includes('Sector') ? 'S' : c.textContent.includes('Volume') ? 'V' : 'A').sort()), ['S', 'V']);
+    assert.match(await page.textContent('#qlist .qrow:has-text("Sector area") .tag.unit'), /Units 10, 11 · Sec 11\.2/);
     await page.selectOption('#fu', '');
     await goPlace(page, 'pick', 'browse');
     await page.click('[data-brbank="GEO"]');
     assert.deepEqual(await page.$$eval('.br-u b', e => e.map(x => x.textContent)), ['Unit 10', 'Unit 11']);
     assert.match(await page.textContent('[data-brunit="10"][data-brsec=""]'), /2 questions/);
     await page.click('[data-brunit="10"][data-brsec="11.2"]');
-    assert.equal(await page.$$eval('#qlist .qcard', e => e.length), 1, 'Unit 10 · Section 11.2 has the sector question');
+    assert.equal(await page.$$eval('#qlist .qrow', e => e.length), 1, 'Unit 10 · Section 11.2 has the sector question');
   });
 });
 
@@ -725,7 +725,8 @@ describe('picking only picks', () => {
       await place(where, sub);
       if (sub === 'browse') { await page.click('[data-brbank="Test bank"]'); if (await page.$('[data-brunit]')) await page.click('[data-brunit]'); }
       assert.ok(await page.$(`#qlist [data-pick="${id}"]`), where + ':' + sub + ' tick box');
-      assert.ok(await page.$(`#qlist [data-edit="${id}"]`), 'Edit');
+      await page.click(`#qlist [data-row="${id}"] .qr-main`);
+      assert.ok(await page.$(`#pkPrev [data-edit="${id}"]`), 'Edit, in the question shown on the right');
       for (const sel of ['[data-del]', '[data-dup]', '[data-share]', '#setUnit', '#newQ', '#cleanBtn']) assert.equal(await page.$(sel), null, sel + ' is not in Pick');
     }
     await place('pick', 'search');
@@ -761,16 +762,22 @@ describe('3 Print: what will print', () => {
 });
 
 describe('polish 2026-11-20', () => {
-  test('on 1 Pick questions a click on a question picks it and Shift-click picks a run', async () => {
+  test('on 1 Pick questions (2026-12-01): a click shows the question on the right, the tick box or Space picks it, Shift-tick picks a run', async () => {
     const ids = await addQuestions(page, [{ html: 'P1' }, { html: 'P2' }, { html: 'P3' }, { html: 'P4' }]);
     await select(page, []); await page.evaluate(() => Object.assign(window.__tb.ui(), { q: 'P', sort: 'bank' }));
     await place('pick', 'search');
-    const card = i => page.locator('#qlist .qcard', { hasText: 'P' + i }).locator('.qmeta');
-    await card(1).click();
-    await card(4).click({ modifiers: ['Shift'] });
+    const row = i => page.locator('#qlist .qrow', { hasText: 'P' + i });
+    await row(2).locator('.qr-main').click();
+    assert.match(await page.textContent('#pkPrev'), /P2/, 'the whole question on the right');
+    assert.equal(await page.evaluate(() => window.__tb.state.selected.length), 0, 'a click only shows it');
+    await row(1).locator('input[data-pick]').click();
+    await row(4).locator('input[data-pick]').click({ modifiers: ['Shift'] });
     assert.deepEqual((await page.evaluate(() => window.__tb.state.selected)).sort(), ids.slice().sort(), 'P1 to P4 picked');
-    await card(2).click();
-    assert.equal(await page.evaluate(() => window.__tb.state.selected.length), 3, 'a second click takes it off');
+    await row(2).locator('.qr-main').click(); await page.keyboard.press('Space');
+    assert.equal(await page.evaluate(() => window.__tb.state.selected.length), 3, 'Space takes it off');
+    await page.keyboard.press('ArrowDown'); assert.match(await page.textContent('#pkPrev'), /P3/, 'arrow keys move');
+    await page.click('#pkTick'); assert.equal(await page.evaluate(() => window.__tb.state.selected.length), 2, 'the button on the right takes it off too');
+    assert.match(await page.textContent('#docbar'), /2 questions on the test · \d+ points · 2 /, 'the bar along the bottom');
     await page.evaluate(() => { window.__tb.ui().q = ''; });
   });
   test('an empty test points to 1 Pick questions; 3 Print shows only the recap', async () => {
@@ -785,13 +792,13 @@ describe('polish 2026-11-20', () => {
 });
 
 describe('picking all at once and copies of banks', () => {
-  test('1 Pick questions opens on Search; Browse banks is the last tab', async () => {
+  test('1 Pick questions opens on By topic, then Search; Browse banks is the last tab', async () => {
     await addQuestions(page, [{ html: 'Order' }]);
     await page.evaluate(() => { const u = window.__tb.ui(); if (u.subs) delete u.subs.pick; });
-    await place('pick');
+    await page.click('#tabs [data-tab="pick"]');
     const tabs = await page.$$eval('.subtabs [data-sub]', b => b.map(x => x.dataset.sub));
-    assert.equal(tabs[0], 'search'); assert.equal(tabs[tabs.length - 1], 'browse');
-    assert.equal(await page.evaluate(() => window.__tb.fn.curSub('pick')), 'search');
+    assert.deepEqual([tabs[0], tabs[1], tabs[tabs.length - 1]], ['topics', 'search', 'browse']);
+    assert.equal(await page.evaluate(() => window.__tb.fn.curSub('pick')), 'topics');
   });
   test('Select all and Deselect all pick every question shown, with Undo', async () => {
     const ids = await addQuestions(page, [{ html: 'SelX one' }, { html: 'SelX two' }, { html: 'SelX three' }]);
@@ -832,15 +839,15 @@ describe('Course filter on 1 Pick questions (Plan 5 release 2)', () => {
     await place('pick', 'search');
     assert.ok(await page.isVisible('#fcrs'), 'Course menu after Search');
     assert.equal(await page.$eval('#main .toolbar #fq + select', e => e.id), 'fcrs');
-    let shown = await page.$$eval('#qlist .qcard', e => e.map(x => x.textContent).join('|'));
+    let shown = await page.$$eval('#qlist .qrow', e => e.map(x => x.textContent).join('|'));
     assert.match(shown, /Here question/); assert.doesNotMatch(shown, /Old Math A/);
     await page.selectOption('#fcrs', 'Math A');
-    shown = await page.$$eval('#qlist .qcard', e => e.map(x => x.textContent).join('|'));
+    shown = await page.$$eval('#qlist .qrow', e => e.map(x => x.textContent).join('|'));
     assert.doesNotMatch(shown, /Here question/); assert.match(shown, /Old Math A[\s\S]*|Math A/);
     assert.match(await page.textContent('#chips'), /Course: Math A/);
     await page.selectOption('#fcrs', '__any');
-    assert.equal(await page.$$eval('#qlist .qcard', e => e.length), 2);
-    await page.click('#qlist .qcard:has-text("Old Math A")');
+    assert.equal(await page.$$eval('#qlist .qrow', e => e.length), 2);
+    await page.click('#qlist .qrow:has-text("Old Math A") input[data-pick]');
     assert.ok(await page.evaluate(() => window.__tb.state.selected.includes('cf-2')), 'a question from another course goes on the test');
     // switching course and back keeps it on the test
     await page.evaluate(() => { const T = window.__tb, c = T.state.course; T.fn.switchCourse('Math A'); T.fn.switchCourse(c); });
@@ -949,7 +956,7 @@ describe('picture size and columns menus (Plan 5 release 4)', () => {
   });
 });
 
-describe('Topics (its own place on the rail)', () => {
+describe('By topic (1 Pick questions; its own place on the rail until 2026-12-01)', () => {
   test('topics and subtopics by unit and section with questions, points and what is on the document; a subtopic opens Pick with its filters', async () => {
     const ids = await addQuestions(page, [
       { type: 'mc', html: 'Ref one', unit: '9', section: '2', topic: 'RefTrig', subtopic: 'use sine', points: 2, bank: 'Geometry_NG_2024-2026' },
@@ -967,18 +974,29 @@ describe('Topics (its own place on the rail)', () => {
     const ap = await page.evaluate(() => { const st = window.__tb.state; st.questions.filter(q => /^Ref /.test(q.html)).forEach(q => { q.courses = ['Geometry', 'AP Calculus']; }); if (!st.courses.includes('AP Calculus')) st.courses.push('AP Calculus');
       return window.__tb.fn.topicRows('AP Calculus').find(r => r.unit === '9').rows.find(r => r.sub === 'use sine').p; });
     assert.equal(ap, 6, 'any other course: points of all its questions');
-    await page.click('#tabs [data-tab="topics"]');
+    assert.equal(await page.$('#tabs [data-tab="topics"]'), null, 'no Topics place on the rail');
+    await page.evaluate(() => { window.__tb.ui().tab = 'topics'; window.__tb.render(); });
+    assert.equal(await page.evaluate(() => window.__tb.fn.curSub('pick')), 'topics', 'a saved Topics place opens By topic');
     assert.match(await page.textContent('#topicsCard'), /Unit 9[\s\S]*RefTrig[\s\S]*use sine/);
     assert.equal(await page.$$eval('#topicsCard select', e => e.map(x => x.id).join()), 'refDoc', 'no second course menu: the course picker at the top decides');
-    assert.deepEqual(await page.$$eval('#topicsCard thead th', e => e.map(x => x.textContent).slice(3)), ['NG questions', 'NG points', 'All questions', 'On document']);
+    assert.deepEqual(await page.$$eval('#topicsCard thead th', e => e.map(x => x.textContent).slice(3)), ['NG questions', 'NG points', 'All questions', 'On document', 'How many?']);
+    // How many?: questions not on the document yet, drawn at random, added with Undo
+    const box = page.locator('#topicsCard tr', { hasText: 'use sine' }).locator('[data-tn]');
+    assert.equal(await box.getAttribute('max'), '1', 'one of the two is already on the document');
+    await box.fill('5'); assert.equal(await box.inputValue(), '1', 'no more than are left');
+    assert.match(await page.textContent('#tpAdd'), /Adding 1 question · 2 points/);
+    await page.click('#tpGo');
+    assert.deepEqual((await page.evaluate(() => window.__tb.state.selected)).sort(), [ids[0], ids[1]].sort());
+    await page.click('#toastUndo'); await select(page, [ids[1]]);
+    await place('pick', 'topics');
     // a saved document of the course
     await page.evaluate(([a, b]) => { const st = window.__tb.state; st.savedTests = (st.savedTests || []).concat([{ id: 'sv-ref', name: 'Unit 9 Quiz', course: st.course, selected: [a, b], questions: [] }]); }, [ids[0], ids[2]]);
-    await page.click('#tabs [data-tab="bank"]'); await page.click('#tabs [data-tab="topics"]');
+    await page.click('#tabs [data-tab="bank"]'); await place('pick', 'topics');
     await page.selectOption('#refDoc', 'sv-ref');
     assert.match(await page.textContent('#topicsCard tr.ref-on'), /use sine/, 'counts the saved document’s questions');
     await page.click('#topicsCard [data-ref*="use sine"]');
     assert.deepEqual(await page.evaluate(() => { const u = window.__tb.ui(); return [u.tab, u.unit, u.section, u.topic, u.sub]; }), ['pick', '9', '2', 'RefTrig', 'use sine']);
-    assert.equal(await page.$$eval('#qlist .qcard', e => e.length), 2);
+    assert.equal(await page.$$eval('#qlist .qrow', e => e.length), 2);
     await page.evaluate(() => { const u = window.__tb.ui(); u.unit = u.section = u.topic = u.sub = ''; });
   });
 });

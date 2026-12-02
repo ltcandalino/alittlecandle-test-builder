@@ -53,7 +53,7 @@ const settings = (page, s) => page.evaluate(s => Object.assign(window.__tb.state
 const fn = (page, name, ...args) => page.evaluate(([name, args]) => window.__tb.fn[name](...args), [name, args]);
 // Places on the rail + sub-tabs. 'build' (the old Build & print tab) opens 2 Set up › Document (settings + preview;
 // the print buttons are on 3 Print, gotoTab(page, 'print')). goPlace opens any place and sub-tab.
-const goPlace = (page, place, sub) => page.evaluate(([p, s]) => window.__tb.fn.go(p, s), [place, sub || '']);
+const goPlace = (page, place, sub) => page.evaluate(([p, s]) => window.__tb.fn.go(p, s), [place, sub || FIRST_SUB[place] || '']);
 const FIRST_SUB = { pick: 'search', setup: 'questions', print: 'preview', bank: 'all', io: 'import' };
 const gotoTab = (page, tab, sub) => tab === 'build' ? goPlace(page, 'setup', sub || 'doc') : goPlace(page, tab, sub || FIRST_SUB[tab]);
 const b64 = file => fs.readFileSync(file).toString('base64');

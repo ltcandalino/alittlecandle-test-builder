@@ -65,7 +65,7 @@ describe('needs attention', () => {
     await gotoTab(page, 'pick');
     await page.evaluate(() => { window.__tb.ui().moreF = true; window.__tb.render(); });
     assert.equal(await page.$$eval('#fneed', e => e.length), 0);
-    assert.equal(await page.$$eval('#qlist .qcard', e => e.length), 2, 'the need filter set on Question bank is ignored here');
+    assert.equal(await page.$$eval('#qlist .qrow', e => e.length), 2, 'the need filter set on Question bank is ignored here');
     assert.doesNotMatch(await page.textContent('#chips'), /Needs attention/);
     await gotoTab(page, 'bank');
     await page.evaluate(() => { window.__tb.ui().need = ''; window.__tb.render(); });
@@ -79,7 +79,7 @@ describe('needs attention', () => {
     assert.deepEqual(await ids('#main .toolbar:not(.morebar)'), ['fq', 'fu', 'fsec', 'ft', 'fsub']);
     assert.deepEqual((await ids('#moreBar')).filter(Boolean), ['fy', 'fpts', 'fmo', 'fyr', 'fcl', 'fs', 'fb', 'fsrc'], 'Source last');
     await page.selectOption('#fs', 'A.2');
-    assert.equal(await page.$$eval('#qlist .qcard', e => e.length), 1);
+    assert.equal(await page.$$eval('#qlist .qrow', e => e.length), 1);
     await page.click('#clearF');
     await gotoTab(page, 'bank');
   });

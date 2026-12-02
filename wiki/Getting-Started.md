@@ -11,8 +11,6 @@ Your work is saved automatically in that browser on that computer. Opening the f
 - **Question bank**: every question for the current course. Search, filter, edit and pick questions.
 - **1 Pick questions → 2 Set up → 3 Print**: the three steps of making a test, on the rail at the left.
 - **Question bank**: every question in the course, to edit, and **Your fields**.
-- **Topics**: every topic and subtopic of a course by unit and section, with how many questions and points you have (see
-  [Question Bank](Question-Bank#topics)).
 - **Import & backup**: bring questions in, your banks, backups and courses.
 
 The buttons across the top of each place (like **Spacing** or **Backup**) show one panel at a time.

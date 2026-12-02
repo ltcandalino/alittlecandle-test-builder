@@ -717,6 +717,30 @@ button[data-cdel],button[data-delbank],button[data-tbdel],button[data-fdel],.g-h
 .sel li.drop-b{box-shadow:inset 0 -2px 0 var(--accent)}
 .ans-rich{max-height:22em;overflow:auto}
 .ans-rich img,.keyline .qbody img{max-width:100%;height:auto}
+/* 1 Pick questions (2026-12-01): short rows on the left, the whole question on the right, what's on the document along the bottom */
+.pk-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,44%);gap:14px;align-items:start}
+.qlist.rows{gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.qrow{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);cursor:pointer;outline:none}
+.qrow:last-child{border-bottom:0}
+.qrow:hover{background:#faf8f3}
+.qrow.on{background:#faf7fd}
+.qrow.cur{background:var(--accent-soft)}
+.qrow:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.qrow .pick{display:flex;justify-content:center;align-self:stretch;padding-top:3px;cursor:pointer}
+.qrow input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+.qr-text{font-family:"Times New Roman",Times,serif;font-size:15.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qrow .qmeta{margin:3px 0 0;gap:6px;font-size:11.5px}
+.qr-pic{max-width:84px;max-height:56px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:5px;margin-top:2px}
+.pk-prev{position:sticky;top:calc(var(--toph,61px) + 12px);max-height:calc(100vh - var(--toph,61px) - 90px);overflow:auto}
+.pk-prev:empty{display:none}
+.pk-act{display:flex;justify-content:flex-end;margin-bottom:8px}
+.pk-prev .qcard{grid-template-columns:minmax(0,1fr) auto;padding-left:14px}
+.pk-prev .qcard>.pick{display:none}
+.docbar{position:sticky;bottom:0;z-index:4;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px -4px 0;padding:10px 14px;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border:1px solid var(--line2);border-radius:var(--radius);box-shadow:0 -2px 10px rgba(29,33,37,.06);font-size:13.5px}
+.docbar b{color:var(--accent)}
+.tp-add{position:sticky;top:var(--toph,61px);z-index:3;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;margin:0 0 10px;background:var(--accent-soft);border:1px solid #d5c6e8;border-radius:8px}
+.reftbl td.tn{white-space:nowrap}.reftbl td.tn input{width:58px;padding:3px 6px;text-align:right}
+@media (max-width:900px){.pk-split{grid-template-columns:minmax(0,1fr)}.pk-prev{position:static;max-height:none}}
 </style></head>
 <body><div id="root"></div><div id="printRoot"></div>
 <script type="text/plain" id="pdflib">/**
@@ -3713,14 +3737,15 @@ function switchCourse(name){
    and only the current one shows. Old ui.tab values ('build') still open in the right place. */
 var RAIL=[['pick','1','Pick questions','M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11'],['setup','2','Set up','M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4'],
   ['print','3','Print','M7 9V4h10v5M7 17H5V10h14v7h-2M7 14h10v6H7z'],null,
-  ['bank','','Question bank','M5 4h14v16H5zM9 8h6M9 12h6M9 16h4'],['topics','','Topics','M4 5h16v14H4zM4 10h16M10 5v14'],['io','','Import & backup','M12 4v11M8 8l4-4 4 4M5 15v4h14v-4']];
+  ['bank','','Question bank','M5 4h14v16H5zM9 8h6M9 12h6M9 16h4'],['io','','Import & backup','M12 4v11M8 8l4-4 4 4M5 15v4h14v-4']];
 var BUILD_PLACES={setup:1,print:1};
 // older places (Plan 4 had Arrange and Format steps; before that one Build & print tab) open the matching Set up panel
-var OLD_PLACE={build:['setup','questions'],arrange:['setup','questions'],format:['setup','doc']},OLD_SUB={order:'questions',parts:'page'};
-function oldPlace(){var o=OLD_PLACE[ui.tab];if(!o)return;var sub=(ui.subs||{})[ui.tab];ui.tab=o[0];ui.subs=Object.assign({},ui.subs);if(sub&&ui.tab===o[0])ui.subs.setup=OLD_SUB[sub]||sub;else if(!ui.subs.setup)ui.subs.setup=o[1];}
+// Topics was its own place until 2026-12-01; it's now 1 Pick questions › By topic
+var OLD_PLACE={build:['setup','questions'],arrange:['setup','questions'],format:['setup','doc'],topics:['pick','topics']},OLD_SUB={order:'questions',parts:'page'};
+function oldPlace(){var o=OLD_PLACE[ui.tab];if(!o)return;var sub=(ui.subs||{})[ui.tab];ui.tab=o[0];ui.subs=Object.assign({},ui.subs);if(o[0]==='pick')ui.subs.pick=o[1];else if(sub)ui.subs[o[0]]=OLD_SUB[sub]||sub;else if(!ui.subs[o[0]])ui.subs[o[0]]=o[1];}
 function placeOf(){oldPlace();var t=ui.tab;return RAIL.some(function(r){return r&&r[0]===t;})?t:'bank';}
 function subsOf(p){var sh=sharing(),L={
-  pick:[['search','Search'],sh&&['team','Team banks'],sh&&['shared','Shared with you'],['browse','Browse banks']],
+  pick:[['topics','By topic'],['search','Search'],sh&&['team','Team banks'],sh&&['shared','Shared with you'],['browse','Browse banks']],
   setup:[['questions','Questions'],['doc','Document'],['versions','Versions'],['spacing','Spacing'],['acc','Accommodations'],['page','Page style']],
   print:[['preview','Preview'],['saved','Saved tests']],
   bank:[['all','All questions'],['fields','Your fields']],
@@ -3728,8 +3753,15 @@ function subsOf(p){var sh=sharing(),L={
   return L.filter(Boolean);}
 function curSub(p){var L=subsOf(p),v=(ui.subs||{})[p];return L.some(function(x){return x[0]===v;})?v:(L[0]?L[0][0]:'');}
 function go(place,sub){var o=OLD_PLACE[place];if(o){sub=OLD_SUB[sub]||sub||o[1];place=o[0];}ui.tab=place;if(sub){ui.subs=Object.assign({},ui.subs);ui.subs[place]=sub;}ui.limit=40;saveUi();render();window.scrollTo(0,0);}
+/* 1 Pick questions: a bar along the bottom with what's on the document so far (her choice 2026-12-01) */
+function docBar(){var qs=selectedQs(),name=DOC_TYPES[docType()].toLowerCase();
+  if(!qs.length)return '<span>Nothing on the '+esc(name)+' yet. Tick questions to add them.</span>';
+  var pts=0,mc=0,tf=0;qs.forEach(function(q){pts+=num(q.points,1);if(isMC(q.type)&&!bmOpen(q))mc++;else if(q.type==='tf')tf++;});
+  var kinds=[mc&&mc+' multiple choice',tf&&tf+' true/false',qs.length-mc-tf&&(qs.length-mc-tf)+' written'].filter(Boolean).join(', ');
+  return '<span><b>'+plural(qs.length,'question')+'</b> on the '+esc(name)+' · '+plural(Math.round(pts*100)/100,'point')+' · '+esc(kinds)+'</span><span class="spacer"></span><button class="primary small" id="docNext">Next: 2 Set up <span aria-hidden="true">→</span></button>';}
+function drawDocBar(){var d=$('#docbar');if(!d)return;d.innerHTML=docBar();var b=$('#docNext',d);if(b)b.onclick=function(){go('setup','questions');};}
 function renderTabs(){
-  renderCourses();
+  renderCourses();drawDocBar();
   var p=placeOf(),cnt={setup:state.selected.length,bank:cq().length},bk=state.questions.length&&backupStale();
   $('#tabs').innerHTML=(ui.railMin?'':'<div class="rail-h">Create Document</div>')+RAIL.map(function(r){if(!r)return '<hr>';
     var on=r[0]===p,c=cnt[r[0]],dot=r[0]==='io'&&bk,name=(r[1]?r[1]+' ':'')+r[2]+(c!=null?', '+plural(c,'question'):'')+(dot?', no recent backup':'');
@@ -3755,14 +3787,14 @@ function showPlace(){
   // Next: the following sub-tab of Set up, or the next step on the rail
   var nx=null,steps=['pick','setup','print'],si=steps.indexOf(p);
   if(p==='setup'){var k=L.map(function(x){return x[0];}).indexOf(sb);nx=k>=0&&k<L.length-1?{p:'setup',s:L[k+1][0],t:L[k+1][1]}:{p:'print',s:'preview',t:'3 Print'};}
-  else if(p==='pick')nx={p:'setup',s:'questions',t:'2 Set up'};
   var old=$('.nextbar',main);if(old)old.remove();
+  if(p==='pick'){main.insertAdjacentHTML('beforeend','<div class="docbar" id="docbar" aria-live="polite"></div>');drawDocBar();}
   if(nx&&si>=0&&state.selected.length){var host=$('.bleft',main)&&!$('.bleft',main).hidden?$('.bleft',main):main;
     host.insertAdjacentHTML('beforeend','<div class="nextbar"><button class="small" id="nextStep">Next: '+esc(nx.t)+' <span aria-hidden="true">→</span></button></div>');
     $('#nextStep').onclick=function(){go(nx.p,nx.s);};}
 }
 function render(){ui.tab=placeOf();renderTabs();var p=ui.tab,sb=curSub(p);
-  if(BUILD_PLACES[p])renderBuild();else if(p==='topics')renderTopics();else if(p==='pick'&&sb==='browse')renderBrowse();else if(p==='io'||(p==='pick'&&sb!=='search')||(p==='bank'&&sb==='fields'))renderIO();else renderBank();}
+  if(BUILD_PLACES[p])renderBuild();else if(p==='pick'&&sb==='topics')renderTopics();else if(p==='pick'&&sb==='browse')renderBrowse();else if(p==='io'||(p==='pick'&&sb!=='search')||(p==='bank'&&sb==='fields'))renderIO();else renderBank();}
 document.addEventListener('keydown',function(e){if(!e.altKey||e.ctrlKey||e.metaKey)return;var t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;var m=/^Digit([1-3])$/.exec(e.code||'');if(!m)return;e.preventDefault();go(RAIL[+m[1]-1][0]);});
 
 /* ================= bank tab ================= */
@@ -3846,6 +3878,16 @@ function qCard(q){
   return '<li class="qcard'+(isSel(q.id)?' on':'')+'"><label class="pick" title="Put on test"><input type="checkbox" data-pick="'+q.id+'"'+(isSel(q.id)?' checked':'')+' aria-label="Put on test: '+esc(plainQ(q).t.slice(0,80))+'"></label><div><div class="qmeta">'+meta+'</div>'+body+'</div><div class="qactions">'+(picking()?((!q.owner||q.canEdit)?'<button class="small ghost" data-edit="'+q.id+'">Edit</button>':'')+(q.owner?'<button class="small ghost" data-dup="'+q.id+'" title="Make your own copy to change; the original stays as it was">Copy to mine</button>':''):q.owner?(q.canEdit?'<button class="small ghost" data-edit="'+q.id+'" title="You’re an editor of its team bank">Edit</button>':'')+'<button class="small ghost" data-dup="'+q.id+'">Copy to mine</button><button class="small ghost" data-del="'+q.id+'" title="Take it out of '+esc(state.course)+' (it stays shared)">Remove</button>':'<button class="small ghost" data-edit="'+q.id+'">Edit</button>'+(sharing()?'<button class="small ghost" data-share="'+q.id+'">Share</button>':'')+'<button class="small ghost" data-dup="'+q.id+'">Copy</button><button class="small ghost" data-del="'+q.id+'">Delete</button>')+'</div></li>';
 }
 function renderBank(){_renderBank();showPlace();}
+/* 1 Pick questions (her choice 2026-12-01): short rows on the left, the whole question on the right (pkCur). Click a row to see it,
+   tick its box to put it on the document. Keys: up/down move, Space ticks, Enter edits. The Question bank keeps the full cards. */
+var pkCur='';
+function listBlock(){return '<div class="subbar" id="subbar"></div>'+(picking()?'<div class="pk-split"><div class="pk-list"><ul class="qlist rows" id="qlist" aria-label="Questions"></ul><div class="more" id="more"></div></div><aside class="pk-prev" id="pkPrev" aria-label="The question you clicked" aria-live="polite"></aside></div>':'<ul class="qlist" id="qlist"></ul><div class="more" id="more"></div>');}
+function rowText(h){return String(h||'').replace(/<table[\s\S]*?<\/table>/g,' [table] ').replace(/<img[^>]*>/g,' ').replace(/<br\s*\/?>/g,' ').replace(/<\/?(div|p)\b[^>]*>/g,' ');}
+function firstPic(q){var m=/<img[^>]*src="([^"]+)"/.exec([q.html].concat(q.choices||[]).join(' '));return m?m[1]:'';}
+function difOf(q){var f=shownFields().filter(function(x){return /^difficulty$/i.test(x.label);})[0];return f?xval(q,f.id):'';}
+function qRow(q){var P=pl(q),on=isSel(q.id),pic=firstPic(q),dif=difOf(q),nm=esc(DOC_TYPES[docType()].toLowerCase()),where=[P.unit&&(/^\d/.test(P.unit)?(unitsOf(q).length>1?'Units ':'Unit ')+unitsOf(q).join(', '):P.unit),P.section&&(/^\d/.test(P.section)?'Sec '+P.section:P.section)].filter(Boolean).join(' · ');
+  var meta='<span class="badge '+q.type+'">'+TYPES[q.type]+'</span>'+(!inCourse(q,state.course)?'<span class="tag">'+esc(coursesOf(q)[0]||(q.ownerCourses||[])[0]||'Another course')+'</span>':'')+(where?'<span class="tag unit">'+esc(where)+'</span>':'')+(q.subtopic||q.topic?'<span>'+esc(q.subtopic||q.topic)+'</span>':'')+'<span>'+ptsLabel(q.points)+'</span>'+(dif?'<span>'+esc(dif)+'</span>':'')+(examLabel(q)?'<span>'+esc(examLabel(q))+'</span>':'')+(q.owner?'<span class="tag shared">'+esc(q.ownerName||'Colleague')+'</span>':'');
+  return '<li class="qrow'+(on?' on':'')+(q.id===pkCur?' cur':'')+'" data-row="'+q.id+'" tabindex="'+(q.id===pkCur?'0':'-1')+'" aria-current="'+(q.id===pkCur?'true':'false')+'"><label class="pick" title="Put on the '+nm+'"><input type="checkbox" data-pick="'+q.id+'"'+(on?' checked':'')+' tabindex="-1" aria-label="Put on the '+nm+': '+esc(plainQ(q).t.slice(0,80))+'"></label><div class="qr-main"><div class="qr-text">'+picFont(rowText(q.html))+'</div><div class="qmeta">'+meta+'</div></div>'+(pic?'<img class="qr-pic" src="'+esc(pic)+'" alt="" loading="lazy">':'')+'</li>';}
 /* Copies: a copy gets a new id and is yours (private, in this course when it came from someone else), so changing it never
    changes the original. A colleague's copy remembers where it came from (origin). */
 function copyQ(q,bank){var c=JSON.parse(JSON.stringify(q));c.id=uid();
@@ -3901,7 +3943,7 @@ function _renderBrowse(){
     var where=[unitName(ui.brUnit)].concat(ui.brSec?[secName(ui.brSec)]:[]).join(' · ');
     main.innerHTML='<div class="br-top">'+crumbs(flat?['All banks',bk.name]:['All banks',bk.name,where])+'<span class="spacer"></span>'+onLine+'</div>'+
       '<div class="pickrow br-rand"><span>Add</span><input type="number" id="brN" min="1" max="200" value="'+esc(ui.pickN)+'" aria-label="How many"><span>at random from '+esc(flat?'this bank':ui.brSec?'this section':'this unit')+'</span><button class="small" id="brRand">Add</button></div>'+
-      '<div class="subbar" id="subbar"></div><ul class="qlist" id="qlist"></ul><div class="more" id="more"></div>';
+      ''+listBlock()+'';
     $('#brN').onchange=function(){ui.pickN=Math.max(1,parseInt(this.value,10)||1);saveUi();};
     $('#brRand').onclick=function(){var pool=filtered().filter(function(q){return !isSel(q.id);});ui.pickN=Math.max(1,parseInt($('#brN').value,10)||1);saveUi();
       if(!pool.length){toast('Every question here is already on the test.');return;}
@@ -3923,7 +3965,7 @@ function _renderBank(){
   }
   var banks=uniq('bank');
   var mc=moreCount();
-  facetOn=true;main.innerHTML='<div class="toolbar"><input type="search" id="fq" placeholder="Search questions…" aria-label="Search questions" value="'+esc(ui.q)+'">'+crsSelect()+unitSelect('fu',ui.unit,'All units')+unitSelect('fsec',ui.section,'All sections','section')+'<select id="ft" aria-label="Topic">'+opts(uniq('topic'),ui.topic,'All topics')+'</select>'+(uniq('subtopic').length?'<select id="fsub" aria-label="Subtopic">'+opts(uniq('subtopic'),ui.sub,'All subtopics')+'</select>':'')+'<button type="button" class="ghost" id="moreF" aria-expanded="'+(ui.moreF?'true':'false')+'" aria-controls="moreBar">More filters'+(mc?' <span class="count">'+mc+'</span>':'')+'</button><span class="spacer"></span>'+(picking()?'':'<button type="button" class="ghost" id="cleanBtn">Check &amp; clean up</button><button class="primary" id="newQ">+ New question</button>')+'</div>'+moreFilters()+'<div id="chips"></div><div class="subbar" id="subbar"></div><ul class="qlist" id="qlist"></ul><div class="more" id="more"></div>';
+  facetOn=true;main.innerHTML='<div class="toolbar"><input type="search" id="fq" placeholder="Search questions…" aria-label="Search questions" value="'+esc(ui.q)+'">'+crsSelect()+unitSelect('fu',ui.unit,'All units')+unitSelect('fsec',ui.section,'All sections','section')+'<select id="ft" aria-label="Topic">'+opts(uniq('topic'),ui.topic,'All topics')+'</select>'+(uniq('subtopic').length?'<select id="fsub" aria-label="Subtopic">'+opts(uniq('subtopic'),ui.sub,'All subtopics')+'</select>':'')+'<button type="button" class="ghost" id="moreF" aria-expanded="'+(ui.moreF?'true':'false')+'" aria-controls="moreBar">More filters'+(mc?' <span class="count">'+mc+'</span>':'')+'</button><span class="spacer"></span>'+(picking()?'':'<button type="button" class="ghost" id="cleanBtn">Check &amp; clean up</button><button class="primary" id="newQ">+ New question</button>')+'</div>'+moreFilters()+'<div id="chips"></div>'+listBlock()+'';
   facetOn=false;
   // a filter change redraws the menus so the others narrow; focus goes back to the menu just changed
   var refilter=function(el){var sel=el.id?'#'+el.id:'[data-xff="'+el.dataset.xff+'"]';renderBank();var b=$(sel);if(b)b.focus();};
@@ -3949,7 +3991,7 @@ function drawList(){
     $$('[data-unf]',ch).forEach(function(b){b.onclick=function(){ui[b.dataset.unf]='';ui.limit=40;saveUi();renderBank();var f=$('#fq');if(f)f.focus();};});
     if($('#clearF'))$('#clearF').onclick=function(){activeFilters().forEach(function(k){ui[k]='';});ui.limit=40;saveUi();renderBank();var f=$('#fq');if(f)f.focus();};
     var mb=$('#moreF'),mc=moreCount();if(mb)mb.innerHTML='More filters'+(mc?' <span class="count">'+mc+'</span>':'');}
-  $('#subbar').innerHTML='<span>Showing '+list.length+(browsing()?'':' of '+pickQ().length)+'</span><span>·</span><span id="onCount">'+state.selected.length+' on the test</span><label class="sortby">Sort <select id="fsort"><option value="bank"'+(ui.sort==='bank'?' selected':'')+'>Bank order</option><option value="new"'+(ui.sort==='new'?' selected':'')+'>Newest added first</option><option value="examnew"'+(ui.sort==='examnew'?' selected':'')+'>Exam date, newest first</option><option value="exam"'+(ui.sort==='exam'?' selected':'')+'>Exam date, oldest first</option><option value="std"'+(ui.sort==='std'?' selected':'')+'>Standard</option><option value="unit"'+(ui.sort==='unit'?' selected':'')+'>Unit, then section</option></select></label>'+(list.length?'<span class="spacer"></span>'+(picking()?'<span class="hint">Click a question to add it; Shift-click to add a run of them. To delete or change many at once, use <button class="linkbtn" id="toBank">Question bank</button>.</span>':'<span id="unitBox"><button class="small" id="setUnit">Change these '+list.length+'…</button></span>')+'<span class="selbtns"><button class="small" id="selAll"'+(on===list.length?' disabled':'')+' title="Put all '+list.length+' questions shown on the test">Select all</button><button class="small" id="selNone"'+(on?'':' disabled')+' title="Take the questions shown off the test">Deselect all</button></span>':'');
+  $('#subbar').innerHTML='<span>Showing '+list.length+(browsing()?'':' of '+pickQ().length)+'</span><span>·</span><span id="onCount">'+state.selected.length+' on the test</span><label class="sortby">Sort <select id="fsort"><option value="bank"'+(ui.sort==='bank'?' selected':'')+'>Bank order</option><option value="new"'+(ui.sort==='new'?' selected':'')+'>Newest added first</option><option value="examnew"'+(ui.sort==='examnew'?' selected':'')+'>Exam date, newest first</option><option value="exam"'+(ui.sort==='exam'?' selected':'')+'>Exam date, oldest first</option><option value="std"'+(ui.sort==='std'?' selected':'')+'>Standard</option><option value="unit"'+(ui.sort==='unit'?' selected':'')+'>Unit, then section</option></select></label>'+(list.length?'<span class="spacer"></span>'+(picking()?'<span class="hint">Click a question to see all of it. Tick its box (or press Space) to add it; Shift-tick adds a run. To delete or change many at once, use <button class="linkbtn" id="toBank">Question bank</button>.</span>':'<span id="unitBox"><button class="small" id="setUnit">Change these '+list.length+'…</button></span>')+'<span class="selbtns"><button class="small" id="selAll"'+(on===list.length?' disabled':'')+' title="Put all '+list.length+' questions shown on the test">Select all</button><button class="small" id="selNone"'+(on?'':' disabled')+' title="Take the questions shown off the test">Deselect all</button></span>':'');
   $('#fsort').onchange=function(){ui.sort=this.value;ui.limit=40;saveUi();drawList();};
   var su=$('#setUnit');if(su)su.onclick=function(){bulkBox(list);};
   var tb=$('#toBank');if(tb)tb.onclick=function(){go('bank','all');};
@@ -3959,19 +4001,38 @@ function drawList(){
     toast((add?'Added ':'Took off ')+plural(n,'question')+'.',function(){state.selected=prev;changed();render();});};
   if($('#selAll'))$('#selAll').onclick=function(){selAll(true);};
   if($('#selNone'))$('#selNone').onclick=function(){selAll(false);};
-  var ql=$('#qlist'),shown=list.slice(0,ui.limit);
-  ql.innerHTML=list.length?shown.map(qCard).join(''):'<div class="empty"><b>No matches</b>Try a different search or filter.</div>';
+  var ql=$('#qlist'),shown=list.slice(0,ui.limit),rows=picking();
+  if(rows&&!shown.some(function(q){return q.id===pkCur;}))pkCur=shown.length?shown[0].id:'';
+  ql.innerHTML=list.length?shown.map(rows?qRow:qCard).join(''):'<div class="empty"><b>No matches</b>Try a different search or filter.</div>';
   $('#more').innerHTML=list.length>ui.limit?'<button id="moreBtn">Show more ('+(list.length-ui.limit)+' left)</button>':'';
   if($('#moreBtn'))$('#moreBtn').onclick=function(){ui.limit+=60;drawList();};
   var ids=shown.map(function(q){return q.id;});
   var tick=function(id,on,shift){var a=shift?ids.indexOf(pickAnchor):-1,b=ids.indexOf(id),set=a>=0?ids.slice(Math.min(a,b),Math.max(a,b)+1):[id];pickAnchor=id;
     set.forEach(function(x){if(on){if(!isSel(x))state.selected.push(x);}else state.selected=state.selected.filter(function(y){return y!==x;});
-      var c=$('[data-pick="'+x+'"]',ql);if(c){c.checked=on;c.closest('.qcard').classList.toggle('on',on);}});
-    changed();renderTabs();$('#onCount').textContent=state.selected.length+' on the test';};
+      var c=$('[data-pick="'+x+'"]',ql);if(c){c.checked=on;c.closest('.qcard,.qrow').classList.toggle('on',on);}});
+    changed();renderTabs();$('#onCount').textContent=state.selected.length+' on the '+DOC_TYPES[docType()].toLowerCase();if(rows)drawPrev();};
   $$('[data-pick]',ql).forEach(function(cb){cb.onclick=function(e){tick(cb.dataset.pick,cb.checked,e.shiftKey);};});
-  if(picking())$$('.qcard',ql).forEach(function(li){
+  if(rows){
+    var setCur=function(id,focus){pkCur=id;$$('.qrow',ql).forEach(function(li){var c=li.dataset.row===id;li.classList.toggle('cur',c);li.tabIndex=c?0:-1;li.setAttribute('aria-current',c?'true':'false');if(c&&focus){li.focus();li.scrollIntoView({block:'nearest'});}});drawPrev();};
+    $$('.qrow',ql).forEach(function(li){
+      li.onmousedown=function(e){if(e.shiftKey)e.preventDefault();};
+      li.onclick=function(e){if(e.target.closest('label,input'))return;setCur(li.dataset.row);};});
+    ql.onkeydown=function(e){var li=e.target.closest&&e.target.closest('.qrow');if(!li)return;var k=ids.indexOf(li.dataset.row);
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();var n=ids[Math.max(0,Math.min(ids.length-1,k+(e.key==='ArrowDown'?1:-1)))];if(n)setCur(n,true);}
+      else if(e.key===' '){e.preventDefault();tick(li.dataset.row,!isSel(li.dataset.row),e.shiftKey);}
+      else if(e.key==='Enter'){var q=byId(li.dataset.row);if(q&&(!q.owner||q.canEdit)){e.preventDefault();openEditor(q);}}};
+    drawPrev=function(){var pv=$('#pkPrev'),q=byId(pkCur);if(!pv)return;if(!q){pv.innerHTML='';return;}var on=isSel(q.id),nm=DOC_TYPES[docType()].toLowerCase();
+      pv.innerHTML='<div class="pk-act"><button class="'+(on?'':'primary')+'" id="pkTick">'+(on?'Take off the '+esc(nm):'Put on the '+esc(nm))+'</button></div><ul class="qlist">'+qCard(q)+'</ul>';
+      $('#pkTick').onclick=function(){tick(q.id,!isSel(q.id),false);};wireCards(pv);};
+    drawPrev();}
+  else if(picking())$$('.qcard',ql).forEach(function(li){
     li.onmousedown=function(e){if(e.shiftKey)e.preventDefault();}; // Shift-click picks a range instead of selecting text
     li.onclick=function(e){if(e.target.closest('button,a,input,label,select,textarea')||String(getSelection()).trim())return;var cb=$('[data-pick]',li);tick(cb.dataset.pick,!cb.checked,e.shiftKey);};});
+  wireCards(ql);
+}
+var drawPrev=function(){};
+// the buttons on question cards: the list, or the preview on 1 Pick questions
+function wireCards(ql){
   $$('[data-edit]',ql).forEach(function(b){b.onclick=function(){openEditor(byId(b.dataset.edit));};});
   $$('[data-share]',ql).forEach(function(b){b.onclick=function(){shareDialog(byId(b.dataset.share),b);};});
   $$('[data-dup]',ql).forEach(function(b){b.onclick=function(){var q=byId(b.dataset.dup),c=copyQ(q);state.questions.splice(state.questions.indexOf(q)+1,0,c);changed();renderTabs();drawList();toast(q.owner?'Copied to your questions. Edit your copy as you like.':'Copied. Edit the copy to make a variation.');};});
@@ -5026,8 +5087,8 @@ function regentsCourse(c){var k=String(c||'').toLowerCase().replace(/\s*\/\s*/g,
 function topicRows(c,ids){
   var on={},reg=regentsCourse(c);(ids||state.selected).forEach(function(id){on[id]=1;});
   var units={};state.questions.forEach(function(q){if(!inCourse(q,c))return;var us=unitsOf(q,c);if(!us.length)us=['__none'];var P=pl(q,c);
-    us.forEach(function(u){var U=units[u]=units[u]||{n:0,ng:0,p:0,d:0,rows:{}},k=[P.section,q.topic||'',q.subtopic||''].join('\u0001'),R=U.rows[k]=U.rows[k]||{sec:P.section,topic:q.topic||'',sub:q.subtopic||'',n:0,ng:0,p:0,d:0};
-      R.n++;U.n++;if(isNG(q)){R.ng++;U.ng++;}if(!reg||isNG(q)){var p=num(q.points,1);R.p+=p;U.p+=p;}if(on[q.id]){R.d++;U.d++;}});});
+    us.forEach(function(u){var U=units[u]=units[u]||{n:0,ng:0,p:0,d:0,rows:{}},k=[P.section,q.topic||'',q.subtopic||''].join('\u0001'),R=U.rows[k]=U.rows[k]||{sec:P.section,topic:q.topic||'',sub:q.subtopic||'',n:0,ng:0,p:0,d:0,ids:[]};
+      R.n++;R.ids.push(q.id);U.n++;if(isNG(q)){R.ng++;U.ng++;}if(!reg||isNG(q)){var p=num(q.points,1);R.p+=p;U.p+=p;}if(on[q.id]){R.d++;U.d++;}});});
   return natSort(Object.keys(units)).map(function(u){var U=units[u];
     return {unit:u,n:U.n,ng:U.ng,p:U.p,d:U.d,rows:Object.keys(U.rows).map(function(k){return U.rows[k];}).sort(function(a,b){var o={numeric:true};
       return String(a.sec||'~').localeCompare(String(b.sec||'~'),undefined,o)||String(a.topic||'~').localeCompare(String(b.topic||'~'),undefined,o)||String(a.sub||'~').localeCompare(String(b.sub||'~'),undefined,o);})};});
@@ -5039,16 +5100,35 @@ function topicsCard(){
   var U=topicRows(c,doc?doc.selected||[]:[]),pts=function(p){return Math.round(p*100)/100;},reg=regentsCourse(c);
   // a Regents course: NG questions, NG points, All questions; any other course: Questions, Points
   var nums=function(x,t){return (reg?[x.ng,pts(x.p),x.n]:[x.n,pts(x.p)]).map(function(v){return '<'+t+' class="c">'+v+'</'+t+'>';}).join('');};
-  var h='<h2>Topics</h2><p class="note" style="margin-top:0">Every topic and subtopic in a course, by unit and section, with how many questions and points your banks have'+(reg?': <b>NG</b> from Next Generation banks (names with _NG_) and <b>All</b>. <b>NG points</b> add up the Next Generation questions only':'')+'. <b>On document</b> counts the questions on the document you choose: the one you’re making or a saved one. Click a subtopic to find its questions.</p>'+
+  var h='<h2>By topic</h2><p class="note" style="margin-top:0">Every topic and subtopic in '+esc(c)+', by unit and section'+(reg?'. <b>NG</b> counts Next Generation questions, <b>All</b> counts every question':'')+'. Type <b>how many</b> questions you want from a subtopic, then <b>Add these questions</b>: they’re picked at random from the ones not on your '+esc(DOC_TYPES[docType()].toLowerCase())+' yet. Click a subtopic to choose them yourself.</p>'+
+    '<div class="tp-add" id="tpAdd" aria-live="polite"></div>'+
     '<div class="actions">'+(docs.length?'<label><span class="lbl">On document</span> <select id="refDoc">'+docs.map(function(d){return '<option value="'+esc(d.id)+'"'+(d===doc?' selected':'')+'>'+esc(d.name||'Untitled')+'</option>';}).join('')+'</select></label>':'')+'</div>';
   if(!U.length)return h+'<p class="note">No questions in '+esc(c)+' yet.</p>';
-  return h+'<div class="ref-wrap"><table class="reftbl"><thead><tr><th class="c">Section</th><th class="fit">Topic</th><th class="fit">Subtopic</th>'+(reg?'<th class="c">NG questions</th><th class="c">NG points</th><th class="c">All questions</th>':'<th class="c">Questions</th><th class="c">Points</th>')+'<th class="r fit">On document</th></tr></thead>'+
-    U.map(function(u){return '<tbody><tr class="ref-u"><th colspan="3">'+(u.unit==='__none'?'No unit':'Unit '+esc(u.unit))+'</th>'+nums(u,'th')+'<th class="r">'+(u.d||'')+'</th></tr>'+
-      u.rows.map(function(r){return '<tr'+(r.d?' class="ref-on"':'')+'><td class="c">'+esc(r.sec||'—')+'</td><td class="fit">'+esc(r.topic||'(no topic)')+'</td><td class="fit">'+(r.sub||r.topic?'<button class="linkbtn" data-ref="'+esc(JSON.stringify([u.unit==='__none'?'':u.unit,r.sec,r.topic,r.sub]))+'" title="Find these questions on 1 Pick questions">'+esc(r.sub||'(no subtopic)')+'</button>':'—')+'</td>'+nums(r,'td')+'<td class="r">'+(r.d||'')+'</td></tr>';}).join('')+'</tbody>';}).join('')+'</table></div>';
+  return h+'<div class="ref-wrap"><table class="reftbl"><thead><tr><th class="c">Section</th><th class="fit">Topic</th><th class="fit">Subtopic</th>'+(reg?'<th class="c">NG questions</th><th class="c">NG points</th><th class="c">All questions</th>':'<th class="c">Questions</th><th class="c">Points</th>')+'<th class="r fit">On document</th><th class="c fit">How many?</th></tr></thead>'+
+    U.map(function(u){return '<tbody><tr class="ref-u"><th colspan="3">'+(u.unit==='__none'?'No unit':'Unit '+esc(u.unit))+'</th>'+nums(u,'th')+'<th class="r">'+(u.d||'')+'</th><th></th></tr>'+
+      u.rows.map(function(r){return '<tr'+(r.d?' class="ref-on"':'')+'><td class="c">'+esc(r.sec||'—')+'</td><td class="fit">'+esc(r.topic||'(no topic)')+'</td><td class="fit">'+(r.sub||r.topic?'<button class="linkbtn" data-ref="'+esc(JSON.stringify([u.unit==='__none'?'':u.unit,r.sec,r.topic,r.sub]))+'" title="Find these questions on 1 Pick questions">'+esc(r.sub||'(no subtopic)')+'</button>':'—')+'</td>'+nums(r,'td')+'<td class="r">'+(r.d||'')+'</td>'+tnCell(u.unit,r)+'</tr>';}).join('')+'</tbody>';}).join('')+'</table></div>';
 }
+/* How many? (her request 2026-12-01): a number per subtopic row; the questions are drawn at random as soon as she types (tpDraw),
+   so the bar can show the exact count and points before she adds them. A question in two units is only added once. */
+var tpN={},tpDraw={};
+function tpKey(u,r){return JSON.stringify([u,r.sec||'',r.topic||'',r.sub||'']);}
+function tpFree(ids){return ids.filter(function(id){return !isSel(id);});}
+function tnCell(u,r){var k=tpKey(u,r),free=tpFree(r.ids).length;tpRows[k]=r.ids;
+  return '<td class="c fit tn">'+(free?'<input type="number" min="0" max="'+free+'" value="'+(tpN[k]||'')+'" data-tn="'+esc(k)+'" aria-label="How many from '+esc(r.sub||r.topic||'this row')+'"><span class="hint"> of '+free+'</span>':'<span class="hint">all on</span>')+'</td>';}
+var tpRows={};
+function tpPicked(){var seen={},out=[];Object.keys(tpDraw).forEach(function(k){tpDraw[k].forEach(function(id){if(!seen[id]&&!isSel(id)){seen[id]=1;out.push(id);}});});return out;}
+function drawTpAdd(){var b=$('#tpAdd');if(!b)return;var ids=tpPicked();
+  if(!ids.length){b.innerHTML='';b.hidden=true;return;}b.hidden=false;var pts=0;ids.forEach(function(id){var q=byId(id);if(q)pts+=num(q.points,1);});
+  b.innerHTML='<span>Adding <b>'+plural(ids.length,'question')+'</b> · '+plural(Math.round(pts*100)/100,'point')+'</span><button class="primary small" id="tpGo">Add these questions</button><button class="small ghost" id="tpClear">Clear</button>';
+  $('#tpGo').onclick=function(){var add=tpPicked();add.forEach(function(id){state.selected.push(id);});tpN={};tpDraw={};changed();renderTabs();renderTopics();
+    toast('Added '+plural(add.length,'question')+' to the '+DOC_TYPES[docType()].toLowerCase()+'.',function(){var x={};add.forEach(function(id){x[id]=1;});state.selected=state.selected.filter(function(id){return !x[id];});changed();render();});};
+  $('#tpClear').onclick=function(){tpN={};tpDraw={};renderTopics();};}
 function renderTopics(){$('#main').innerHTML='<div class="place-cards"><div class="card wide" id="topicsCard">'+topicsCard()+'</div></div>';wireTopics();showPlace();}
 function wireTopics(){
   var d=$('#refDoc');if(d)d.onchange=function(){ui.refDoc=this.value;saveUi();$('#topicsCard').innerHTML=topicsCard();wireTopics();};
+  $$('[data-tn]').forEach(function(inp){inp.oninput=function(){var k=inp.dataset.tn,free=tpFree(tpRows[k]||[]),n=Math.max(0,Math.min(free.length,parseInt(inp.value,10)||0));if(String(n)!==inp.value&&inp.value!=='')inp.value=n||'';
+    if(n)tpN[k]=n;else delete tpN[k];if(n)tpDraw[k]=shuffle(free,Math.random).slice(0,n);else delete tpDraw[k];drawTpAdd();};});
+  drawTpAdd();
   $$('[data-ref]').forEach(function(b){b.onclick=function(){var v=JSON.parse(b.dataset.ref),c=state.course;
     ['q','bank','type','points','std','source','year','month','cluster','need'].forEach(function(k){ui[k]='';});
     ui.unit=v[0];ui.section=v[1]||'';ui.topic=v[2]||'';ui.sub=v[3]||'';ui.crs='';ui.limit=40;saveUi();go('pick','search');};});
@@ -5526,7 +5606,7 @@ function toastOn(msg){if(!$('#toast')){var t=document.createElement('div');t.cla
 var HELP_HTML='<h2 id="helpT">Help</h2>'+
   '<h3>The rail on the left</h3><p>Making a test is three steps: <b>1 Pick questions</b>, <b>2 Set up</b>, <b>3 Print</b>. Below them are <b>Question bank</b> and <b>Import &amp; backup</b>. The buttons across the top of each one (like <b>Spacing</b> or <b>Backup</b>) show one panel at a time. <kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>3</kbd> jump to the steps; <b>Next</b> at the bottom moves you along.</p>'+
   '<h3>Bring in questions</h3><p>On <b>Import &amp; backup › Import</b>, choose ExamView banks (.bnk), a Word test (.docx), a PDF, or paste text. Or use <b>+ New question</b> on the Question bank.</p>'+
-  '<h3>Pick questions</h3><p><b>Select all</b> / <b>Deselect all</b> pick every question shown. In <b>1 Pick questions › Browse banks</b>, click a bank, then a unit or section, and click questions to add them (<b>Shift</b>-click adds a run; or <b>Add 5 at random</b>). <b>Search</b> finds questions by words, unit, topic and standard (<b>More filters</b> for the rest).</p>'+
+  '<h3>Pick questions</h3><p><b>By topic</b> lists every subtopic: type <b>how many</b> you want from each, then <b>Add these questions</b>. In <b>Search</b> and <b>Browse banks</b>, click a question to see all of it on the right; tick its box (or press <b>Space</b>) to add it, <b>Shift</b>-tick adds a run, <b>↑ ↓</b> move. <b>Select all</b> / <b>Deselect all</b> pick every question shown. The bar along the bottom shows what's on your document so far.</p>'+
   '<h3>Set up and print</h3><p><b>2 Set up</b> has the order of the questions (drag ⠿, type a number, or <b>Sort</b>), the document type (Test, Quiz, Review, Lesson) and its details, <b>Versions</b> and scrambling, <b>Spacing</b>, <b>Accommodations</b> and <b>Page style</b>, with the preview beside them (letter-size pages, so you can see where each page breaks). <b>Review &amp; print</b> under the preview goes to <b>3 Print</b>: what will print, the preview, the print buttons, and your <b>Saved tests</b>. To make a PDF, choose “Save as PDF” as the printer.</p>'+
   '<h3>Your own copies</h3><p><b>Duplicate</b> (a bank’s ⋯ menu on Your banks) and <b>Copy to mine</b> (a colleague’s question or bank) make copies you can change without touching the original.</p><h3>Answer keys always match</h3><p>Versions stay the same until you press <b>New scramble</b>, so a key matches copies you’ve already printed.</p>'+
   '<h3>Keep your work safe</h3><p>On <b>Import &amp; backup › Backup</b>, use <b>Download backup</b> now and then. Signed in on the website, your work is also saved on the server.</p>'+
