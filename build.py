@@ -75,5 +75,13 @@ def write(path, text):
     print('wrote', path, os.path.getsize(os.path.join(ROOT, path)), 'bytes')
 
 
+# a typo in one script stops the whole app from loading (v0.39.0): refuse to build it
+import shutil, subprocess, sys
+if shutil.which('node'):
+    for name in SCRIPTS:
+        r = subprocess.run(['node', '--check', os.path.join(ROOT, 'src', name)], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit('build stopped, ' + name + ' has a syntax error:\n' + r.stderr)
+
 write('ALittleCandleTestBuilder.html', page(False))
 write(os.path.join('docker', 'index.html'), page(True))
