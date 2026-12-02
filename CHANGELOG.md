@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.42.2] - 2026-12-02
+
 ### Fixed
 - Opening a bank file that names a course you don't have (for example "AP Calculus" when yours is "AP Calculus AB") now says so, and how many questions went into the document's course instead.
 
