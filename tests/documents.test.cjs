@@ -1,4 +1,4 @@
-// Building documents: versions, scrambling, parts, bonus, Test/Quiz/Review/Lesson layouts, answer keys, print jobs.
+// Building documents: versions, scrambling, parts, Test/Quiz/Review/Lesson layouts, answer keys, print jobs.
 const { test, describe, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { launch, openApp, addQuestions, select, settings, fn } = require('./helpers.cjs');
@@ -20,11 +20,11 @@ beforeEach(async () => {
   ]);
   await select(page, ids);
   await settings(page, { headerText: 'Geometry', versions: 2, shuffleQ: true, shuffleC: true, keepA: false, group: true, seed: 12345,
-    quarter: '1', unitNum: '3', sectionNum: '4', topic: 'Lines', teacher: 'Ms. C', calc: 'Desmos', time: '1.5', roles: {}, concepts: {}, bonus: {} });
+    quarter: '1', unitNum: '3', sectionNum: '4', topic: 'Lines', teacher: 'Ms. C', calc: 'Desmos', time: '1.5', roles: {}, concepts: {} });
 });
 
 const version = (v) => page.evaluate(v => window.__tb.fn.buildVersion(v).map(it => ({
-  id: it.q.id, html: it.q.html, pk: it.pk, bonus: !!it.bonus, open: !!it.open, choices: it.choices, answer: it.answer,
+  id: it.q.id, html: it.q.html, pk: it.pk, open: !!it.open, choices: it.choices, answer: it.answer,
 })), v);
 const html = (v = 0, answers = false) => page.evaluate(([v, a]) => window.__tb.fn.testHtml(window.__tb.fn.buildVersion(v), v, { answers: a }), [v, answers]);
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
@@ -115,15 +115,12 @@ describe('Test and Quiz', () => {
     assert.match(h, /cl-comp/);
     assert.match(h, /cl-cred">\[4\]/);
   });
-  test('bonus questions go last, without numbers, and are not in the score', async () => {
+  test('bonus questions were removed (2026-12-02): an old bonus mark is dropped and the question counts like any other', async () => {
+    assert.equal(await page.evaluate(() => 'bonus' in window.__tb.fn.migrateSettings({ bonus: { x: true } })), false);
     await settings(page, { bonus: { [ids[5]]: true } });
-    const v = await version(1);
-    assert.equal(v[v.length - 1].id, ids[5]); assert.equal(v[v.length - 1].bonus, true);
     const t = text(await html(1));
-    assert.match(t, /Bonus ES six/);
-    assert.match(t, /\/12\b/, 'score box should leave out the 4-point bonus (16 - 4)');
-    const key = await page.evaluate(() => window.__tb.fn.keyHtml(window.__tb.fn.buildVersion(1), 1));
-    assert.match(key, /Bonus 1/);
+    assert.doesNotMatch(t, /Bonus/);
+    assert.match(t, /\/16\b/, 'all 16 points in the score box');
   });
   test('bimodal: with choices, without choices, and one-question override', async () => {
     let it = (await version(0)).find(x => x.html === 'BM seven');
@@ -256,7 +253,7 @@ describe('exam layout (EXAM-FORMAT.md)', () => {
     return h;
   };
   const long = ['a reflection over the line y = x and more', 'a reflection over the line y = 2 and more', 'a rotation about the origin of 90 degrees', 'a translation two units to the right'];
-  before(async () => { await settings(page, { docType: 'test', group: true, bonus: {}, computeBox: true, showCredits: true, versions: 1, accom: { on: false } }); });
+  before(async () => { await settings(page, { docType: 'test', group: true, computeBox: true, showCredits: true, versions: 1, accom: { on: false } }); });
   test('a square picture goes beside sentence choices; a wide one is centered above; four short choices stay above', async () => {
     const sq = await pic(400, 400), wide = await pic(500, 240);
     assert.match(await body({ html: 'Which?<br>' + sq, choices: long }), /<div class="pt-qt">Which\?<\/div><div class="q-two"><div><ul class="pt-ch c1">.*<div class="q-side"><img/);

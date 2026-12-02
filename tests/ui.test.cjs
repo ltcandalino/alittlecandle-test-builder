@@ -185,12 +185,15 @@ describe('building', () => {
     await page.fill('[data-set="quarter"]', '2'); await page.fill('[data-set="unitNum"]', '6');
     assert.equal(await page.getAttribute('[data-set="title"]', 'placeholder'), 'auto: Quarter 2 – Unit 6 Exam');
   });
-  test('lesson roles and bonus buttons', async () => {
+  test('lesson roles; no bonus buttons; ✕ takes a question off with Undo', async () => {
     const ids = await addQuestions(page, [{ html: 'One' }, { html: 'Two' }]);
     await select(page, ids);
     await place('setup', 'questions');
-    await page.click(`[data-bonus="${ids[1]}"]`);
-    assert.equal(await page.evaluate(id => window.__tb.state.settings.bonus[id], ids[1]), true);
+    assert.equal(await page.$('[data-bonus]'), null, 'bonus is gone');
+    await page.click(`[data-rm="${ids[1]}"]`);
+    assert.deepEqual(await page.evaluate(() => window.__tb.state.selected), [ids[0]]);
+    await page.click('#toastUndo');
+    assert.deepEqual(await page.evaluate(() => window.__tb.state.selected), ids, 'Undo puts it back');
     await settings(page, { docType: 'lesson' }); await place('setup', 'questions');
     await page.selectOption(`[data-role="${ids[0]}"]`, 'example');
     await page.fill(`[data-exc="${ids[0]}"]`, 'SAS');
@@ -617,20 +620,29 @@ describe('simpler screens', () => {
     await gotoTab(page, 'bank');
     assert.equal(await page.textContent('.tag.unit'), 'Unit 3 · Sec 2');
   });
-  test('Set up has one panel per sub-tab, and the app reopens where you were', async () => {
+  test('Set up has two tabs; Document folds its sections with a summary, and the app reopens where you were (2026-12-02)', async () => {
+    await page.evaluate(() => { window.__tb.ui().secs = {}; });
     await place('setup', 'doc');
-    assert.ok(!(await page.isVisible('[data-set="shuffleQ"]')), 'scrambling is under Set up › Versions');
-    assert.ok(!(await page.isVisible('[data-set="font"]')), 'one panel at a time');
-    await page.click('.subtabs [data-sub="page"]');
+    assert.deepEqual(await page.$$eval('.subtabs [data-sub]', b => b.map(x => x.dataset.sub)), ['questions', 'doc']);
+    assert.ok(!(await page.isVisible('[data-set="shuffleQ"]')), 'Versions is folded');
+    assert.match(await page.textContent('[data-sec="page"] .fsum'), /12 pt/, 'a folded section says what it holds');
+    await page.click('[data-sec="page"] > summary');
     assert.ok(await page.isVisible('[data-set="font"]'));
     assert.ok(await page.isVisible('#paper'), 'the preview stays beside the settings');
-    await page.waitForFunction(() => window.__tb.ui().subs.setup === 'page');
+    await page.selectOption('[data-set="fontSize"]', '14');
+    await page.click('[data-sec="page"] > summary');
+    assert.match(await page.textContent('[data-sec="page"] .fsum'), /14 pt/, 'the summary follows the setting');
+    await page.click('[data-sec="page"] > summary');
     await page.evaluate(() => window.__tb.fn.persist());
     await page.reload(); await page.waitForFunction(() => window.__tb);
-    await page.waitForSelector('.subtabs [data-sub="page"].on');
-    assert.ok(await page.isVisible('[data-set="font"]'), 'still on Page style after reload');
+    await page.waitForSelector('.subtabs [data-sub="doc"].on');
+    assert.ok(await page.isVisible('[data-set="font"]'), 'Page style still open after reload');
     await place('setup', 'versions');
-    assert.ok(await page.isVisible('[data-set="shuffleQ"]'));
+    assert.ok(await page.isVisible('[data-set="shuffleQ"]'), 'going to Versions opens it');
+    assert.equal(await page.evaluate(() => window.__tb.fn.curSub('setup')), 'doc');
+    await page.evaluate(() => { const u = window.__tb.ui(); u.subs.setup = 'spacing'; window.__tb.render(); });
+    assert.equal(await page.evaluate(() => window.__tb.fn.curSub('setup')), 'doc', 'a sub-tab saved by an older version opens Document');
+    await settings(page, { fontSize: 12 });
   });
   test('related settings sit together, and Next walks through Set up to Print', async () => {
     const ids = await addQuestions(page, [{ html: 'One' }, { html: 'Two', type: 'es' }]);
@@ -642,11 +654,12 @@ describe('simpler screens', () => {
     await place('setup', 'spacing');
     assert.ok(await page.isVisible('[data-set="bmMode"]'), 'both bimodal settings are under Spacing');
     await place('setup', 'page');
-    assert.ok(await page.isVisible('[data-set="group"]') && await page.isVisible('#pdirReset'), 'Part directions sit with Group into parts');
+    await place('setup', 'partdir');
+    assert.ok(await page.isVisible('[data-set="group"]') && await page.isVisible('#pdirReset'), 'Part directions sit right under Page style, with Group into parts');
     await place('setup', 'questions');
     const seen = [];
-    for (let i = 0; i < 6; i++) { seen.push(await page.textContent('#nextStep')); await page.click('#nextStep'); }
-    assert.deepEqual(seen.map(t => t.replace(/\s*→/, '').trim()), ['Next: Document', 'Next: Versions', 'Next: Spacing', 'Next: Accommodations', 'Next: Page style', 'Next: 3 Print']);
+    for (let i = 0; i < 2; i++) { seen.push(await page.textContent('#nextStep')); await page.click('#nextStep'); }
+    assert.deepEqual(seen.map(t => t.replace(/\s*→/, '').trim()), ['Next: Document', 'Next: 3 Print']);
     assert.equal(await page.evaluate(() => window.__tb.ui().tab), 'print');
   });
   test('the rail: Alt+1–3 jump to the steps (not while typing), icons only, and old saved tabs still open', async () => {
@@ -752,7 +765,7 @@ describe('3 Print: what will print', () => {
     assert.match(rc, /no correct answer/, 'the missing-answer warning is in the recap');
     assert.match(rc, /No backup downloaded/);
     await page.click('[data-rc="setup:versions"]');
-    assert.equal(await page.evaluate(() => window.__tb.fn.curSub('setup')), 'versions', 'each line opens its setting');
+    assert.ok(await page.isVisible('[data-set="shuffleQ"]'), 'each line opens its setting');
     await place('print', 'preview');
     await page.evaluate(() => { window.print = () => setTimeout(() => window.dispatchEvent(new Event('afterprint')), 10); });
     await page.click('[data-print="tests"]');
@@ -943,6 +956,7 @@ describe('picture size and columns menus (Plan 5 release 4)', () => {
     await select(page, ids); await page.evaluate(() => { const s = window.__tb.state.settings; s.docType = 'review'; s.picSizes = {}; s.picSize = 'L'; s.columns = '1'; });
     await place('setup', 'questions');
     assert.equal(await page.$$eval('#selList [data-psz]', e => e.length), 1, 'only the question with a picture');
+    await page.click('#selList .bmenu > summary');
     await page.selectOption('[data-psz="' + ids[0] + '"]', 'S');
     assert.equal(await page.evaluate(id => window.__tb.state.settings.picSizes[id], ids[0]), 'S');
     await place('setup', 'page');

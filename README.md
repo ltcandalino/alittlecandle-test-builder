@@ -39,7 +39,7 @@ to keep a copy or move to another computer.
   short answer, extended response.
 - **Document types**, each with the course name and a bar at the top of every page:
   - **Test / Quiz** – Quarter/Unit title line, Parts I–IV with directions and totals, borderless question
-    tables, credits like [2], computation box, bonus questions, score box, "v. 1" footer; teacher, calculator and
+    tables, credits like [2], computation box, score box, "v. 1" footer; teacher, calculator and
     time on the accommodated copy. The rules are in [EXAM-FORMAT.md](EXAM-FORMAT.md).
   - **Review** – table of Short/Extended Response and Multiple Choice questions with references.
   - **Lesson** – compass/ruler/tracing paper pictures, "I am learning to", Warm Up!, Notes,
@@ -92,7 +92,7 @@ The tests are in `tests/`:
 | File | Covers |
 |---|---|
 | `core.test.cjs` | References (MMYYQQ), clusters, cleaning question HTML, pasted text, settings from older versions |
-| `documents.test.cjs` | Versions and scrambling, parts, bonus, Test/Quiz/Review/Lesson layouts, headers, answer keys, print jobs, courses |
+| `documents.test.cjs` | Versions and scrambling, parts, Test/Quiz/Review/Lesson layouts, headers, answer keys, print jobs, courses |
 | `imports.test.cjs` | Word, PDF and ExamView importers |
 | `ui.test.cjs` | Clicking through the app: editor, delete/undo, building, printing, imports, backups, courses |
 | `server.test.cjs` | Sign-in, passwords, questions, settings, pictures, Manage accounts, restarts |

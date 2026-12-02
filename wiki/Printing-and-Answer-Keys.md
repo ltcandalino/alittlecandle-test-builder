@@ -2,7 +2,7 @@
 
 ## Versions and scrambling
 
-Choose 1 to 8 **Versions** (A–H) on **2 Set up › Versions**, with the scrambling choices.
+Choose 1 to 8 **Versions** (A–H) on **2 Set up › Document › Versions**, with the scrambling choices.
 
 - **Shuffle question order**: within each part or section
 - **Shuffle answer choices**: "All of the above" and "None of the above" stay last
@@ -28,7 +28,7 @@ Use **Chrome** or **Edge** (version 131 or newer). Other browsers may leave out 
 
 ## Answer keys
 
-Each version gets its own key, listing every question's answer in that version's order. Bonus questions are listed as *Bonus 1, Bonus 2…* and lesson questions as *Warm Up*, *Example 1*…
+Each version gets its own key, listing every question's answer in that version's order. Lesson questions are listed as *Warm Up*, *Example 1*…
 
 The key looks like a Regents scoring key. Multiple-choice and true/false answers sit in a grid at the top, read down each column (three columns, or five without unit and standards). Written answers follow in a table with two columns: the number and the full answer. Under each answer, a small italic line gives its points and, when turned on, its unit, section, standard and exam. Options:
 - **Show unit and standards on the answer key**
@@ -43,11 +43,11 @@ The **Format** menu in the print bar (PDF, Word, LaTeX, Print…) chooses what t
 - **PDF**: for now this opens the browser's print window. Choose **Save as PDF** as the printer. A one-click PDF download is coming.
 - **Print…**: the browser's print window, for printing straight to paper.
 
-Downloading saves the test in **Saved tests** too, just like printing.
+Downloading saves it in **Saved documents** too, just like printing.
 
 ## Accommodated copies
 
-For a student with an IEP or 504 plan, open **2 Set up › Accommodations** and tick **Also print an
+For a student with an IEP or 504 plan, open **2 Set up › Document › Accommodations** and tick **Also print an
 accommodated copy**. Then choose:
 
 - **Font**: **Atkinson Hyperlegible** (very clear letters) or **OpenDyslexic**, or the same as the test. Both fonts are built in, so they print the same on any computer.

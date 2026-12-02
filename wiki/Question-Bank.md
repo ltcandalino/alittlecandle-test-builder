@@ -134,7 +134,7 @@ not on the cards. **Show** brings it back. The JMAP topic and JMAP subtopic fiel
 | Short answer | Answer lines |
 | Extended response | Lines or blank work space (you choose how much) |
 
-**Bimodal:** on **2 Set up › Spacing**, choose whether bimodal questions print *with* their choices or *without* them (as open-ended questions with work space). You can switch single questions in the list on the right.
+**Bimodal:** on **2 Set up › Document › Spacing**, choose whether bimodal questions print *with* their choices or *without* them (as open-ended questions with work space). You can switch single questions in the list on the right.
 
 ## Deleting
 

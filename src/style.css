@@ -128,11 +128,11 @@ sup,sub{font-size:.7em;line-height:0}
 .checks small{display:block;color:var(--muted);font-size:12px}
 .stat{display:flex;gap:22px;margin-bottom:14px}
 .stat div{font-size:12px;color:var(--muted)} .stat b{display:block;font-size:22px;color:var(--ink);font-family:Georgia,serif}
-.sel{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px;max-height:340px;overflow:auto}
+.sel{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px}
 .sel li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);font-size:13px}
 .sel li:last-child{border-bottom:none}
 .sel .n{color:var(--muted);text-align:right}
-.sel .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel .t{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.4}
 .sel .t small{color:var(--muted);margin-left:6px}
 .sel button{padding:2px 7px;font-size:12px}
 .sel button.bmt{font-size:11px;color:var(--accent);white-space:nowrap}
@@ -325,7 +325,6 @@ kbd{font-family:inherit;font-size:11px;border:1px solid var(--line2);border-bott
 .pt-classic .x-bl{--nw:calc(.85in * var(--accz,1))}
 .pt-classic .x-mc>*,.pt-classic .x-op>*{padding:0 .075in}
 .pt-classic .x-mc>.pt-num,.pt-classic .x-op>.pt-num{padding-right:0}
-.pt-classic .x-bn{display:block}
 .pt-classic .x-mc .pt-ch{margin-top:1.2em}
 .pt-classic .cl-q>.pt-num{min-width:0}
 .pt-classic .cl-q .pt-ch{gap:0}
@@ -345,7 +344,6 @@ kbd{font-family:inherit;font-size:11px;border:1px solid var(--line2);border-bott
 .pt-classic .q-part>b{white-space:nowrap;padding-right:2pt}
 .pt-classic .cl-cred{text-align:right}
 .pt-classic .cl-comp{position:absolute;left:6.27in;top:0;width:1.23in;height:.4in;box-sizing:border-box;border:.75pt solid #bfbfbf;font-weight:700;font-size:8pt;text-align:center;padding:.05in 0;line-height:1.2}
-.pt-classic .cl-bonus{font-weight:700;font-style:italic;margin:1.2em 0 0;break-after:avoid}
 .pt-test:not(.acc) .m,.pt-test:not(.acc) .m-ov,.pt-test:not(.acc) .m-acc,.pt-test:not(.acc) .m-frac,.pt-quiz:not(.acc) .m,.pt-quiz:not(.acc) .m-ov,.pt-quiz:not(.acc) .m-acc,.pt-quiz:not(.acc) .m-frac{font-family:Cambria,"Cambria Math",var(--ptf,serif)}
 .pt-test .m-ov,.pt-test .m-acc,.pt-quiz .m-ov,.pt-quiz .m-acc{font-style:italic}
 .cl-scorewrap{display:flex;justify-content:flex-end;margin:6pt -.25in 0 0;break-inside:avoid}
@@ -692,7 +690,7 @@ button[data-cdel],button[data-delbank],button[data-tbdel],button[data-fdel],.g-h
 .sel-tools{display:flex;gap:12px;align-items:center;margin:0 0 8px;flex-wrap:wrap}
 .sel-tools label{display:flex;gap:6px;align-items:center;font-size:13px}
 .sel li{grid-template-columns:22px 40px 1fr auto}
-.sel li.sel-h{display:flex;gap:8px;align-items:baseline;background:var(--accent-soft);font-size:12.5px;padding:5px 10px;position:sticky;top:0;z-index:1}
+.sel li.sel-h{display:flex;gap:8px;align-items:baseline;background:var(--accent-soft);font-size:12.5px;padding:5px 10px;position:sticky;top:var(--toph,0);z-index:1}
 .sel li.sel-h span{color:var(--muted)}
 .sel .drag{cursor:grab;padding:2px 2px;font-size:15px;line-height:1;color:var(--muted);border:none;background:none}
 .sel .drag:hover,.sel .drag:focus-visible{color:var(--accent)}
@@ -728,3 +726,17 @@ button[data-cdel],button[data-delbank],button[data-tbdel],button[data-fdel],.g-h
 .tp-add{position:sticky;top:var(--toph,61px);z-index:3;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;margin:0 0 10px;background:var(--accent-soft);border:1px solid #d5c6e8;border-radius:8px}
 .reftbl td.tn{white-space:nowrap}.reftbl td.tn input{width:58px;padding:3px 6px;text-align:right}
 @media (max-width:900px){.pk-split{grid-template-columns:minmax(0,1fr)}.pk-prev{position:static;max-height:none}}
+/* Set up › Document: folding sections with a one-line summary (2026-12-02) */
+details.card.fold>summary{list-style:none;margin:0;display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;font-size:inherit;font-weight:400}
+details.card.fold>summary::-webkit-details-marker{display:none}
+details.card.fold>summary::before{content:'';width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-right:4px;transition:transform .15s;align-self:center}
+details.card.fold[open]>summary::before{transform:rotate(45deg)}
+details.card.fold>summary h2{margin:0}
+details.card.fold>summary .fsum{color:var(--muted);font-size:13px;flex:1;min-width:0}
+details.card.fold[open]>summary .fsum{display:none}
+details.card.fold[open]>summary{margin-bottom:12px}
+details.card.fold>summary:hover h2{color:var(--accent)}
+.sel .bmenu{margin-left:0}
+.sel .bm-pop .picsz{width:100%}
+.sel li>span:last-child{display:flex;gap:4px;align-items:center}
+.sel .t:has(.exc){display:block;-webkit-line-clamp:none}

@@ -29,7 +29,7 @@ for (const dt of ['test', 'quiz', 'review', 'lesson']) {
       teacher: 'Ms. Candalino', calc: 'Desmos', time: '1.5', topic: 'Linear Equations', target: 'find the slope of a line',
       ecTopic: 'Slope', ecDef: 'Slope is rise over run: m = (y2 − y1) / (x2 − x1).', success: 'I can find slope\nI can graph a line',
       versions: 2, perVersion: true, roles: { [ids[0]]: 'warmup', [ids[1]]: 'example', [ids[2]]: 'example' },
-      concepts: { [ids[1]]: 'From two points' }, bonus: dt === 'test' ? { [ids[8]]: true } : {},
+      concepts: { [ids[1]]: 'From two points' },
     });
     const jobs = await page.evaluate(() => window.__tb.printJobs('both'));
     assert.equal(jobs.length, 3);

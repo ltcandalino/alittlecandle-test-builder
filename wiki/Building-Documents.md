@@ -1,5 +1,10 @@
 # Building Documents
 
+**2 Set up** has two tabs: **Questions** (what's on the document, in printed order) and **Document** (everything about how it
+prints). On **Document**, the type and title come first; below them **Versions**, **Spacing**, **Accommodations**, **Page style**
+and **Part directions** are folded, each with a one-line summary of what it's set to. Click one to open it: the preview beside it
+moves to what that section changes. The app remembers which ones you left open.
+
 On **2 Set up › Document**, pick a document type at the top: **Test**, **Quiz**, **Review** or **Lesson**. Every page has the **course name** centered with a bar under it, in bold (reviews and lessons: in bold on the first page only).
 
 **Tests, quizzes, reviews and lessons** have **1-inch** margins at the top and bottom and **¾-inch** margins at the sides.
@@ -24,8 +29,6 @@ The **Course name** box sets that header. Leave it empty to use the course from 
 - "Use this space for computations." box in the right margin of every multiple-choice page
 - Credits like **[2]** right under the words of each open-response question, before its picture or grid
 - **Score box** in the bottom right corner of the last page, like **___/33**
-
-**Bonus questions:** click **bonus** next to a question in the list. Bonus questions print last under ***Bonus***, without numbers, and don't count toward the score box.
 
 **How questions are laid out:**
 - **Multiple choice:** the number, then the question and its choices in a column that leaves the right side free for work.
@@ -66,16 +69,16 @@ The **Course name** box sets that header. Leave it empty to use the course from 
 
 **Footer (pages 2+):** the Q#W##D### code and *Source:* on the left, the page number on the right.
 
-## Saved tests
+## Saved documents
 
-**3 Print › Saved tests** keeps every test you make, per course.
+**3 Print › Saved documents** keeps every test, quiz, review and lesson you make, per course.
 
-- **Printing saves the test for you**, named from its title (like "Quarter 1 – Unit 3 Exam") with the date you printed it. **Save test** / **Save changes** saves without printing, and **Save as new** keeps the old one and starts a new one.
-- **All saved tests** lists them, newest first. **Open** one to look at it, change it or reprint it. **Rename**, **Duplicate** (handy for next year's version) and **Delete** (with Undo) are next to it. With more than five, a search box finds them by name.
+- **Printing saves the test for you**, named from its title (like "Quarter 1 – Unit 3 Exam") with the date you printed it. **Save test** (or quiz, review, lesson) / **Save changes** saves without printing, and **Save as new** keeps the old one and starts a new one.
+- **All saved documents** lists them, newest first. **Open** one to look at it, change it or reprint it. **Rename**, **Duplicate** (handy for next year's version) and **Delete** (with Undo) are next to it. With more than five, a search box finds them by name.
 - If the test you're working on has unsaved changes, opening another one asks first: save it, open without saving, or cancel.
 - **When questions changed since you saved it:** opening it tells you, for example "1 question was edited since you saved this", and uses the questions **as printed**, so reprints and answer keys match the copies you handed out. A question you've since deleted from the bank still prints. Click **Use the latest versions** to pick up your fixes instead, and print new answer keys too.
 
-Saved tests are in your backups, and on the website version they're on every computer you sign in on.
+Saved documents are in your backups, and on the website version they're on every computer you sign in on.
 
 ## Settings for every type
 
@@ -112,7 +115,7 @@ and Word and LaTeX downloads break pages in the same places. The accommodated co
 
 **Putting questions in order (2 Set up › Questions).** The list shows the questions the way they will print, with the
 numbers they will have. A Review lists **Open response** first, then **Multiple choice**; a Lesson lists **Warm Up**,
-**Examples** and **Practice**; a Test with **Group into parts** lists its parts; bonus questions come last. Each heading says
+**Examples** and **Practice**; a Test with **Group into parts** lists its parts. Each heading says
 how many questions and points are in it.
 
 - **Drag** the ⠿ handle to move a question. A line shows where it will go.

@@ -333,7 +333,6 @@ function makeExporter(A) {
           (dir ? this.p(this.runs(dirRuns) + (tot ? this.tab() + this.t(textOf(tot), { b: true }) : ''), { tabs: [['right', W]], keepNext: true }) : '') + this.p(el.boxed ? this.compBox('paragraph', 0.15) : '', { keepNext: true });
       }
       if (/\bcl-comp\b/.test(cls)) return ''; // drawn with the part heading and in the page header
-      if (/\bcl-bonus\b/.test(cls)) return this.p(this.t(textOf(el), { b: true, i: true }), { before: 240, keepNext: true });
       if (/\bcl-scorewrap\b/.test(cls)) { // an empty paragraph as tall as the box holds its place, so nothing is printed under it; the box is fixed to the bottom of that page
         var sc = el.querySelector('.cl-score'), num = sc.querySelector('.cl-score-n'), lab = sc.cloneNode(true); lab.querySelector('.cl-score-n').remove();
         return this.p(this.float(6.44, 8.96, 1.55, 1.01, 'page', '<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="6350"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln>',
@@ -376,9 +375,9 @@ function makeExporter(A) {
     },
     question: function (el) {
       var self = this, num = textOf(el.querySelector(':scope > .pt-num')), body = el.querySelector(':scope > div:not(.pt-num)') || el, IND = this.ind, h = '';
-      if (/\bx-(sh|bn)\b/.test(el.className)) { // short answer: a numbered paragraph; bonus: no number
-        var np = this.numPr(num, el), bn = /\bx-bn\b/.test(el.className), hd = '', qt0 = body.querySelector(':scope > .pt-qt');
-        this.inQ = bn ? 0 : IND;
+      if (/\bx-sh\b/.test(el.className)) { // short answer: a numbered paragraph
+        var np = this.numPr(num, el), hd = '', qt0 = body.querySelector(':scope > .pt-qt');
+        this.inQ = IND;
         hd = qt0 ? this.text(qt0, np ? { numPr: np, ind: null } : num ? { ind: { left: IND, hanging: IND } } : null) : '';
         if (!np && num) hd = hd.replace('</w:pPr>', '</w:pPr>' + this.t(num, { b: true }) + this.tab());
         Array.prototype.forEach.call(body.children, function (c) { if (c !== qt0) hd += /\bpt-more\b/.test(c.className) ? self.text(c) : self.block(c); });
@@ -534,7 +533,7 @@ function makeExporter(A) {
           var boxed = /\bcl-boxed\b/.test(el.className), c = chunks[chunks.length - 1];
           el.boxed = boxed;
           if (boxed !== c.box || (boxed && c.els.length)) { if (c.els.length) { el.sectioned = true; chunks.push({ els: [], box: boxed, type: /\bcl-newpage\b/.test(el.className) ? 'nextPage' : 'continuous' }); } else c.box = boxed; }
-        } else if (paper && /\bcl-(bonus|scorewrap)\b/.test(el.className)) { /* stays with the last part */ }
+        } else if (paper && /\bcl-scorewrap\b/.test(el.className)) { /* stays with the last part */ }
         chunks[chunks.length - 1].els.push(el);
       });
       var blankP = '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="' + (this.cur.lines ? 240 : 276) + '" w:lineRule="auto"/></w:pPr></w:p>';
@@ -713,7 +712,6 @@ function makeExporter(A) {
           (dc ? '{\\bfseries\\raggedright ' + this.runs(inlines(dc)) + (tot ? '\\hspace*{\\fill}\\mbox{' + texEsc(textOf(tot)) + '}' : '') + '\\par}\\vspace{1\\baselineskip}\n' : '');
       }
       if (/\bcl-comp\b/.test(cls)) return '';
-      if (/\bcl-bonus\b/.test(cls)) return (this.boxOn ? '\\afterpage{\\global\\mcpagefalse}' : '') + '\\medskip{\\bfseries\\itshape ' + this.uniText(textOf(el)) + '\\par}\n';
       if (/\bcl-scorewrap\b/.test(cls)) { var sb = '\\rlap{\\hspace*{5.69in}\\scorebox{' + texEsc(textOf(el.querySelector('.cl-score-n'))) + '}}'; return '\\par\\vspace*{\\fill}\\noindent' + (/\bover\b/.test(cls) ? '\\smash{' + sb + '}' : sb) + '\\mbox{}\\par\n'; }
       if (/\bq-two\b/.test(cls)) {
         var im = el.querySelector('.q-side img'), keep = this.width, pw = inches(im.style.width) || 2;
