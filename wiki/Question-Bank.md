@@ -37,8 +37,8 @@ the editor and **Change these…** always use the unit of the course you're in.
 **1 Pick questions › By topic** lists every topic and subtopic of a course, by unit and section (it was its own place on the rail, **Topics**, before version 0.39).
 Type **how many** questions you want in a subtopic's **How many?** box ("of 4" says how many aren't on your document yet). The bar at the top
 shows how many questions and points you're adding; **Add these questions** picks them at random and puts them on your document (with **Undo**).
-For each one it also shows **NG questions**
-(from Next Generation banks, the ones with _NG_ in their name), **NG points** (the points of those Next Generation questions),
+For each one it also shows **Next Gen questions**
+(from Next Generation banks, the ones with _NG_ in their name), **Next Gen points** (the points of those Next Generation questions),
 **All questions**, and **On document**: how many are on the document you pick in the **On document** menu, either the one you're
 making or any saved one of that course. Rows with questions on it are bold, so you can see what a document covers and what it
 leaves out. Each unit's row has its totals. It shows the course chosen in the course menu at the top of the page. Click a subtopic to see its questions
@@ -54,7 +54,7 @@ On **1 Pick questions**, the **Course** menu right after Search starts on your d
 **Any course**, to find questions from banks that fit several courses (like older Math A banks); you can put them on your document, and a
 question from another course shows that course's name on its card.
 
-Search by words, or filter by **unit**, **section**, **topic** and **subtopic**. Click **More filters** for type, points, difficulty (when your bank files have it), month, year, cluster, standard, bank, source and your own fields; the button shows how many of those are in use. On **Question bank**, More filters also has **Needs attention** (it isn't on 1 Pick questions).
+Search by words, or filter by **unit**, **section**, **topic** and **subtopic**. For anything else, choose it from **+ Add a filter**: type, points, difficulty (when your bank files have it), month, year, cluster, standard, bank, source and your own fields. The menu only lists filters that have more than one choice in your course, so it stays short; **Show all filters** puts them all on the page. A filter you've set shows as a chip under the menus; click its **✕** to take it off. On **Question bank**, the menu also has **Needs attention** (it isn't on 1 Pick questions). Bank names are shown the easy way to read: *Geometry_NG_2024-2026* shows as *Geometry NG 2024–2026* (the bank keeps its real name).
 
 The filters narrow each other: after you pick **Unit 4**, the other menus only list sections, topics and standards that Unit 4's questions have. What you already picked always stays in its menu.
 
@@ -116,7 +116,7 @@ Filter the list down to the questions you want, then click **Change these …** 
 Add details the banks don't have, like DOK or difficulty, under **Question bank → Your fields**, or with **+ Add a field** at the bottom of **More details** in the editor. Then:
 
 - fill them in under **More details**, or for many questions at once with **Change these …**
-- filter by them under **More filters**
+- filter by them with **+ Add a filter**
 - they're in backups and bank files
 
 Rename or delete a field on **Question bank → Your fields**. Deleting removes it from every question (with Undo).

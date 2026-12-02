@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Filters: **unit, section, topic and subtopic** stay on the page; everything else comes from **+ Add a filter**, which lists only the filters that have more than one choice in your course (**Show all filters** puts them all out). A filter you've set shows as a chip; taking it off puts it back in the menu. Menus say **Any unit**, **Any type**, **Any difficulty**…
+- Bank names read easier: *Geometry_NG_2024-2026* shows as *Geometry NG 2024–2026* (the bank and its files keep the real name). By topic says **Next Gen** instead of NG.
+- The pop-up message (with **Undo**) shows at the top right, out of the way, and goes away sooner.
+- Accommodated-copy settings are greyed out while the copy is off. The **Also in** course tag has a light solid border.
+
+### Added
+- A **Skip to content** link for keyboard users: press Tab once on any page.
+
 ## [0.40.0] - 2026-12-01
 
 ### Changed

@@ -56,7 +56,7 @@ name, click **Add group**, and tick who is in it.
    questions. Everyone else in the group can use the questions but not change them.
 
 Your questions stay yours: they keep their bank, unit and courses in your question bank. A question can be in several
-team banks. The question bank shows a purple tag with the team bank's name, and the **Bank** filter (More filters) lists
+team banks. The question bank shows a purple tag with the team bank's name, and the **Bank** filter (+ Add a filter) lists
 team banks too.
 
 **Using a team bank someone shared with you:** it appears under **1 Pick questions → Team banks** (and Import & backup → Team banks). Tick the courses where

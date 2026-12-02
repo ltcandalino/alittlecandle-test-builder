@@ -575,17 +575,25 @@ describe('accessibility and display', () => {
 });
 
 describe('simpler screens', () => {
-  test('main filters show; the rest are behind More filters, with chips to remove them', async () => {
-    await addQuestions(page, [{ html: 'A', type: 'mc', year: 2024 }, { html: 'B', type: 'es', year: 2025 }]);
+  test('main filters show; + Add a filter lists the rest that have choices, with chips to remove them (2026-12-02)', async () => {
+    await page.evaluate(() => { const u = window.__tb.ui(); u.moreF = false; u.addF = []; });
+    await addQuestions(page, [{ html: 'A', type: 'mc', year: 2024, cluster: 'G.CO' }, { html: 'B', type: 'es', year: 2025, cluster: 'G.CO' }]);
     await gotoTab(page, 'bank');
     assert.equal(await page.$('#fyr') === null, true, 'year filter is tucked away');
-    await page.click('#moreF');
+    const menu = await page.$$eval('#addF option', o => o.map(x => x.textContent));
+    assert.ok(menu.includes('Type') && menu.includes('Year'), 'filters with more than one value');
+    assert.ok(!menu.includes('Cluster'), 'a filter with one value isn\'t offered');
+    await page.selectOption('#addF', 'type');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'fy', 'the new filter has the focus');
     await page.selectOption('#fy', 'es');
-    assert.equal(await page.textContent('#moreF .count'), '1');
     assert.match(await page.textContent('#chips'), /Type: Open response/);
     assert.match(await page.textContent('#subbar'), /Showing 1 of 2/);
     await page.click('[data-unf="type"]');
     assert.match(await page.textContent('#subbar'), /Showing 2 of 2/);
+    assert.equal(await page.$('#fy'), null, 'taken off with its chip, it goes back in the menu');
+    await page.keyboard.press('Tab'); await page.evaluate(() => document.querySelector('.skip').focus());
+    assert.equal(await page.textContent('.skip'), 'Skip to content');
+    await page.keyboard.press('Enter'); assert.equal(await page.evaluate(() => document.activeElement.id), 'main', 'the skip link jumps past the header and rail');
     await page.fill('#fq', 'zzz');
     assert.match(await page.textContent('#chips'), /Search: “zzz”/);
     await page.click('#clearF');
@@ -594,7 +602,7 @@ describe('simpler screens', () => {
   test('Points filter sits between Type and Month (her request 2026-11-29)', async () => {
     await addQuestions(page, [{ html: 'A', points: 2, month: '06', year: 2024 }, { html: 'B', points: 4, month: '06', year: 2024 }, { html: 'C', points: 2, month: '08', year: 2024 }]);
     await gotoTab(page, 'bank');
-    if (!await page.$('#fpts')) await page.click('#moreF');
+    if (!await page.$('#fpts')) await page.selectOption('#addF', '__all');
     assert.deepEqual(await page.$$eval('#moreBar select', e => e.map(x => x.id).filter(i => /^f(y|pts|mo)$/.test(i))), ['fy', 'fpts', 'fmo']);
     await page.selectOption('#fpts', '2');
     assert.match(await page.textContent('#subbar'), /Showing 2 of 3/);
@@ -606,7 +614,7 @@ describe('simpler screens', () => {
     await addQuestions(page, [{ html: 'A', points: 2, month: '06', year: 2024, extra: { f_difficulty: 'Difficult' } }, { html: 'B', points: 4, month: '06', year: 2024, extra: { f_difficulty: 'Easy', f_note: 'x' } },
       { html: 'C', points: 2, month: '08', year: 2024, extra: { f_difficulty: 'Moderate' } }]);
     await gotoTab(page, 'bank');
-    if (!await page.$('#fpts')) await page.click('#moreF');
+    if (!await page.$('#fpts')) await page.selectOption('#addF', '__all');
     const ids = await page.$$eval('#moreBar select', e => e.map(x => x.id || x.dataset.xff));
     assert.deepEqual(ids.filter(i => /^(fpts|fmo|f_difficulty|f_note)$/.test(i)), ['fpts', 'f_difficulty', 'fmo', 'f_note']);
     assert.deepEqual(await page.$$eval('[data-xff="f_difficulty"] option', e => e.map(o => o.value).filter(v => v && v !== '__none')), ['Easy', 'Moderate', 'Difficult']);
@@ -698,6 +706,7 @@ describe('accommodations', () => {
     await select(page, ids); await settings(page, { versions: 2 });
     await place('setup', 'acc');
     assert.ok(await page.isDisabled('[data-acc="font"]'), 'choices wait until it is turned on');
+    assert.ok(await page.$('.acc-fields.off'), 'and look greyed out');
     await page.check('[data-acc="on"]');
     assert.equal(await page.textContent('#vtabs button.on'), 'Accommodated');
     await page.selectOption('[data-acc="font"]', 'OpenDyslexic');
@@ -993,7 +1002,7 @@ describe('By topic (1 Pick questions; its own place on the rail until 2026-12-01
     assert.equal(await page.evaluate(() => window.__tb.fn.curSub('pick')), 'topics', 'a saved Topics place opens By topic');
     assert.match(await page.textContent('#topicsCard'), /Unit 9[\s\S]*RefTrig[\s\S]*use sine/);
     assert.equal(await page.$$eval('#topicsCard select', e => e.map(x => x.id).join()), 'refDoc', 'no second course menu: the course picker at the top decides');
-    assert.deepEqual(await page.$$eval('#topicsCard thead th', e => e.map(x => x.textContent).slice(3)), ['NG questions', 'NG points', 'All questions', 'On document', 'How many?']);
+    assert.deepEqual(await page.$$eval('#topicsCard thead th', e => e.map(x => x.textContent).slice(3)), ['Next Gen questions', 'Next Gen points', 'All questions', 'On document', 'How many?']);
     // How many?: questions not on the document yet, drawn at random, added with Undo
     const box = page.locator('#topicsCard tr', { hasText: 'use sine' }).locator('[data-tn]');
     assert.equal(await box.getAttribute('max'), '1', 'one of the two is already on the document');

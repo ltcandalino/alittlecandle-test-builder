@@ -321,7 +321,7 @@ function nVersions(){return Math.max(1,Math.min(8,parseInt(state.settings.versio
 var toastT;
 function toast(msg,undo){
   var t=$('#toast');t.innerHTML=esc(msg)+(undo?' <button class="small" id="toastUndo" style="margin-left:8px">Undo</button>':'');
-  t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show');},undo?7000:4200);
+  t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show');},undo?6000:3000);
   if(undo)$('#toastUndo').onclick=function(){t.classList.remove('show');undo();};
 }
 
@@ -762,7 +762,7 @@ function fileBase(t){return String(t||'Test').replace(/[\\\/:*?"<>|]+/g,'').repl
 /* ================= shell ================= */
 var root=document.getElementById('root');
 function shell(){
-  root.innerHTML='<header class="top"><div class="brand"><img class="mark" alt="" src="'+BRAND_LOGO+'">ALittleCandleTestBuilder<span class="ver" title="Version">v'+esc(APP_VERSION)+'</span></div><label class="coursesel"><span>Course</span><select id="courseSel"></select></label><button type="button" class="ghost small dispbtn" popovertarget="dispPop" title="Display settings: font, text size, contrast"><span aria-hidden="true" class="aa">Aa</span> Display</button><div popover id="dispPop" class="disp"></div><button type="button" class="ghost small helpbtn" popovertarget="helpPop">Help</button><div popover id="helpPop" class="disp helppop" role="dialog" aria-labelledby="helpT">'+HELP_HTML+'</div><div class="savebox"><span id="status"></span><span id="cloud"></span></div></header><div id="bannerSlot"></div><div class="shell'+(ui.railMin?' rmin':'')+'" id="shell"><nav class="rail" id="tabs" aria-label="Places"></nav><main id="main"></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div><div id="modal"></div>';
+  root.innerHTML='<a class="skip" href="#main">Skip to content</a><header class="top"><div class="brand"><img class="mark" alt="" src="'+BRAND_LOGO+'">ALittleCandleTestBuilder<span class="ver" title="Version">v'+esc(APP_VERSION)+'</span></div><label class="coursesel"><span>Course</span><select id="courseSel"></select></label><button type="button" class="ghost small dispbtn" popovertarget="dispPop" title="Display settings: font, text size, contrast"><span aria-hidden="true" class="aa">Aa</span> Display</button><div popover id="dispPop" class="disp"></div><button type="button" class="ghost small helpbtn" popovertarget="helpPop">Help</button><div popover id="helpPop" class="disp helppop" role="dialog" aria-labelledby="helpT">'+HELP_HTML+'</div><div class="savebox"><span id="status"></span><span id="cloud"></span></div></header><div id="bannerSlot"></div><div class="shell'+(ui.railMin?' rmin':'')+'" id="shell"><nav class="rail" id="tabs" aria-label="Places"></nav><main id="main" tabindex="-1"></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div><div id="modal"></div>';
 }
 function renderCourses(){
   var cs=$('#courseSel');if(!cs)return;
@@ -858,36 +858,41 @@ document.addEventListener('keydown',function(e){if(!e.altKey||e.ctrlKey||e.metaK
 /* ================= bank tab ================= */
 function opts(list,sel,allLabel){return '<option value="">'+esc(allLabel)+'</option>'+list.map(function(x){return '<option value="'+esc(x)+'"'+(sel===x?' selected':'')+'>'+esc(x)+'</option>';}).join('');}
 function typeOpts(sel,allLabel){return '<option value="">'+allLabel+'</option>'+TYPE_ORDER.map(function(t){return '<option value="'+t+'"'+(sel===t?' selected':'')+'>'+TYPES[t]+'</option>';}).join('');}
-/* Filters in her order (2026-11-28): search, unit, section, topic, subtopic always; behind "More filters" type, points, month, year, cluster,
+/* Filters in her order (2026-11-28): search, unit, section, topic, subtopic always; behind "+ Add a filter" type, points, month, year, cluster,
    standard, bank (then source and her own fields). Needs attention is a Question bank filter only (not while picking). */
-var MORE_F=['need','type','points','month','year','cluster','std','bank','source'];
+var F_ID={need:'fneed',type:'fy',points:'fpts',month:'fmo',year:'fyr',cluster:'fcl',std:'fs',bank:'fb',source:'fsrc'};
 var F_LABEL={crs:'Course',q:'Search',unit:'Unit',section:'Section',topic:'Topic',std:'Standard',bank:'Bank',type:'Type',points:'Points',year:'Year',month:'Month',cluster:'Cluster',sub:'Subtopic',source:'Source',need:'Needs attention'};
 function fLabels(){var o=Object.assign({},F_LABEL);if(picking())delete o.need;else delete o.crs;shownFields().forEach(function(f){o['x:'+f.id]=f.label;});return o;}
-function fValue(k,v){if(v==='__none')return '(none)';if(k==='bank'&&String(v).indexOf('team:')===0){var tb=teamById(v.slice(5));return tb?tb.name:'Team bank';}if(k==='need')return needLabel(v);if(k==='crs')return v==='__any'?'Any course':v;if(k==='type')return TYPES[v]||v;if(k==='month')return monthName(v)||v;if(k==='points')return v+(String(v)==='1'?' point':' points');if(k==='q')return '“'+v+'”';return v;}
+function fValue(k,v){if(v==='__none')return '(none)';if(k==='bank'&&String(v).indexOf('team:')===0){var tb=teamById(v.slice(5));return tb?tb.name:'Team bank';}if(k==='bank')return bankShown(v);if(k==='need')return needLabel(v);if(k==='crs')return v==='__any'?'Any course':v;if(k==='type')return TYPES[v]||v;if(k==='month')return monthName(v)||v;if(k==='points')return v+(String(v)==='1'?' point':' points');if(k==='q')return '“'+v+'”';return v;}
 function activeFilters(){return Object.keys(fLabels()).filter(function(k){return ui[k]!==''&&ui[k]!=null;});}
-function moreCount(){return MORE_F.filter(function(k){return k!=='need'||!picking();}).concat(shownFields().map(function(f){return 'x:'+f.id;})).filter(function(k){return ui[k];}).length;}
 var DIF_ORDER=['easy','moderate','medium','difficult','hard'];
 function difRank(v){var i=DIF_ORDER.indexOf(String(v).toLowerCase());return i<0?99:i;}
+/* + Add a filter (her choice 2026-12-02): unit, section, topic, subtopic always show; any other filter shows once she adds it
+   (ui.addF) or while it is set. The menu lists only filters with more than one value here. "Show all filters" = ui.moreF. */
 function moreFilters(){
-  if(!ui.moreF)return '';
-  var yrs=uniq('year'),mos=uniq('month'),pts=uniq('points'),cls=uniq('cluster'),banks=uniq('bank'),srcs=uniq('source');
-  var h='<div class="toolbar morebar" id="moreBar">',all=cq();
+  var yrs=uniq('year'),mos=uniq('month'),pts=uniq('points'),cls=uniq('cluster'),banks=uniq('bank'),srcs=uniq('source'),stds=uniq('standard'),all=cq(),F=[];
+  var add=function(k,label,n,html){F.push({k:k,label:label,n:n,html:html});};
   /* Difficulty (her own field, from the bank files) sits after Points, easiest first (her request 2026-11-29). */
   var dif=shownFields().filter(function(f){return /^difficulty$/i.test(f.label);})[0];
-  function xSel(f){var v=uniqX(f.id),k='x:'+f.id;if(!v.length&&!ui[k])return '';if(f===dif)v=v.slice().sort(function(a,b){return difRank(a)-difRank(b);});return '<select data-xff="'+esc(f.id)+'" aria-label="'+esc(f.label)+'">'+opts(v,ui[k],'All: '+f.label)+(all.some(function(q){return !xval(q,f.id);})?'<option value="__none"'+(ui[k]==='__none'?' selected':'')+'>(no '+esc(f.label)+')</option>':'')+'</select>';}
-  if(!picking())h+='<select id="fneed" aria-label="Needs attention"><option value="">Needs attention: any</option>'+NEEDS.map(function(n){var c=all.filter(function(q){return needs(q,n[0]);}).length;return '<option value="'+n[0]+'"'+(ui.need===n[0]?' selected':'')+(c||ui.need===n[0]?'':' disabled')+'>'+esc(n[1])+' ('+c+')</option>';}).join('')+'</select>';
-  h+='<select id="fy" aria-label="Type">'+typeOpts(ui.type,'All types')+'</select>';
-  if(pts.length)h+='<select id="fpts" aria-label="Points"><option value="">All points</option>'+pts.map(function(n){return '<option value="'+esc(n)+'"'+(String(ui.points)===String(n)?' selected':'')+'>'+esc(fValue('points',n))+'</option>';}).join('')+'</select>';
-  if(dif)h+=xSel(dif);
-  if(mos.length)h+='<select id="fmo" aria-label="Month"><option value="">All months</option>'+mos.map(function(m){return '<option value="'+esc(m)+'"'+(ui.month===m?' selected':'')+'>'+esc(monthName(m)||m)+'</option>';}).join('')+'</select>';
-  if(yrs.length)h+='<select id="fyr" aria-label="Year"><option value="">All years</option>'+yrs.map(function(y){return '<option value="'+esc(y)+'"'+(String(ui.year)===String(y)?' selected':'')+'>'+esc(y)+'</option>';}).join('')+'</select>';
-  if(cls.length)h+='<select id="fcl" aria-label="Cluster">'+opts(cls,ui.cluster,'All clusters')+'</select>';
-  h+='<select id="fs" aria-label="Standard">'+opts(uniq('standard'),ui.std,'All standards')+'</select>';
+  function xSel(f){var v=uniqX(f.id),k='x:'+f.id;if(f===dif)v=v.slice().sort(function(a,b){return difRank(a)-difRank(b);});var none=all.some(function(q){return !xval(q,f.id);});
+    add(k,f.label,v.length+(none?1:0),'<select data-xff="'+esc(f.id)+'" aria-label="'+esc(f.label)+'">'+opts(v,ui[k],'Any '+f.label.toLowerCase())+(none?'<option value="__none"'+(ui[k]==='__none'?' selected':'')+'>(no '+esc(f.label)+')</option>':'')+'</select>');}
+  if(!picking())add('need','Needs attention',NEEDS.length,'<select id="fneed" aria-label="Needs attention"><option value="">Needs attention: any</option>'+NEEDS.map(function(n){var c=all.filter(function(q){return needs(q,n[0]);}).length;return '<option value="'+n[0]+'"'+(ui.need===n[0]?' selected':'')+(c||ui.need===n[0]?'':' disabled')+'>'+esc(n[1])+' ('+c+')</option>';}).join('')+'</select>');
+  add('type','Type',uniq('type').length,'<select id="fy" aria-label="Type">'+typeOpts(ui.type,'Any type')+'</select>');
+  add('points','Points',pts.length,'<select id="fpts" aria-label="Points"><option value="">Any points</option>'+pts.map(function(n){return '<option value="'+esc(n)+'"'+(String(ui.points)===String(n)?' selected':'')+'>'+esc(fValue('points',n))+'</option>';}).join('')+'</select>');
+  if(dif)xSel(dif);
+  add('month','Month',mos.length,'<select id="fmo" aria-label="Month"><option value="">Any month</option>'+mos.map(function(m){return '<option value="'+esc(m)+'"'+(ui.month===m?' selected':'')+'>'+esc(monthName(m)||m)+'</option>';}).join('')+'</select>');
+  add('year','Year',yrs.length,'<select id="fyr" aria-label="Year"><option value="">Any year</option>'+yrs.map(function(y){return '<option value="'+esc(y)+'"'+(String(ui.year)===String(y)?' selected':'')+'>'+esc(y)+'</option>';}).join('')+'</select>');
+  add('cluster','Cluster',cls.length,'<select id="fcl" aria-label="Cluster">'+opts(cls,ui.cluster,'Any cluster')+'</select>');
+  add('std','Standard',stds.length,'<select id="fs" aria-label="Standard">'+opts(stds,ui.std,'Any standard')+'</select>');
   var tbs=teams().filter(function(b){return teamQs(b).some(function(q){return inCourse(q,state.course);});});
-  if(banks.length>1||tbs.length)h+='<select id="fb" aria-label="Bank">'+opts(banks,ui.bank,'All banks')+(tbs.length?'<optgroup label="Team banks">'+tbs.map(function(b){return '<option value="team:'+esc(b.id)+'"'+(ui.bank==='team:'+b.id?' selected':'')+'>'+esc(b.name)+'</option>';}).join('')+'</optgroup>':'')+'</select>';
-  if(srcs.length)h+='<select id="fsrc" aria-label="Source">'+opts(srcs,ui.source,'All sources')+'</select>';
-  shownFields().forEach(function(f){if(f!==dif)h+=xSel(f);});
-  return h+'</div>';
+  add('bank','Bank',banks.length+tbs.length,'<select id="fb" aria-label="Bank">'+'<option value="">Any bank</option>'+banks.map(function(b){return '<option value="'+esc(b)+'"'+(ui.bank===b?' selected':'')+'>'+esc(bankShown(b))+'</option>';}).join('')+(tbs.length?'<optgroup label="Team banks">'+tbs.map(function(b){return '<option value="team:'+esc(b.id)+'"'+(ui.bank==='team:'+b.id?' selected':'')+'>'+esc(b.name)+'</option>';}).join('')+'</optgroup>':'')+'</select>');
+  add('source','Source',srcs.length,'<select id="fsrc" aria-label="Source">'+opts(srcs,ui.source,'Any source')+'</select>');
+  shownFields().forEach(function(f){if(f!==dif)xSel(f);});
+  var on=function(f){return ui.moreF?f.n>0||ui[f.k]:ui[f.k]||(ui.addF||[]).indexOf(f.k)>=0;};
+  var shown=F.filter(on),left=F.filter(function(f){return !on(f)&&f.n>1;});
+  if(!shown.length&&!left.length&&!ui.moreF)return '';
+  return '<div class="toolbar morebar" id="moreBar">'+shown.map(function(f){return f.html;}).join('')+
+    '<select id="addF" class="addf" aria-label="Add a filter"><option value="">+ Add a filter</option>'+left.map(function(f){return '<option value="'+esc(f.k)+'">'+esc(f.label)+'</option>';}).join('')+(left.length?'<option value="__all">Show all filters</option>':'')+(ui.moreF?'<option value="__few">Show fewer filters</option>':'')+'</select></div>';
 }
 function chipsHtml(){var a=activeFilters();if(!a.length)return '';
   return '<div class="chips" aria-label="Active filters">'+a.map(function(k){return '<button type="button" class="chip" data-unf="'+k+'" aria-label="Remove filter '+esc(fLabels()[k])+': '+esc(fValue(k,ui[k]))+'"><span>'+esc(fLabels()[k])+':</span> '+esc(fValue(k,ui[k]))+' <span aria-hidden="true">✕</span></button>';}).join('')+'<button type="button" class="small ghost" id="clearF">Clear filters</button></div>';}
@@ -932,7 +937,7 @@ function qCard(q){
   else if(q.answer)body+='<div class="keyline">'+(q.type==='es'?'Key notes':'Answer')+': '+(isHtmlAns(q.answer)?'<div class="qbody">'+ansHtml(q.answer)+'</div>':'<b>'+esc(q.answer)+'</b>')+'</div>';
   if(q.notes)body+='<div class="mynote"><b>My note:</b> '+textToHtml(q.notes)+'</div>';
   body=picFont(body);
-  var meta='<span class="badge '+q.type+'">'+TYPES[q.type]+'</span>'+(picking()&&!inCourse(q,state.course)?'<span class="tag" title="From another course">'+esc(coursesOf(q)[0]||(q.ownerCourses||[])[0]||'Another course')+'</span>':'')+(pl(q).unit||pl(q).section?'<span class="tag unit">'+esc([pl(q).unit&&(/^\d/.test(pl(q).unit)?(unitsOf(q).length>1?'Units ':'Unit ')+unitsOf(q).join(', '):pl(q).unit),pl(q).section&&(/^\d/.test(pl(q).section)?'Sec '+pl(q).section:pl(q).section)].filter(Boolean).join(' · '))+'</span>':'')+(q.bank&&!browsing()?'<span class="tag" title="Bank">'+esc(q.bank)+'</span>':'')+teamsOf(q).map(function(b){return '<span class="tag team" title="In this team bank">'+esc(b.name)+'</span>';}).join('')+(q.owner?'<span class="tag shared" title="Shared by a colleague. Only they can change it; Copy to mine makes your own version.">Shared by '+esc(q.ownerName||'a colleague')+'</span>':q.visibility==='public'?'<span class="tag pub" title="Everyone with an account on this site can see and use it">Public</span>':'')+(coursesOf(q).length>1?'<span class="tag also" title="This question is shared: editing it changes it in every course">Also in '+esc(coursesOf(q).filter(function(c){return c!==state.course;}).join(', '))+'</span>':'')+(q.topic?'<span class="tag" title="Topic">'+esc(q.topic)+'</span>':'')+(q.source?'<span class="tag src" title="Source">'+esc(q.source)+'</span>':'')+(q.subtopic?'<span class="tag" title="Subtopic">'+esc(q.subtopic)+'</span>':'')+(q.standard?'<span title="Standard">'+esc(q.standard)+'</span>':'')+(q.cluster?'<span title="Cluster">'+esc(q.cluster)+'</span>':'')+(q.nyStd?'<span title="Old NY standard">NY '+esc(q.nyStd)+'</span>':'')+shownFields().map(function(f){var v=xval(q,f.id);return v?'<span class="tag mine" title="'+esc(f.label)+'">'+esc(f.label)+': '+esc(v)+'</span>':'';}).join('')+(examLabel(q)?'<span class="tag exam" title="Exam and question number">'+esc(examLabel(q))+'</span>':'')+(q.ref?'<span title="Reference">'+esc(q.ref)+'</span>':'')+'<span>'+ptsLabel(q.points)+'</span>';
+  var meta='<span class="badge '+q.type+'">'+TYPES[q.type]+'</span>'+(picking()&&!inCourse(q,state.course)?'<span class="tag" title="From another course">'+esc(coursesOf(q)[0]||(q.ownerCourses||[])[0]||'Another course')+'</span>':'')+(pl(q).unit||pl(q).section?'<span class="tag unit">'+esc([pl(q).unit&&(/^\d/.test(pl(q).unit)?(unitsOf(q).length>1?'Units ':'Unit ')+unitsOf(q).join(', '):pl(q).unit),pl(q).section&&(/^\d/.test(pl(q).section)?'Sec '+pl(q).section:pl(q).section)].filter(Boolean).join(' · '))+'</span>':'')+(q.bank&&!browsing()?'<span class="tag" title="Bank: '+esc(q.bank)+'">'+esc(bankShown(q.bank))+'</span>':'')+teamsOf(q).map(function(b){return '<span class="tag team" title="In this team bank">'+esc(b.name)+'</span>';}).join('')+(q.owner?'<span class="tag shared" title="Shared by a colleague. Only they can change it; Copy to mine makes your own version.">Shared by '+esc(q.ownerName||'a colleague')+'</span>':q.visibility==='public'?'<span class="tag pub" title="Everyone with an account on this site can see and use it">Public</span>':'')+(coursesOf(q).length>1?'<span class="tag also" title="This question is shared: editing it changes it in every course">Also in '+esc(coursesOf(q).filter(function(c){return c!==state.course;}).join(', '))+'</span>':'')+(q.topic?'<span class="tag" title="Topic">'+esc(q.topic)+'</span>':'')+(q.source?'<span class="tag src" title="Source">'+esc(q.source)+'</span>':'')+(q.subtopic?'<span class="tag" title="Subtopic">'+esc(q.subtopic)+'</span>':'')+(q.standard?'<span title="Standard">'+esc(q.standard)+'</span>':'')+(q.cluster?'<span title="Cluster">'+esc(q.cluster)+'</span>':'')+(q.nyStd?'<span title="Old NY standard">NY '+esc(q.nyStd)+'</span>':'')+shownFields().map(function(f){var v=xval(q,f.id);return v?'<span class="tag mine" title="'+esc(f.label)+'">'+esc(f.label)+': '+esc(v)+'</span>':'';}).join('')+(examLabel(q)?'<span class="tag exam" title="Exam and question number">'+esc(examLabel(q))+'</span>':'')+(q.ref?'<span title="Reference">'+esc(q.ref)+'</span>':'')+'<span>'+ptsLabel(q.points)+'</span>';
   return '<li class="qcard'+(isSel(q.id)?' on':'')+'"><label class="pick" title="Put on the '+dname()+'"><input type="checkbox" data-pick="'+q.id+'"'+(isSel(q.id)?' checked':'')+' aria-label="Put on the '+dname()+': '+esc(plainQ(q).t.slice(0,80))+'"></label><div><div class="qmeta">'+meta+'</div>'+body+'</div><div class="qactions">'+(picking()?((!q.owner||q.canEdit)?'<button class="small ghost" data-edit="'+q.id+'">Edit</button>':'')+(q.owner?'<button class="small ghost" data-dup="'+q.id+'" title="Make your own copy to change; the original stays as it was">Copy to mine</button>':''):q.owner?(q.canEdit?'<button class="small ghost" data-edit="'+q.id+'" title="You’re an editor of its team bank">Edit</button>':'')+'<button class="small ghost" data-dup="'+q.id+'">Copy to mine</button><button class="small ghost" data-del="'+q.id+'" title="Take it out of '+esc(state.course)+' (it stays shared)">Remove</button>':'<button class="small ghost" data-edit="'+q.id+'">Edit</button>'+(sharing()?'<button class="small ghost" data-share="'+q.id+'">Share</button>':'')+'<button class="small ghost" data-dup="'+q.id+'">Copy</button><button class="small ghost" data-del="'+q.id+'">Delete</button>')+'</div></li>';
 }
 function renderBank(){_renderBank();showPlace();}
@@ -991,7 +996,7 @@ function _renderBrowse(){
   var inSel=function(qs){return qs.filter(function(q){return isSel(q.id);}).length;};
   if(!bk){
     main.innerHTML='<div class="br-top">'+crumbs(['All banks'])+crsSelect()+'<span class="spacer"></span>'+onLine+'</div><div class="br-cards">'+all.map(function(b){var n=inSel(b.qs);
-      return '<button class="br-card'+(b.team?' team':'')+'" data-brbank="'+esc(b.key)+'"><b>'+esc(b.name)+'</b><span>'+plural(b.qs.length,'question')+(n?' · <em>'+n+' on the '+dname()+'</em>':'')+'</span>'+(b.team?'<span class="tag team">Team bank</span>':b.who?'<span class="tag shared">Shared by '+esc(b.who)+'</span>':'')+'</button>';}).join('')+'</div>';
+      return '<button class="br-card'+(b.team?' team':'')+'" data-brbank="'+esc(b.key)+'"><b>'+esc(b.team?b.name:bankShown(b.name))+'</b><span>'+plural(b.qs.length,'question')+(n?' · <em>'+n+' on the '+dname()+'</em>':'')+'</span>'+(b.team?'<span class="tag team">Team bank</span>':b.who?'<span class="tag shared">Shared by '+esc(b.who)+'</span>':'')+'</button>';}).join('')+'</div>';
   }else if(!ui.brUnit&&!flat){
     main.innerHTML='<div class="br-top">'+crumbs(['All banks',bk.name])+'<span class="spacer"></span>'+onLine+'</div><div class="card br-tree">'+natSort(Object.keys(units)).map(function(u){
       var secs=natSort(Object.keys(units[u])),uq=[].concat.apply([],secs.map(function(x){return units[u][x];})),n=inSel(uq);
@@ -1018,16 +1023,17 @@ function _renderBrowse(){
 function _renderBank(){
   var main=$('#main');
   if(!(picking()?state.questions:cq()).length){
-    main.innerHTML='<div class="empty"><b>No '+esc(state.course)+' questions yet</b>Bring them in from ExamView banks (.bnk), a Word test (.docx), a PDF, a spreadsheet, or by pasting text, or write them one at a time.<div class="actions" style="justify-content:center;margin-top:14px"><button class="primary" id="goImport">Import questions</button><button id="newQ">+ New question</button></div></div>';
+    main.innerHTML='<div class="empty"><b>No '+esc(state.course)+' questions yet</b>Bring them in from ExamView banks (.bnk), a Word test (.docx), a PDF, bank files (.json), or by pasting text, or write them one at a time.<div class="actions" style="justify-content:center;margin-top:14px"><button class="primary" id="goImport">Import questions</button><button id="newQ">+ New question</button></div></div>';
     $('#newQ').onclick=function(){openEditor(null);};$('#goImport').onclick=function(){go('io','import');};return;
   }
   var banks=uniq('bank');
-  var mc=moreCount();
-  facetOn=true;main.innerHTML='<div class="toolbar"><input type="search" id="fq" placeholder="Search questions…" aria-label="Search questions" value="'+esc(ui.q)+'">'+crsSelect()+unitSelect('fu',ui.unit,'All units')+unitSelect('fsec',ui.section,'All sections','section')+'<select id="ft" aria-label="Topic">'+opts(uniq('topic'),ui.topic,'All topics')+'</select>'+(uniq('subtopic').length?'<select id="fsub" aria-label="Subtopic">'+opts(uniq('subtopic'),ui.sub,'All subtopics')+'</select>':'')+'<button type="button" class="ghost" id="moreF" aria-expanded="'+(ui.moreF?'true':'false')+'" aria-controls="moreBar">More filters'+(mc?' <span class="count">'+mc+'</span>':'')+'</button><span class="spacer"></span>'+(picking()?'':'<button type="button" class="ghost" id="cleanBtn">Check &amp; clean up</button><button class="primary" id="newQ">+ New question</button>')+'</div>'+moreFilters()+'<div id="chips"></div>'+listBlock()+'';
+  facetOn=true;main.innerHTML='<div class="toolbar"><input type="search" id="fq" placeholder="Search questions…" aria-label="Search questions" value="'+esc(ui.q)+'">'+crsSelect()+unitSelect('fu',ui.unit,'Any unit')+unitSelect('fsec',ui.section,'Any section','section')+'<select id="ft" aria-label="Topic">'+opts(uniq('topic'),ui.topic,'Any topic')+'</select>'+(uniq('subtopic').length?'<select id="fsub" aria-label="Subtopic">'+opts(uniq('subtopic'),ui.sub,'Any subtopic')+'</select>':'')+'<span class="spacer"></span>'+(picking()?'':'<button type="button" class="ghost" id="cleanBtn">Check &amp; clean up</button><button class="primary" id="newQ">+ New question</button>')+'</div>'+moreFilters()+'<div id="chips"></div>'+listBlock()+'';
   facetOn=false;
   // a filter change redraws the menus so the others narrow; focus goes back to the menu just changed
   var refilter=function(el){var sel=el.id?'#'+el.id:'[data-xff="'+el.dataset.xff+'"]';renderBank();var b=$(sel);if(b)b.focus();};
-  $('#moreF').onclick=function(){ui.moreF=!ui.moreF;saveUi();renderBank();var b=$('#moreF');if(b)b.focus();};
+  if($('#addF'))$('#addF').onchange=function(){var k=this.value;if(!k)return;
+    if(k==='__all')ui.moreF=true;else if(k==='__few'){ui.moreF=false;ui.addF=[];}else ui.addF=(ui.addF||[]).concat([k]);
+    saveUi();renderBank();var f=k.indexOf('x:')?$('#'+F_ID[k]):$('[data-xff="'+k.slice(2)+'"]');(f||$('#addF')||$('#fq')).focus();};
   $('#fq').oninput=function(){ui.q=this.value;ui.limit=40;saveUi();drawList();};
   if($('#fb'))$('#fb').onchange=function(){ui.bank=this.value;ui.limit=40;saveUi();refilter(this);};
   if($('#fcrs'))$('#fcrs').onchange=function(){ui.crs=this.value;ui.limit=40;saveUi();refilter(this);};
@@ -1046,9 +1052,9 @@ var pickAnchor=null;
 function drawList(){
   var list=sortList(filtered()),on=list.filter(function(q){return isSel(q.id);}).length;
   var ch=$('#chips');if(ch){ch.innerHTML=chipsHtml();
-    $$('[data-unf]',ch).forEach(function(b){b.onclick=function(){ui[b.dataset.unf]='';ui.limit=40;saveUi();renderBank();var f=$('#fq');if(f)f.focus();};});
-    if($('#clearF'))$('#clearF').onclick=function(){activeFilters().forEach(function(k){ui[k]='';});ui.limit=40;saveUi();renderBank();var f=$('#fq');if(f)f.focus();};
-    var mb=$('#moreF'),mc=moreCount();if(mb)mb.innerHTML='More filters'+(mc?' <span class="count">'+mc+'</span>':'');}
+    $$('[data-unf]',ch).forEach(function(b){b.onclick=function(){ui[b.dataset.unf]='';ui.addF=(ui.addF||[]).filter(function(k){return k!==b.dataset.unf;});ui.limit=40;saveUi();renderBank();var f=$('#fq');if(f)f.focus();};});
+    if($('#clearF'))$('#clearF').onclick=function(){activeFilters().forEach(function(k){ui[k]='';});ui.addF=[];ui.limit=40;saveUi();renderBank();var f=$('#fq');if(f)f.focus();};
+  }
   $('#subbar').innerHTML='<span>Showing '+list.length+(browsing()?'':' of '+pickQ().length)+'</span><span>·</span><span id="onCount">'+state.selected.length+' on the '+dname()+'</span><label class="sortby">Sort <select id="fsort"><option value="bank"'+(ui.sort==='bank'?' selected':'')+'>Bank order</option><option value="new"'+(ui.sort==='new'?' selected':'')+'>Newest added first</option><option value="examnew"'+(ui.sort==='examnew'?' selected':'')+'>Exam date, newest first</option><option value="exam"'+(ui.sort==='exam'?' selected':'')+'>Exam date, oldest first</option><option value="std"'+(ui.sort==='std'?' selected':'')+'>Standard</option><option value="unit"'+(ui.sort==='unit'?' selected':'')+'>Unit, then section</option></select></label>'+(list.length?'<span class="spacer"></span>'+(picking()?'<span class="hint">Click a question to see all of it. Tick its box (or press Space) to add it; Shift-tick adds a run. To delete or change many at once, use <button class="linkbtn" id="toBank">Question bank</button>.</span>':'<span id="unitBox"><button class="small" id="setUnit">Change these '+list.length+'…</button></span>')+'<span class="selbtns"><button class="small" id="selAll"'+(on===list.length?' disabled':'')+' title="Put all '+list.length+' questions shown on the '+dname()+'">Select all</button><button class="small" id="selNone"'+(on?'':' disabled')+' title="Take the questions shown off the '+dname()+'">Deselect all</button></span>':'');
   $('#fsort').onchange=function(){ui.sort=this.value;ui.limit=40;saveUi();drawList();};
   var su=$('#setUnit');if(su)su.onclick=function(){bulkBox(list);};
@@ -1232,6 +1238,7 @@ function unitGuesses(qs){
     if(!q.unit&&u.length===1)g.unit=u[0];if(!q.section&&sc.length===1)g.section=sc[0];if(g.unit||g.section)out.push(g);});
   return out;
 }
+function bankShown(n){return String(n||'').replace(/_/g,' ').replace(/(\d{4})-(\d{4})/g,'$1–$2').replace(/ Bank$/,'');}
 function dname(){return DOC_TYPES[docType()].toLowerCase();}
 function plural(n,one,many){return n+' '+(n===1?one:(many||one+'s'));}
 
@@ -1281,7 +1288,7 @@ function bulkBox(list){
 function openCleanup(){
   var back=document.activeElement;
   function close(){$('#modal').innerHTML='';renderBank();var b=$('#cleanBtn');if(b)b.focus();else if(back&&document.body.contains(back))back.focus();}
-  function show(k){activeFilters().forEach(function(f){ui[f]='';});ui.need=k;ui.moreF=true;ui.limit=40;saveUi();$('#modal').innerHTML='';go('bank','all');}
+  function show(k){activeFilters().forEach(function(f){ui[f]='';});ui.need=k;ui.limit=40;saveUi();$('#modal').innerHTML='';go('bank','all');}
   function fix(kind){
     var qs=cq().filter(own),keys,snap,n=0,msg;
     if(kind==='mixed'){var t=qs.filter(isMixed);keys=['standard','nyStd','cluster'];snap=snapF(t,keys);t.forEach(function(q){if(splitNY(q))n++;});msg='Moved the old NY codes to “Old NY standard” on '+plural(n,'question')+'.';}
@@ -1434,7 +1441,7 @@ function yourBanksCard(bnames,bc){
       var qs=cq().filter(function(q){return q.bank===b&&own(q);}),pub=sharing()&&qs.length&&qs.every(function(q){return q.visibility==='public';});
       var also=state.courses.filter(function(c){return c!==state.course&&qs.some(function(q){return inCourse(q,c);});});
       var crs=state.courses.length>1?'<div class="bm-sec"><span class="lbl">Also use in</span>'+state.courses.filter(function(c){return c!==state.course;}).map(function(c){var n=qs.filter(function(q){return inCourse(q,c);}).length;return '<label><input type="checkbox" data-usein="'+esc(b)+'" value="'+esc(c)+'"'+(n===qs.length?' checked':'')+(n&&n<qs.length?' data-mixed':'')+'> '+esc(c)+'</label>';}).join('')+'<p class="hint">Still one copy: an edit shows up in every course.</p></div>':'';
-      return '<li data-bname="'+esc(b.toLowerCase())+'"'+(many&&!ui.allBanks&&i>=BANKS_SHOWN?' hidden':'')+'><label class="b-name"><input type="checkbox" data-bf value="'+esc(b)+'"><span>'+esc(b)+'</span></label>'+
+      return '<li data-bname="'+esc(b.toLowerCase())+'"'+(many&&!ui.allBanks&&i>=BANKS_SHOWN?' hidden':'')+'><label class="b-name"><input type="checkbox" data-bf value="'+esc(b)+'"><span title="'+esc(b)+'">'+esc(bankShown(b))+'</span></label>'+
         '<small>'+plural(bc[b],'question')+(also.length?' · also in '+esc(also.join(', ')):'')+'</small>'+(pub?'<span class="tag pub">Public</span>':'')+
         '<details class="bmenu" data-bmenu="'+esc(b)+'"'+(ui.bOpen===b?' open':'')+'><summary aria-label="More for '+esc(b)+'">⋯</summary><div class="bm-pop">'+crs+
         (sharing()?'<div class="bm-sec">'+bankPubHtml(b)+'</div>':'')+
@@ -1457,7 +1464,7 @@ function wireBanksCard(){
 }
 function fieldsCard(){
   var fs=myFields();
-  return '<div class="card" id="fieldsCard"><h2>Your own fields</h2><p class="note" style="margin-top:0">Add details the banks don’t have, like DOK or difficulty. They show up when you edit a question (under <b>More details</b>), in <b>More filters</b>, in <b>Change these…</b>, and in backups and bank files. <b>Hide</b> keeps a field’s values but shows it nowhere in the app.</p>'+
+  return '<div class="card" id="fieldsCard"><h2>Your own fields</h2><p class="note" style="margin-top:0">Add details the banks don’t have, like DOK or difficulty. They show up when you edit a question (under <b>More details</b>), in <b>+ Add a filter</b>, in <b>Change these…</b>, and in backups and bank files. <b>Hide</b> keeps a field’s values but shows it nowhere in the app.</p>'+
     (fs.length?'<ul class="banks">'+fs.map(function(f){var n=state.questions.filter(function(q){return xval(q,f.id);}).length;return '<li><span>'+esc(f.label)+' <small>· filled in on '+plural(n,'question')+(f.hidden?' · <b>hidden</b>':'')+'</small></span><button class="small ghost" data-fhide="'+esc(f.id)+'" title="'+(f.hidden?'Show it again in the editor, filters and cards':'Keep its values, but show it nowhere in the app')+'">'+(f.hidden?'Show':'Hide')+'</button><button class="small ghost" data-frename="'+esc(f.id)+'">Rename</button><button class="small ghost" data-fdel="'+esc(f.id)+'">Delete</button></li>';}).join('')+'</ul>':'')+
     '<div class="pickrow"><input type="text" id="newField" placeholder="New field, e.g. DOK" style="flex:1" aria-label="New field name"><button class="small" id="addField">Add field</button></div></div>';
 }
@@ -1760,7 +1767,7 @@ function accSection(){var a=accom(),n=nVersions(),dis=a.on?'':' disabled';
   function sel(k,label,opts,hint){return '<label><span class="lbl">'+label+'</span><select data-acc="'+k+'"'+dis+'>'+opts.map(function(o){return '<option value="'+o[0]+'"'+(String(a[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+(hint?'<span class="hint">'+hint+'</span>':'')+'</label>';}
   return '<div id="accFold">'+
     '<div class="checks"><label><input type="checkbox" data-acc="on"'+(a.on?' checked':'')+'><span>Also print an accommodated copy<small>Same questions and answer order as its version, so that version’s answer key works for it. Nothing on the student’s copy says “accommodated”.</small></span></label></div>'+
-    '<div class="fields acc-fields">'+
+    '<div class="fields acc-fields'+(a.on?'':' off')+'">'+
     '<div class="row">'+sel('font','Font',[['Atkinson Hyperlegible','Atkinson Hyperlegible'],['OpenDyslexic','OpenDyslexic'],['','Same as the document']])+sel('size','Text size',[['','Same as the document'],['l','Large (14 pt)'],['xl','Extra large (18 pt)']])+'</div>'+
     '<div class="row">'+sel('perPage','Questions per page',[[0,'As many as fit'],[1,'1 per page'],[2,'2 per page']],docType()==='lesson'?'Lessons keep their own layout.':'')+(n>1?sel('version','Make it from',Array.apply(null,Array(n)).map(function(_,v){return [v,'Version '+LETTERS[v]];})):'<span></span>')+'</div>'+
     '<div class="checks"><label><input type="checkbox" data-acc="spacing"'+(a.spacing?' checked':'')+dis+'><span>Extra spacing<small>More space between lines, answer choices and questions.</small></span></label></div>'+
@@ -2159,13 +2166,13 @@ function refDocs(c){return (c===state.course?[{id:'',name:'The document you’re
 function topicsCard(){
   var c=state.course,docs=refDocs(c),doc=docs.filter(function(d){return d.id===ui.refDoc;})[0]||docs[0];
   var U=topicRows(c,doc?doc.selected||[]:[]),pts=function(p){return Math.round(p*100)/100;},reg=regentsCourse(c);
-  // a Regents course: NG questions, NG points, All questions; any other course: Questions, Points
+  // a Regents course: Next Gen questions, Next Gen points, All questions; any other course: Questions, Points
   var nums=function(x,t){return (reg?[x.ng,pts(x.p),x.n]:[x.n,pts(x.p)]).map(function(v){return '<'+t+' class="c">'+v+'</'+t+'>';}).join('');};
-  var h='<h2>By topic</h2><p class="note" style="margin-top:0">Every topic and subtopic in '+esc(c)+', by unit and section'+(reg?'. <b>NG</b> counts Next Generation questions, <b>All</b> counts every question':'')+'. Type <b>how many</b> questions you want from a subtopic, then <b>Add these questions</b>: they’re picked at random from the ones not on your '+esc(dname())+' yet. Click a subtopic to choose them yourself.</p>'+
+  var h='<h2>By topic</h2><p class="note" style="margin-top:0">Every topic and subtopic in '+esc(c)+', by unit and section'+(reg?'. <b>Next Gen</b> counts Next Generation questions, <b>All</b> counts every question':'')+'. Type <b>how many</b> questions you want from a subtopic, then <b>Add these questions</b>: they’re picked at random from the ones not on your '+esc(dname())+' yet. Click a subtopic to choose them yourself.</p>'+
     '<div class="tp-add" id="tpAdd" aria-live="polite"></div>'+
     '<div class="actions">'+(docs.length?'<label><span class="lbl">On document</span> <select id="refDoc">'+docs.map(function(d){return '<option value="'+esc(d.id)+'"'+(d===doc?' selected':'')+'>'+esc(d.name||'Untitled')+'</option>';}).join('')+'</select></label>':'')+'</div>';
   if(!U.length)return h+'<p class="note">No questions in '+esc(c)+' yet.</p>';
-  return h+'<div class="ref-wrap"><table class="reftbl"><thead><tr><th class="c">Section</th><th class="fit">Topic</th><th class="fit">Subtopic</th>'+(reg?'<th class="c">NG questions</th><th class="c">NG points</th><th class="c">All questions</th>':'<th class="c">Questions</th><th class="c">Points</th>')+'<th class="r fit">On document</th><th class="c fit">How many?</th></tr></thead>'+
+  return h+'<div class="ref-wrap"><table class="reftbl"><thead><tr><th class="c">Section</th><th class="fit">Topic</th><th class="fit">Subtopic</th>'+(reg?'<th class="c">Next Gen questions</th><th class="c">Next Gen points</th><th class="c">All questions</th>':'<th class="c">Questions</th><th class="c">Points</th>')+'<th class="r fit">On document</th><th class="c fit">How many?</th></tr></thead>'+
     U.map(function(u){return '<tbody><tr class="ref-u"><th colspan="3">'+(u.unit==='__none'?'No unit':'Unit '+esc(u.unit))+'</th>'+nums(u,'th')+'<th class="r">'+(u.d||'')+'</th><th></th></tr>'+
       u.rows.map(function(r){return '<tr'+(r.d?' class="ref-on"':'')+'><td class="c">'+esc(r.sec||'—')+'</td><td class="fit">'+esc(r.topic||'(no topic)')+'</td><td class="fit">'+(r.sub||r.topic?'<button class="linkbtn" data-ref="'+esc(JSON.stringify([u.unit==='__none'?'':u.unit,r.sec,r.topic,r.sub]))+'" title="Find these questions on 1 Pick questions">'+esc(r.sub||'(no subtopic)')+'</button>':'—')+'</td>'+nums(r,'td')+'<td class="r">'+(r.d||'')+'</td>'+tnCell(u.unit,r)+'</tr>';}).join('')+'</tbody>';}).join('')+'</table></div>';
 }

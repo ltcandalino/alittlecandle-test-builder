@@ -77,7 +77,7 @@ describe('needs attention', () => {
     await page.evaluate(() => { window.__tb.ui().moreF = true; window.__tb.render(); });
     const ids = sel => page.$$eval(sel + ' > select, ' + sel + ' > input', e => e.map(x => x.id));
     assert.deepEqual(await ids('#main .toolbar:not(.morebar)'), ['fq', 'fu', 'fsec', 'ft', 'fsub']);
-    assert.deepEqual((await ids('#moreBar')).filter(Boolean), ['fy', 'fpts', 'fmo', 'fyr', 'fcl', 'fs', 'fb', 'fsrc'], 'Source last');
+    assert.deepEqual((await ids('#moreBar')).filter(i => i && i !== 'addF'), ['fy', 'fpts', 'fmo', 'fyr', 'fcl', 'fs', 'fb', 'fsrc'], 'Source last');
     await page.selectOption('#fs', 'A.2');
     assert.equal(await page.$$eval('#qlist .qrow', e => e.length), 1);
     await page.click('#clearF');

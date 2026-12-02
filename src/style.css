@@ -174,8 +174,8 @@ sup,sub{font-size:.7em;line-height:0}
 .tfpick{display:flex;gap:10px}
 .tfpick label{display:flex;gap:7px;align-items:center;border:1px solid var(--line2);border-radius:8px;padding:8px 14px;cursor:pointer}
 .tfpick label.on{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);opacity:0;background:#1d2125;color:#fff;padding:10px 16px;border-radius:9px;font-size:13.5px;transition:all .2s;z-index:30;max-width:90vw;pointer-events:none}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast{position:fixed;right:16px;top:calc(var(--toph,56px) + 12px);transform:translateY(-12px);opacity:0;background:#1d2125;color:#fff;padding:10px 16px;border-radius:9px;font-size:13.5px;transition:all .2s;z-index:30;max-width:min(360px,90vw);pointer-events:none}
+.toast.show{opacity:1;transform:none}
 .toast button{pointer-events:auto;color:#1d2125;background:#fff}
 .import-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
 @media (max-width:900px){.import-grid{grid-template-columns:minmax(0,1fr)}}
@@ -528,7 +528,7 @@ details.fold[open]>summary{margin-bottom:12px}
 .e-courses{border:0;margin:0;padding:0;min-width:0;display:flex;flex-wrap:wrap;gap:2px 12px}
 .e-courses legend{padding:0;margin-bottom:4px}
 .e-courses label{display:flex;gap:6px;align-items:center;font-weight:400}
-.tag.also{border-style:dashed}
+.tag.also{border:1px solid var(--line2);background:transparent}
 /* Change these… (bulk edit), Check & clean up, her own fields, bank files */
 .bulkbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--ink,#222)}
 .bulkbox label{display:flex;gap:6px;align-items:center}
@@ -740,3 +740,9 @@ details.card.fold>summary:hover h2{color:var(--accent)}
 .sel .bm-pop .picsz{width:100%}
 .sel li>span:last-child{display:flex;gap:4px;align-items:center}
 .sel .t:has(.exc){display:block;-webkit-line-clamp:none}
+.acc-fields.off{opacity:.5}
+.addf{color:var(--accent);font-weight:600}
+/* skip link for keyboard users: shows when it has focus (2026-12-02) */
+.skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--panel);color:var(--accent);padding:8px 14px;border-radius:8px;border:1px solid var(--line2);font-weight:600}
+.skip:focus{top:12px}
+#main:focus{outline:none}
