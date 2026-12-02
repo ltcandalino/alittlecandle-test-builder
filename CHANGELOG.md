@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-01
+
 ### Changed
 - Faster picking on **1 Pick questions**: each question is one short row (its first two lines, a small picture, unit and section, subtopic, points, difficulty), so about a dozen fit on a screen. Click a row to see the whole question on the right; tick its box, press Space or use the button above it to put it on your document. ↑ ↓ move between rows, Enter opens the editor.
 - A bar along the bottom of 1 Pick questions shows what's on your document so far: questions, points, multiple choice and written, with **Next: 2 Set up**.
