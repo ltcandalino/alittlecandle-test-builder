@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-01
+
 ### Changed
 - Filters: **unit, section, topic and subtopic** stay on the page; everything else comes from **+ Add a filter**, which lists only the filters that have more than one choice in your course (**Show all filters** puts them all out). A filter you've set shows as a chip; taking it off puts it back in the menu. Menus say **Any unit**, **Any type**, **Any difficulty**…
 - Bank names read easier: *Geometry_NG_2024-2026* shows as *Geometry NG 2024–2026* (the bank and its files keep the real name). By topic says **Next Gen** instead of NG.
