@@ -19,6 +19,7 @@ account on your website can use it.
 
 The bank's questions get a **Public** tag in the question bank. To stop sharing, click **Public · make private** in the same menu.
 Your colleagues' copies disappear the next time their app syncs. **Undo** works right after either change.
+Opening an updated bank file for the bank later keeps it as you set it: public questions stay public, private ones stay private.
 
 You can also change one question: **Edit → More details → Who can see it**.
 

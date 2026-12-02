@@ -1479,12 +1479,13 @@ function importBankData(list){
     qs.forEach(function(q){
       var i=byId[q.id],rk=q.ref&&q.bank+'\u0001'+q.ref;
       if(i==null&&!(rk&&refN[rk]===1&&fileN[rk]===1))coursesOf(q).some(function(c){var kc=sameKey(q,c);if(crsN[kc]===1&&fileC[kc]===1&&plain(q.html||'').trim()&&byId[q.id]==null){var j=byCrs[kc];if(usedH[j]||!q.ref&&state.questions[j].ref)return false;usedH[j]=1;rk=null;i=j;var h=state.questions[i];q.id=h.id;
-        (ex?['source','notes']:['unit','section','source','notes']).forEach(function(k){if(h[k]&&!q[k])q[k]=h[k];});if(h.extra)q.extra=Object.assign({},q.extra||{},h.extra);if(h.visibility)q.visibility=h.visibility;return true;}return false;});
+        (ex?['source','notes']:['unit','section','source','notes']).forEach(function(k){if(h[k]&&!q[k])q[k]=h[k];});if(h.extra)q.extra=Object.assign({},q.extra||{},h.extra);return true;}return false;});
       if(i==null&&rk&&refN[rk]===1&&fileN[rk]===1){i=byRef[rk];var h=state.questions[i];q.id=h.id;
         (ex?['source','notes']:['unit','section','source','notes']).forEach(function(k){if(h[k]&&!q[k])q[k]=h[k];}); // her own sorting stays unless the file sets it; topics and standards come from the file
-        if(h.extra)q.extra=Object.assign({},q.extra||{},h.extra);if(h.visibility)q.visibility=h.visibility;}
+        if(h.extra)q.extra=Object.assign({},q.extra||{},h.extra);}
       if(i==null){state.questions.push(q);byId[q.id]=state.questions.length-1;added++;return;}
-      var have=state.questions[i];setCourses(q,coursesOf(have).filter(function(c){return fc.indexOf(c)<0;}).concat(coursesOf(q)));
+      var have=state.questions[i];if(have.visibility)q.visibility=have.visibility;else delete q.visibility; // public or private stays as she set it
+      setCourses(q,coursesOf(have).filter(function(c){return fc.indexOf(c)<0;}).concat(coursesOf(q)));
       if(JSON.stringify(have)===JSON.stringify(q)){same++;return;}
       state.questions[i]=q;updated++;
     });

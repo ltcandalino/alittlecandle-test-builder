@@ -367,6 +367,17 @@ describe('bank files', () => {
     assert.deepEqual([r.noCrs, r.into], [['AP Calculus'], 1]);
     assert.match(r.msg, /A course you don’t have:<\/b> “AP Calculus”\. 1 question went into Algebra 1 instead/);
   });
+  test('opening a bank file again keeps each question public or private as she set it (2026-12-02)', async () => {
+    await reset();
+    const r = await page.evaluate(() => { const T = window.__tb, f = T.fn, c = T.state.course;
+      const file = qs => [{ name: 'Pub_Bank.json', data: { app: 'test-builder', kind: 'bank', version: 1, courses: [c], questions: qs } }];
+      f.importBankData(file([{ id: 'vp1', type: 'tf', html: 'One', answer: 'T', courses: [c] }, { id: 'vp2', type: 'tf', html: 'Two', answer: 'T', courses: [c], visibility: 'public' }]));
+      T.state.questions.find(q => q.id === 'vp1').visibility = 'public'; delete T.state.questions.find(q => q.id === 'vp2').visibility;
+      f.importBankData(file([{ id: 'vp1', type: 'tf', html: 'One, updated', answer: 'T', courses: [c] }, { id: 'vp2', type: 'tf', html: 'Two, updated', answer: 'T', courses: [c], visibility: 'public' }]));
+      const g = id => T.state.questions.find(q => q.id === id);
+      return [g('vp1').html, g('vp1').visibility, g('vp2').visibility || 'private']; });
+    assert.deepEqual(r, ['One, updated', 'public', 'private']);
+  });
   test('a backup file is not taken as a bank file', async () => {
     await reset();
     const r = await page.evaluate(() => window.__tb.fn.importBankData([{ name: 'backup.json', data: { app: 'test-builder', version: 1, state: { questions: [] } } }]));

@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- Opening an updated bank file no longer makes a public bank private again: questions you already have stay public or private as you set them.
+
 ## [0.43.0] - 2026-12-02
 
 ### Added
