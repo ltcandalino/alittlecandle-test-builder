@@ -43,7 +43,7 @@ The **Format** menu in the print bar (PDF, Word, LaTeX, Print…) chooses what t
 - **PDF**: for now this opens the browser's print window. Choose **Save as PDF** as the printer. A one-click PDF download is coming.
 - **Print…**: the browser's print window, for printing straight to paper.
 
-Downloading saves it in **Saved documents** too, just like printing.
+Downloading records the date on **Documents** too, just like printing.
 
 ## Accommodated copies
 

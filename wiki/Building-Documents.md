@@ -5,7 +5,7 @@ prints). On **Document**, the type and title come first; below them **Versions**
 and **Part directions** are folded, each with a one-line summary of what it's set to. Click one to open it: the preview beside it
 moves to what that section changes. The app remembers which ones you left open.
 
-On **2 Set up › Document**, pick a document type at the top: **Test**, **Quiz**, **Review** or **Lesson**. Every page has the **course name** centered with a bar under it, in bold (reviews and lessons: in bold on the first page only).
+You choose the document type, **Test**, **Quiz**, **Review** or **Lesson**, when you start it on **Documents** (and can change it with **Change** on the line at the top). Every page has the **course name** centered with a bar under it, in bold (reviews and lessons: in bold on the first page only).
 
 **Tests, quizzes, reviews and lessons** have **1-inch** margins at the top and bottom and **¾-inch** margins at the sides.
 **Answer keys** have **½-inch** margins on all four sides. It's the same on paper and in Word and LaTeX downloads.
@@ -69,16 +69,26 @@ The **Course name** box sets that header. Leave it empty to use the course from 
 
 **Footer (pages 2+):** the Q#W##D### code and *Source:* on the left, the page number on the right.
 
-## Saved documents
+## Documents
 
-**3 Print › Saved documents** keeps every test, quiz, review and lesson you make, per course.
+**Documents** (at the top of the rail) is where every test, quiz, review and lesson starts.
 
-- **Printing saves the test for you**, named from its title (like "Quarter 1 – Unit 3 Exam") with the date you printed it. **Save test** (or quiz, review, lesson) / **Save changes** saves without printing, and **Save as new** keeps the old one and starts a new one.
-- **All saved documents** lists them, newest first. **Open** one to look at it, change it or reprint it. **Rename**, **Duplicate** (handy for next year's version) and **Delete** (with Undo) are next to it. With more than five, a search box finds them by name.
-- If the test you're working on has unsaved changes, opening another one asks first: save it, open without saving, or cancel.
-- **When questions changed since you saved it:** opening it tells you, for example "1 question was edited since you saved this", and uses the questions **as printed**, so reprints and answer keys match the copies you handed out. A question you've since deleted from the bank still prints. Click **Use the latest versions** to pick up your fixes instead, and print new answer keys too.
+- **New document:** type a **Name** (like *Unit 4 Exam*; it isn't printed, the title on the paper is set on 2 Set up › Document),
+  choose the **Course** and the **Type**, and click **Start**. **Start from** can copy one of your documents instead of starting
+  blank: handy for next year's version. A blank document starts with the settings (font, numbering, spacing…) of your last
+  document of the same course and type, with no questions.
+- **Everything is saved as you work.** There's no Save button. A document you start but leave with no questions is removed when
+  you start or open another one.
+- **Your documents** lists them all, newest first, with course, type, questions, when it last changed and when it was printed.
+  Click a name to open it. Its **⋯** menu has **Rename**, **Duplicate** and **Delete** (with Undo). The **Course** menu shows one
+  course's documents; with more than eight, a search box finds them by name.
+- **The line at the top** of 1 Pick questions, 2 Set up and 3 Print shows the document you're working on, like
+  **Unit 4 Exam · Geometry · Test**. **Change** renames it or changes its course or type; **New document** goes back to Documents.
+- **When questions changed since you printed it:** opening it tells you, for example "1 question was edited since you printed this",
+  and uses the questions **as printed**, so reprints and answer keys match the copies you handed out. A question you've since
+  deleted from the bank still prints. Click **Use the latest versions** to pick up your fixes instead, and print new answer keys too.
 
-Saved documents are in your backups, and on the website version they're on every computer you sign in on.
+Your documents are in your backups, and on the website version they're on every computer you sign in on.
 
 ## Settings for every type
 

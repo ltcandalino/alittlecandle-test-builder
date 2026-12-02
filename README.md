@@ -37,6 +37,8 @@ to keep a copy or move to another computer.
   up, with editors who may fix them; **Share** on a question adds it to a team bank.
 - **Question types:** multiple choice, bimodal (print with or without choices), true/false,
   short answer, extended response.
+- **Documents page:** start each document with a name, course and type (or as a copy of one you have); every
+  document is listed there and saved as you work.
 - **Document types**, each with the course name and a bar at the top of every page:
   - **Test / Quiz** – Quarter/Unit title line, Parts I–IV with directions and totals, borderless question
     tables, credits like [2], computation box, score box, "v. 1" footer; teacher, calculator and

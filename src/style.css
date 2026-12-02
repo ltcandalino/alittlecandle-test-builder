@@ -758,3 +758,27 @@ main[data-place="bank"] .place-cards{grid-template-columns:repeat(2,minmax(0,1fr
 main[data-place="bank"] .place-cards>div{min-width:0}
 @media (max-width:760px){main[data-place="bank"] .place-cards{grid-template-columns:minmax(0,1fr)}}
 .result .warn-line{margin-top:6px;color:var(--danger)}
+/* Plan 6: Documents (start page) and the document line */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.start-card{max-width:640px;margin-bottom:16px}
+.start-card .doctypes{margin:4px 0 0}
+.start-card .doctypes button{padding:12px 0;font-size:15px}
+.docs-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.docs-h h2{margin:0}
+.docs-wrap{overflow-x:auto}
+table.docs{width:100%;border-collapse:collapse;font-size:14px}
+table.docs th{text-align:left;font-weight:600;color:var(--muted);font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.docs td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.docs .n{text-align:right}
+table.docs tr.cur td{background:var(--accent-soft)}
+table.docs td.dn .linkbtn{font-weight:600;text-align:left}
+table.docs td.dn input{width:100%}
+.docline{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.dl-now{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.dl-now b{font-size:15px}
+.dl-now span{color:var(--muted);font-size:13.5px}
+.dl-now span::before{content:"·";margin-right:10px}
+.dl-edit{flex-basis:100%;margin-top:4px}
+.docline .sv-frozen{flex-basis:100%;margin-top:4px}
+.crs-all{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;white-space:nowrap}
+@media (max-width:640px){table.docs th:nth-child(3),table.docs td:nth-child(3),table.docs th:nth-child(5),table.docs td:nth-child(5),table.docs th:nth-child(6),table.docs td:nth-child(6){display:none}.start-card .doctypes button{font-size:14px}}

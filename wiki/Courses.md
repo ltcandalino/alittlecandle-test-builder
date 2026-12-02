@@ -2,10 +2,10 @@
 
 Each course (Geometry, Algebra 1, Algebra 2, Pre-Calculus, or any you add) has its own questions.
 
-**Each document belongs to a course.** Choose it with the **Course** menu on **2 Set up › Document** (the same menu is on
-**1 Pick questions › By topic**). A new document starts with the course and settings of the one before it. Changing the course
-keeps the document's questions and settings; **1 Pick questions** then starts with that course's questions. Opening a saved
-document (**3 Print › Saved documents**, which lists every course's) brings its course back too.
+**Each document belongs to a course.** You choose it when you start the document on **Documents** (see [[Building Documents]]).
+To change it later, click **Change** on the line at the top of 1 Pick questions, 2 Set up and 3 Print. Changing the course keeps
+the document's questions and settings; **1 Pick questions** then shows that course's questions. Opening a document from
+**Documents** brings its course back too.
 
 Add, rename or delete courses on **Import & backup › Courses** (**Add course**, **Rename**, **Delete**).
 
@@ -13,7 +13,7 @@ When you import, questions go into the course chosen at the top of **Import & ba
 Bank files and ExamView banks made for another course go there instead.
 
 *Before version 0.42 each course kept its own unfinished document. When you open 0.42, each of those that had questions
-becomes a saved document under **3 Print › Saved documents** (unless the same document was already saved), so nothing is lost.*
+becomes a saved document on **Documents** (unless the same document was already saved), so nothing is lost.*
 
 ## Using a bank in several courses
 

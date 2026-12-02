@@ -368,3 +368,49 @@ Her 14 changes, sorted and clarified with her on 2026-11-28. Waiting for her app
 ## Open decisions (defaults unless she says otherwise)
 - Small and Medium sizes: 50% and 75%.
 - Per-picture size is set in 2 Set up, not in the question editor (it belongs to the document, not the question).
+
+---
+
+# Plan 6: a start page for every document (her request 2026-12-02)
+
+Status: **approved by Leigh 2026-12-02 ("Plan 6 as written"); built 2026-12-02.** Why: after release 4 the course belongs to the document, but nothing asks for it when a document
+begins. So Search had a confusing "Geometry (this course)" menu and the course hid on Set up. ExamGen and ProblemAttic open with "name
+your document"; this follows them.
+
+## What you'll see
+1. **Documents** at the top of the rail (above 1 Pick questions; replaces the "Create Document" heading). It opens the start page.
+2. **Start page, top card "New document":** Name (e.g. *Unit 4 Exam*), Course (with "Add a course…"), Type (Test, Quiz, Review,
+   Lesson as four large buttons), **Start from**: Blank, or a copy of a saved document. Button **Start** → 1 Pick questions.
+   A new document starts with the settings of the last document of that course and type (fonts, numbering, spacing), with no questions.
+3. **Below it, "Your documents":** every document, newest first: name, course, type, questions, last changed, printed date.
+   Click a name to open it. ⋯ menu: Rename, Duplicate, Delete (with Undo). A Course filter and a find box when the list is long.
+   This replaces **3 Print › Saved documents** (Print keeps only the preview).
+4. **A document line at the top of 1 Pick, 2 Set up and 3 Print:** **Unit 4 Exam · Geometry · Test** with a **Change** button
+   (name, course, type in a small panel) and **New document**. This is the only place to change the course or type: the course
+   menus leave Set up › Document and By topic, and the type buttons leave Set up › Document.
+5. **Always saved.** A document is saved the moment you press Start, and every change is saved as you work. **Save changes** and
+   **Save as new** go away (Duplicate does the second). Printed documents keep their questions *as printed*, as today.
+6. **Search and Browse banks** lose the course menu. They show your document's course, plus a tick box **Include other courses**
+   for borrowing a question; a borrowed question's card says its course.
+7. **When the app opens:** where you left off. With no document at all (first time, or after deleting the last one), the start page.
+
+## How it's built
+- Place `start` on the rail (`RAIL`), drawn by a new `renderStart`; uses `savedTests` as the list, `openSaved` to open.
+- `newDoc({name,course,type,from})`: `saveTest({asNew:true})` with empty `selected`; `settings` copied from the newest saved document of
+  that course + type, else `DEFAULT_SETTINGS`; `settings.docType` = type. Name = saved name; the printed title stays automatic unless set.
+- Auto-save: `changed()` updates the current saved document (settings, selected, course, savedAt). Frozen question copies are only
+  refreshed while the document has never been printed, so "as printed" keeps working.
+- `normalize`: a document in progress with questions and no `savedId` becomes a saved document (like the `courseTests` step).
+  Saved documents get `docType` read from their settings for the list.
+- `crsSelect`/`ui.crs` → `ui.crsAll` (tick box); `pickQ` uses it. `docCrsHtml` moves into the Change panel.
+- Tests: start page, Start, Change course/type, auto-save, reopen, migration, Search tick box; docs (wiki Getting-Started, Courses,
+  Saved documents), CHANGELOG, AGENTS.
+
+## Order of work
+One release (they depend on each other): start page + document line + auto-save, then the course menus.
+
+## Open decisions (defaults unless she says otherwise)
+- The **name is not printed**; the printed title is still set on Set up › Document (auto "Unit 4 Exam" style when blank).
+- A document left with **no questions** is removed when you start or open another one, so the list stays clean.
+- Opening the app goes **where you left off**, not always to the start page.
+- 3 Print › Saved documents is **removed** (its list moves to Documents).

@@ -171,9 +171,9 @@ describe('building', () => {
   test('document type buttons switch the layout and the preview', async () => {
     const ids = await addQuestions(page, [{ html: 'One' }, { type: 'es', html: 'Two' }]);
     await select(page, ids);
-    await gotoTab(page, 'build');
+    await gotoTab(page, 'build'); await page.evaluate(() => { window.__tb.ui().dlEdit = true; window.__tb.render(); });
     for (const dt of ['quiz', 'review', 'lesson', 'test']) {
-      await page.click(`[data-doctype="${dt}"]`);
+      await page.click(`#docline [data-doctype="${dt}"]`);
       await page.waitForTimeout(450);
       assert.equal(await page.evaluate(() => window.__tb.state.settings.docType), dt);
       assert.ok(await page.$(`#paper.pt-${dt}`), dt + ' preview');
@@ -201,8 +201,8 @@ describe('building', () => {
     assert.equal(s.roles[ids[0]], 'example'); assert.equal(s.concepts[ids[0]], 'SAS');
   });
   test('Students need checkboxes', async () => {
-    await gotoTab(page, 'build');
-    await page.click('[data-doctype="lesson"]');
+    await gotoTab(page, 'build'); await page.evaluate(() => { window.__tb.ui().dlEdit = true; window.__tb.render(); });
+    await page.click('#docline [data-doctype="lesson"]');
     await page.uncheck('[data-set="toolRuler"]');
     assert.equal(await page.evaluate(() => window.__tb.state.settings.toolRuler), false);
   });
@@ -437,7 +437,7 @@ describe('Your banks list', () => {
 });
 
 describe('courses', () => {
-  test('add a course; the course is part of the document, chosen on 2 Set up › Document (2026-12-02)', async () => {
+  test('add a course; the course is part of the document, changed with Change on the document line (Plan 6)', async () => {
     const ids = await addQuestions(page, [{ html: 'Geometry question' }]);
     await page.evaluate(id => { window.__tb.state.selected = [id]; }, ids[0]);
     const start = await page.evaluate(() => window.__tb.state.course);
@@ -445,12 +445,12 @@ describe('courses', () => {
     await gotoTab(page, 'io', 'courses');
     await page.fill('#newCourse', 'AP Statistics'); await page.click('#addCourse');
     assert.equal(await page.evaluate(() => window.__tb.state.course), start, 'adding a course doesn’t change the document');
-    await gotoTab(page, 'setup', 'doc');
-    await page.selectOption('[data-doccrs]', 'AP Statistics');
+    await gotoTab(page, 'setup', 'doc'); await page.evaluate(() => { window.__tb.ui().dlEdit = true; window.__tb.render(); });
+    await page.selectOption('#docline [data-doccrs]', 'AP Statistics');
     assert.equal(await page.evaluate(() => window.__tb.state.course), 'AP Statistics');
     assert.equal(await count(), 0);
     assert.deepEqual(await page.evaluate(() => window.__tb.state.selected), ids, 'the document keeps its questions');
-    await page.selectOption('[data-doccrs]', start);
+    await page.selectOption('#docline [data-doccrs]', start);
     assert.equal(await count(), 1);
     await page.evaluate(() => { window.__tb.state.selected = []; });
   });
@@ -883,33 +883,30 @@ describe('picking all at once and copies of banks', () => {
   });
 });
 
-describe('Course filter on 1 Pick questions (Plan 5 release 2)', () => {
-  test('starts on this course; another course or Any course can be searched and its questions picked', async () => {
+describe('Include other courses on 1 Pick questions (Plan 6)', () => {
+  test('starts on the document’s course; ticking Include other courses shows every course, and its questions can be picked', async () => {
     await page.evaluate(() => { const T = window.__tb, st = T.state; st.courses = [st.course, 'Math A']; const c = st.course;
       st.questions.push({ id: 'cf-1', courses: [c], type: 'tf', html: 'Here question', answer: 'T', bank: 'Mine' }, { id: 'cf-2', courses: ['Math A'], type: 'tf', html: 'Old Math A question', answer: 'T', bank: 'Old' });
-      T.state = T.normalize(st); });
+      T.state = T.normalize(st); T.ui().crs = 'Math A'; });
     await place('pick', 'search');
-    assert.ok(await page.isVisible('#fcrs'), 'Course menu after Search');
-    assert.equal(await page.$eval('#main .toolbar #fq + select', e => e.id), 'fcrs');
+    assert.equal(await page.$eval('#fcrs', e => e.type + e.checked), 'checkboxfalse', 'an old course choice means the document’s course');
     let shown = await page.$$eval('#qlist .qrow', e => e.map(x => x.textContent).join('|'));
     assert.match(shown, /Here question/); assert.doesNotMatch(shown, /Old Math A/);
-    await page.selectOption('#fcrs', 'Math A');
-    shown = await page.$$eval('#qlist .qrow', e => e.map(x => x.textContent).join('|'));
-    assert.doesNotMatch(shown, /Here question/); assert.match(shown, /Old Math A[\s\S]*|Math A/);
-    assert.match(await page.textContent('#chips'), /Course: Math A/);
-    await page.selectOption('#fcrs', '__any');
+    await page.check('#fcrs');
     assert.equal(await page.$$eval('#qlist .qrow', e => e.length), 2);
+    assert.match(await page.textContent('#qlist .qrow:has-text("Old Math A")'), /Math A/, 'says its course');
+    assert.match(await page.textContent('#chips'), /Other courses: included/);
     await page.click('#qlist .qrow:has-text("Old Math A") input[data-pick]');
-    assert.ok(await page.evaluate(() => window.__tb.state.selected.includes('cf-2')), 'a question from another course goes on the test');
-    // switching course and back keeps it on the test
+    assert.ok(await page.evaluate(() => window.__tb.state.selected.includes('cf-2')), 'a question from another course goes on the document');
     await page.evaluate(() => { const T = window.__tb, c = T.state.course; T.fn.switchCourse('Math A'); T.fn.switchCourse(c); });
     assert.ok(await page.evaluate(() => window.__tb.state.selected.includes('cf-2')));
-    // Browse banks follows the same filter
+    // Browse banks follows the same tick box
     await page.evaluate(() => { window.__tb.ui().crs = ''; window.__tb.ui().brBank = ''; });
     await place('pick', 'browse');
     assert.doesNotMatch(await page.textContent('.br-cards'), /Old/);
-    await page.selectOption('#fcrs', 'Math A');
+    await page.check('#fcrs');
     assert.match(await page.textContent('.br-cards'), /Old/);
+    await page.evaluate(() => { window.__tb.ui().crs = ''; });
   });
 });
 
@@ -1031,7 +1028,7 @@ describe('By topic (1 Pick questions; its own place on the rail until 2026-12-01
     await page.evaluate(() => { window.__tb.ui().tab = 'topics'; window.__tb.render(); });
     assert.equal(await page.evaluate(() => window.__tb.fn.curSub('pick')), 'topics', 'a saved Topics place opens By topic');
     assert.match(await page.textContent('#topicsCard'), /Unit 9[\s\S]*RefTrig[\s\S]*use sine/);
-    assert.equal(await page.$$eval('#topicsCard select', e => e.map(x => x.id || 'doccrs').join()), 'doccrs,refDoc', 'the document’s course menu, then On document');
+    assert.equal(await page.$$eval('#topicsCard select', e => e.map(x => x.id).join()), 'refDoc', 'only On document: the course is on the document line (Plan 6)');
     assert.deepEqual(await page.$$eval('#topicsCard thead th', e => e.map(x => x.textContent).slice(3)), ['Next Gen questions', 'Next Gen points', 'All questions', 'On document', 'How many?']);
     // How many?: questions not on the document yet, drawn at random, added with Undo
     const box = page.locator('#topicsCard tr', { hasText: 'use sine' }).locator('[data-tn]');
@@ -1054,60 +1051,84 @@ describe('By topic (1 Pick questions; its own place on the rail until 2026-12-01
   });
 });
 
-describe('saved tests', () => {
+describe('Documents (Plan 6)', () => {
   const stubPrint = () => page.evaluate(() => { window.print = () => setTimeout(() => window.dispatchEvent(new Event('afterprint')), 10); });
-  test('printing saves the test; save, rename, duplicate, delete and undo', async () => {
+  const docs = () => page.evaluate(() => window.__tb.state.savedTests.map(t => [t.name, t.course, (t.settings || {}).docType, (t.selected || []).length]));
+  test('start a document with a name, course and type; it is saved as you work; the document line changes it', async () => {
     const ids = await addQuestions(page, [{ html: 'One' }, { html: 'Two' }]);
-    await select(page, ids); await settings(page, { unitNum: '3', quarter: '1' });
-    await place('print', 'saved');
-    assert.match(await page.textContent('#svStatus'), /Not saved yet/);
-    await place('print', 'preview');
-    await stubPrint(); await page.click('[data-print="tests"]');
-    await place('print', 'saved');
-    assert.match(await page.textContent('#svStatus'), /Unit 3 Exam.*printed/);
-    const saved = () => page.evaluate(() => window.__tb.state.savedTests.map(t => t.name));
-    const names = await saved();
-    assert.equal(names.length, 1); assert.match(names[0], /Unit 3 Exam/, 'named from the title');
-    assert.ok(await page.evaluate(() => !!window.__tb.state.savedTests[0].printedAt), 'print date recorded');
-    await page.click('#svList summary');
-    await page.click('[data-svren]'); await page.fill('.svl input', 'Unit 3 Exam, Nov 2026'); await page.keyboard.press('Enter');
-    assert.deepEqual(await saved(), ['Unit 3 Exam, Nov 2026']);
-    await page.click('[data-svdup]');
-    assert.deepEqual(await saved(), ['Unit 3 Exam, Nov 2026 (copy)', 'Unit 3 Exam, Nov 2026']);
-    const copy = await page.evaluate(() => window.__tb.state.savedTests[0].id);
-    await page.click(`[data-svdel="${copy}"]`); await page.click(`[data-svdel="${copy}"]`);
-    assert.deepEqual(await saved(), ['Unit 3 Exam, Nov 2026']);
+    await page.evaluate(() => { const st = window.__tb.state; st.savedTests = []; st.selected = []; st.settings.savedId = null; if (!st.courses.includes('Math A')) st.courses.push('Math A'); });
+    await place('start');
+    await page.fill('#ndName', 'Unit 4 Quiz'); await page.click('[data-ndtype="quiz"]'); await page.click('#ndGo');
+    const course = await page.evaluate(() => window.__tb.state.course);
+    assert.deepEqual(await docs(), [['Unit 4 Quiz', course, 'quiz', 0]], 'saved the moment it starts');
+    assert.equal(await page.evaluate(() => window.__tb.ui().tab), 'pick');
+    assert.match(await page.textContent('#docline .dl-now'), /Unit 4 Quiz.*Quiz/);
+    await select(page, ids); await page.evaluate(() => window.__tb.fn.persist());
+    assert.deepEqual(await docs(), [['Unit 4 Quiz', course, 'quiz', 2]], 'picking is saved without a Save button');
+    await page.click('#dlChange'); await page.fill('#dlName', 'Unit 4 Quiz A'); await page.click('#docline [data-doctype="test"]');
+    await page.evaluate(() => window.__tb.fn.persist());
+    assert.deepEqual(await docs(), [['Unit 4 Quiz A', course, 'test', 2]]);
+    await page.evaluate(() => { window.__tb.ui().dlEdit = false; });
+    // a new one starts empty, with the last document's settings of its course and type
+    await settings(page, { fontSize: 14 }); await page.evaluate(() => window.__tb.fn.persist());
+    await page.click('#dlNew');
+    assert.equal(await page.evaluate(() => window.__tb.ui().tab), 'start');
+    await page.fill('#ndName', 'Unit 5 Exam'); await page.click('#ndGo');
+    const s = await page.evaluate(() => window.__tb.state);
+    assert.deepEqual([s.selected.length, s.settings.fontSize, s.settings.docType], [0, 14, 'test']);
+    // an empty document goes away when another opens
+    await place('start');
+    await page.click('[data-dopen]:has-text("Unit 4 Quiz A")');
+    assert.deepEqual((await docs()).map(d => d[0]), ['Unit 4 Quiz A'], 'the empty Unit 5 Exam was removed');
+    assert.equal(await page.evaluate(() => window.__tb.state.selected.length), 2);
+  });
+  test('Start from a copy; rename, duplicate, delete with Undo; Course filter', async () => {
+    const ids = await addQuestions(page, [{ html: 'One' }]);
+    await page.evaluate(() => { const st = window.__tb.state; st.savedTests = []; st.selected = []; st.settings.savedId = null; });
+    await select(page, ids); await settings(page, { unitNum: '3', quarter: '1' }); await page.evaluate(() => window.__tb.fn.persist());
+    assert.match((await docs())[0][0], /Unit 3 Exam/, 'questions picked with no document open start one, named from the title');
+    await place('start');
+    const first = await page.evaluate(() => window.__tb.state.savedTests[0].id);
+    await page.selectOption('#ndFrom', first);
+    assert.match(await page.inputValue('#ndName'), /Unit 3 Exam \(copy\)/);
+    await page.fill('#ndName', 'Unit 3 Exam 2027'); await page.click('#ndGo');
+    assert.deepEqual((await docs()).map(d => [d[0], d[3]]), [['Unit 3 Exam 2027', 1], [(await docs())[1][0], 1]], 'the copy has the questions');
+    await place('start');
+    const row = '#main tr:has-text("Unit 3 Exam 2027")';
+    await page.click(row + ' .bmenu summary'); await page.click(row + ' [data-dren]');
+    await page.fill('#main td.dn input', 'Unit 3, Nov 2026'); await page.keyboard.press('Enter');
+    assert.equal((await docs())[0][0], 'Unit 3, Nov 2026');
+    const r2 = '#main tr:has-text("Unit 3, Nov 2026")';
+    await page.click(r2 + ' .bmenu summary'); await page.click(r2 + ' [data-ddup]');
+    assert.equal((await docs())[0][0], 'Unit 3, Nov 2026 (copy)');
+    const r3 = '#main tr:has-text("(copy)")';
+    await page.click(r3 + ' .bmenu summary'); await page.click(r3 + ' [data-ddel]'); await page.click(r3 + ' [data-ddel]');
+    assert.equal((await docs()).length, 2);
     await page.click('#toastUndo');
-    assert.equal((await saved()).length, 2);
+    assert.equal((await docs()).length, 3);
+    await page.evaluate(() => { const st = window.__tb.state; if (!st.courses.includes('Math A')) st.courses.push('Math A'); });
+    await place('start');
+    await page.selectOption('#dlCrs', 'Math A');
+    assert.match(await page.textContent('table.docs'), /No document matches/);
+    await page.selectOption('#dlCrs', '');
   });
-  test('opening another saved test asks first when the current one has unsaved changes', async () => {
-    const ids = await addQuestions(page, [{ html: 'A' }, { html: 'B' }, { html: 'C' }]);
-    await select(page, ids.slice(0, 1)); await place('print', 'saved');
-    await page.click('#svSave');
-    await page.evaluate(id => window.__tb.state.selected.push(id), ids[1]);
-    await page.click('#svNew');
-    await page.evaluate(id => window.__tb.state.selected.push(id), ids[2]);
-    await place('print', 'saved');
-    await page.click('#svList summary');
-    const first = await page.evaluate(() => window.__tb.state.savedTests[1].id);
-    await page.click(`[data-svopen="${first}"]`);
-    assert.ok(await page.isVisible('#svAskSave'), 'asks before leaving unsaved changes');
-    await page.click('#svAskSave');
-    assert.deepEqual(await page.evaluate(() => window.__tb.state.selected.length), 1, 'opened the first test');
-    assert.equal(await page.evaluate(() => window.__tb.state.savedTests[0].selected.length), 3, 'and saved the changes first');
-  });
-  test('an edited question shows the note and lets you switch to the latest versions', async () => {
+  test('printing records the print date; a printed document keeps what was printed, or the latest on request', async () => {
     const ids = await addQuestions(page, [{ html: 'Original' }]);
-    await select(page, ids); await place('print', 'saved');
-    await page.click('#svSave');
+    await page.evaluate(() => { const st = window.__tb.state; st.savedTests = []; st.selected = []; st.settings.savedId = null; });
+    await select(page, ids); await place('print', 'preview');
+    await stubPrint(); await page.click('[data-print="tests"]');
     const id = await page.evaluate(() => window.__tb.state.settings.savedId);
+    assert.ok(await page.evaluate(() => !!window.__tb.state.savedTests[0].printedAt), 'print date recorded');
     await page.evaluate(q => { window.__tb.state.questions.find(x => x.id === q).html = 'Edited'; }, ids[0]);
-    await page.click('#svList summary'); await page.click(`[data-svopen="${id}"]`);
-    assert.match(await page.textContent('.sv-frozen'), /1 question was edited/);
+    await page.evaluate(() => window.__tb.fn.persist());
+    assert.match(JSON.stringify(await page.evaluate(() => window.__tb.state.savedTests[0].questions)), /Original/, 'auto-save keeps the printed questions');
+    await page.evaluate(i => { window.__tb.fn.openSaved(i); window.__tb.render(); }, id);
+    await place('print', 'preview');
+    assert.match(await page.textContent('#docline .sv-frozen'), /1 question was edited/);
     assert.match(await page.textContent('#paper'), /Original/);
     await page.click('#svLatest');
     assert.match(await page.textContent('#paper'), /Edited/);
-    assert.equal(await page.$('.sv-frozen') === null, true);
+    assert.equal(await page.$('.sv-frozen'), null);
   });
 });
 

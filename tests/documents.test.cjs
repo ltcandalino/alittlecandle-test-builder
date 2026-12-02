@@ -460,7 +460,7 @@ describe('saved tests', () => {
     assert.ok((await version(0)).some(it => it.html === 'MC one, fixed'));
   });
   test('a question deleted from the bank can still be reprinted from the saved copy', async () => {
-    const t = await fn(page, 'saveTest');
+    const t = await fn(page, 'saveTest', { printed: true });
     await page.evaluate(id => { const s = window.__tb.state; s.questions = s.questions.filter(q => q.id !== id); }, ids[1]);
     await fn(page, 'openSaved', t.id);
     assert.ok((await version(0)).some(it => it.html === 'MC two'), 'still on the test');
@@ -499,8 +499,8 @@ describe('courses', () => {
       return { ct: st.courseTests, saved: st.savedTests.map(t => [t.course, t.name, t.selected.join(), t.settings.docType, (t.questions || []).length, 'savedId' in t.settings]), again: again.savedTests.length };
     });
     assert.deepEqual(r.ct, {});
-    assert.deepEqual(r.saved, [['Algebra 2', 'Unit 2', 'm2', undefined, 0, false], ['Geometry', 'Unit 4 Exam', 'm2', 'quiz', 1, false]], 'Algebra 2 was already saved with the same questions; Math A had none');
-    assert.equal(r.again, 2, 'an old copy synced in again adds nothing');
+    assert.deepEqual(r.saved, [['Algebra 1', 'Test', 'm1', 'test', 1, false], ['Algebra 2', 'Unit 2', 'm2', undefined, 0, false], ['Geometry', 'Unit 4 Exam', 'm2', 'quiz', 1, false]], 'the document in progress is saved (Plan 6); Algebra 2 was already saved with the same questions; Math A had none');
+    assert.equal(r.again, 3, 'an old copy synced in again adds nothing');
   });
 });
 

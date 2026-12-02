@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Documents** at the top of the rail: start a new document with a name, course and type (Test, Quiz, Review, Lesson), blank or as a copy of one you have. Below it, **Your documents** lists them all with course, type, questions, last change and print date; click a name to open one, or Rename, Duplicate and Delete from its ⋯ menu.
+- A line at the top of 1 Pick questions, 2 Set up and 3 Print shows the document you're working on (like *Unit 4 Exam · Geometry · Test*), with **Change** and **New document**.
+
+### Changed
+- Every document is saved as you work: Save changes and Save as new are gone (Duplicate makes a copy). A printed document still keeps its questions as printed.
+- The course and type are changed only with **Change** on the document line: the menus on 2 Set up › Document and By topic are gone. 3 Print › Saved documents moved to Documents.
+- 1 Pick questions shows your document's course; the Course menu is now a tick box, **Include other courses**.
+- A document in progress from an older version becomes one of your documents.
+
 ## [0.42.2] - 2026-12-02
 
 ### Fixed

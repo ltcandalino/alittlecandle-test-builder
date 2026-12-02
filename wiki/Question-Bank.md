@@ -20,7 +20,7 @@ your document, their points, and how many are multiple choice and written, with 
 **1 Pick questions** has **By topic** first, then **Search**, and **Browse banks** last. Inside a colleague's bank or a team bank, **Copy bank to mine** makes your own copy of the whole bank.
 
 **1 Pick questions › Browse banks** opens with one card per bank (your banks, every bank a colleague made public, and team banks).
-The **Course** menu after Search chooses which course's banks show: this course to begin with, another of your courses, or **Any course**.
+It shows your document's course; tick **Include other courses** (after Search) to see the banks of every course.
 
 1. Click a bank to see its **units** and **sections**, with how many questions each has and how many are already on the test.
 2. Click a unit (all of it) or a section. Its questions show with the tick box and **Edit**.
@@ -53,9 +53,9 @@ questions, then **On document**.
 
 ## Finding questions
 
-On **1 Pick questions**, the **Course** menu right after Search starts on your document's course. Choose another of your courses, or
-**Any course**, to find questions from banks that fit several courses (like older Math A banks); you can put them on your document, and a
-question from another course shows that course's name on its card.
+On **1 Pick questions**, you see your document's course. Tick **Include other courses** (right after Search) to find questions
+from your other courses too (like older Math A banks); you can put them on your document, and a question from another course
+shows that course's name on its card.
 
 Search by words, or filter by **unit**, **section**, **topic** and **subtopic**. For anything else, choose it from **+ Add a filter**: type, points, difficulty (when your bank files have it), month, year, cluster, standard, bank, source and your own fields. The menu only lists filters that have more than one choice in your course, so it stays short; **Show all filters** puts them all on the page. A filter you've set shows as a chip under the menus; click its **✕** to take it off. On **Question bank**, the menu also has **Needs attention** (it isn't on 1 Pick questions). Bank names are shown the easy way to read: *Geometry_NG_2024-2026* shows as *Geometry NG 2024–2026* (the bank keeps its real name).
 
