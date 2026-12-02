@@ -55,7 +55,10 @@ const fn = (page, name, ...args) => page.evaluate(([name, args]) => window.__tb.
 // the print buttons are on 3 Print, gotoTab(page, 'print')). goPlace opens any place and sub-tab.
 const goPlace = (page, place, sub) => page.evaluate(([p, s]) => window.__tb.fn.go(p, s), [place, sub || FIRST_SUB[place] || '']);
 const FIRST_SUB = { pick: 'search', setup: 'questions', print: 'preview', bank: 'all', io: 'import' };
-const gotoTab = (page, tab, sub) => tab === 'build' ? goPlace(page, 'setup', sub || 'doc') : goPlace(page, tab, sub || FIRST_SUB[tab]);
+// 'bank' (the old Question bank, 2026-12-02 Banks) opens Banks › All questions in the document's course; ('bank', 'list') the bank list
+const gotoTab = (page, tab, sub) => tab === 'build' ? goPlace(page, 'setup', sub || 'doc')
+  : tab === 'bank' && (!sub || sub === 'all' || sub === 'list') ? page.evaluate(open => { const T = window.__tb, u = T.ui(); u.bkOpen = open ? '__all' : ''; u.bkCrs = open ? T.state.course : ''; T.fn.go('bank', 'all'); }, sub !== 'list')
+  : goPlace(page, tab, sub || FIRST_SUB[tab]);
 const b64 = file => fs.readFileSync(file).toString('base64');
 const privateFixtures = (ext) => {
   const dir = path.join(FIX, 'private');

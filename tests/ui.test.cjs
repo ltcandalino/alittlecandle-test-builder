@@ -419,8 +419,8 @@ describe('several units per question', () => {
 describe('Your banks list', () => {
   test('long lists show 10 banks, Show all, find a bank, and save counts the ticked banks', async () => {
     await addQuestions(page, Array.from({ length: 15 }, (_, i) => ({ html: 'Q' + i, bank: 'Bank ' + String(i + 1).padStart(2, '0') })));
-    await gotoTab(page, 'io', 'banks');
-    const shown = () => page.$$eval('.blist li', els => els.filter(e => !e.hidden).length);
+    await gotoTab(page, 'bank', 'list');
+    const shown = () => page.$$eval('.blist li[data-bname]', els => els.filter(e => !e.hidden).length);
     assert.equal(await shown(), 10);
     await page.fill('#bankFind', 'bank 14');
     assert.equal(await shown(), 1);
@@ -437,22 +437,49 @@ describe('Your banks list', () => {
 });
 
 describe('courses', () => {
-  test('add a course and switch with the Course menu', async () => {
-    await addQuestions(page, [{ html: 'Geometry question' }]);
+  test('add a course; the course is part of the document, chosen on 2 Set up › Document (2026-12-02)', async () => {
+    const ids = await addQuestions(page, [{ html: 'Geometry question' }]);
+    await page.evaluate(id => { window.__tb.state.selected = [id]; }, ids[0]);
     const start = await page.evaluate(() => window.__tb.state.course);
+    assert.equal(await page.$('#courseSel'), null, 'no course menu at the top');
     await gotoTab(page, 'io', 'courses');
     await page.fill('#newCourse', 'AP Statistics'); await page.click('#addCourse');
+    assert.equal(await page.evaluate(() => window.__tb.state.course), start, 'adding a course doesn’t change the document');
+    await gotoTab(page, 'setup', 'doc');
+    await page.selectOption('[data-doccrs]', 'AP Statistics');
     assert.equal(await page.evaluate(() => window.__tb.state.course), 'AP Statistics');
     assert.equal(await count(), 0);
-    await page.selectOption('#courseSel', start);
+    assert.deepEqual(await page.evaluate(() => window.__tb.state.selected), ids, 'the document keeps its questions');
+    await page.selectOption('[data-doccrs]', start);
     assert.equal(await count(), 1);
+    await page.evaluate(() => { window.__tb.state.selected = []; });
+  });
+});
+
+describe('Banks (2026-12-02)', () => {
+  test('one page lists the banks with a Course filter; a bank opens to its questions, with Back', async () => {
+    await page.evaluate(() => { const T = window.__tb; T.state.course = 'Algebra 1'; if (!T.state.courses.includes('Algebra 2')) T.state.courses.push('Algebra 2'); });
+    await addQuestions(page, [{ html: 'Bank A one', bank: 'Alpha_NG_2024-2026' }, { html: 'Bank A two', bank: 'Alpha_NG_2024-2026' }, { html: 'Bank B one', bank: 'Beta' }]);
+    await page.evaluate(() => { const T = window.__tb; T.state.questions.find(q => q.html === 'Bank B one').courses = ['Algebra 2']; });
+    await gotoTab(page, 'bank', 'list');
+    assert.equal(await page.textContent('[data-bkopen="Alpha_NG_2024-2026"]'), 'Alpha NG 2024–2026', 'names as people read them');
+    assert.ok(await page.isVisible('[data-bkopen="Beta"]'), 'any course to begin with');
+    await page.selectOption('#bkCrs', 'Algebra 1');
+    assert.equal(await page.$('[data-bkopen="Beta"]'), null, 'the Course filter hides other courses’ banks');
+    await page.click('[data-bkopen="Alpha_NG_2024-2026"]');
+    const texts = await page.$$eval('#qlist .qcard .qbody', e => e.map(x => x.textContent).filter(t => /Bank/.test(t)));
+    assert.deepEqual(texts, ['Bank A one', 'Bank A two']);
+    assert.ok(await page.isVisible('#cleanBtn') && await page.isVisible('#newQ'), 'the bank tools are here');
+    await page.click('#bkBack');
+    assert.ok(await page.isVisible('#bkCrs'));
+    await page.evaluate(() => { window.__tb.ui().bkCrs = ''; });
   });
 });
 
 describe('shared banks (one bank in several courses)', () => {
   const st = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__tb.state.questions.map(q => ({ html: q.html, courses: q.courses, course: q.course })))));
   const share = async (bank, course) => {
-    await gotoTab(page, 'io', 'banks');
+    await gotoTab(page, 'bank', 'list');
     await page.click(`[data-bmenu="${bank}"] > summary`);
     await page.check(`[data-usein="${bank}"][value="${course}"]`);
   };
@@ -461,15 +488,15 @@ describe('shared banks (one bank in several courses)', () => {
     await addQuestions(page, [{ html: 'Shared one' }, { html: 'Shared two' }]);
     await share('Test bank', 'Algebra 2');
     assert.equal((await st()).length, 2, 'no copies were made');
-    assert.match(await page.textContent('.blist li'), /also in Algebra 2/);
+    assert.match(await page.textContent('.blist li[data-bname]'), /Algebra 1, Algebra 2/);
     assert.ok(await page.evaluate(() => document.querySelector('[data-bmenu="Test bank"]').open), 'the menu stays open after a tick');
-    await page.selectOption('#courseSel', 'Algebra 2');
+    await page.evaluate(() => window.__tb.fn.switchCourse('Algebra 2'));
     assert.equal(await count(), 2);
     await gotoTab(page, 'bank');
     assert.match(await page.textContent('#qlist'), /Also in Algebra 1/);
     // an edit in one course shows in the other
     await page.evaluate(() => { window.__tb.state.questions[0].html = 'Edited once'; });
-    await page.selectOption('#courseSel', 'Algebra 1'); await gotoTab(page, 'bank');
+    await page.evaluate(() => window.__tb.fn.switchCourse('Algebra 1')); await gotoTab(page, 'bank');
     assert.match(await page.textContent('#qlist'), /Edited once/);
   });
   test('Delete on a shared question takes it out of this course only; Undo puts it back', async () => {
@@ -506,7 +533,8 @@ describe('shared banks (one bank in several courses)', () => {
     await page.evaluate(() => { window.__tb.state.course = 'Algebra 1'; window.__tb.render(); });
     await addQuestions(page, [{ html: 'Shared one' }, { html: 'Only here' }]);
     await page.evaluate(() => { window.__tb.state.questions[0].courses = ['Algebra 1', 'Algebra 2']; });
-    await gotoTab(page, 'io', 'banks');
+    await gotoTab(page, 'bank', 'list');
+    await page.selectOption('#bkCrs', 'Algebra 1');
     await page.click('[data-bmenu="Test bank"] > summary');
     await page.click('[data-delbank="Test bank"]'); await page.click('[data-delbank="Test bank"]');
     let q = await st();
@@ -728,7 +756,7 @@ describe('polish from the design review', () => {
   test('rail names say the counts, a backup dot shows until a backup, file pickers are one named tab stop', async () => {
     await addQuestions(page, [{ html: 'One' }]);
     await page.evaluate(() => { delete window.__tb.ui().lastBackup; window.__tb.render(); });
-    assert.match(await page.getAttribute('#tabs [data-tab="bank"]', 'aria-label'), /Question bank, \d+ questions?/);
+    assert.equal(await page.getAttribute('#tabs [data-tab="bank"]', 'aria-label'), 'Banks');
     assert.ok(await page.$('#tabs [data-tab="io"] .rdot'), 'dot while there is no backup');
     await gotoTab(page, 'io', 'backup');
     assert.equal(await page.getAttribute('#bkIn', 'aria-label'), 'Restore a backup');
@@ -754,6 +782,8 @@ describe('picking only picks', () => {
     await place('pick', 'search');
     await page.click('#toBank');
     assert.equal(await page.evaluate(() => window.__tb.ui().tab), 'bank');
+    assert.ok(await page.isVisible('[data-bkopen="Test bank"]'), 'Banks lists the banks');
+    await page.click('[data-bkopen="Test bank"]');
     for (const sel of [`[data-del="${id}"]`, `[data-dup="${id}"]`, '#setUnit', '#newQ', '#cleanBtn']) assert.ok(await page.$(sel), sel + ' is in Question bank');
   });
 });
@@ -799,7 +829,7 @@ describe('polish 2026-11-20', () => {
     assert.equal(await page.evaluate(() => window.__tb.state.selected.length), 3, 'Space takes it off');
     await page.keyboard.press('ArrowDown'); assert.match(await page.textContent('#pkPrev'), /P3/, 'arrow keys move');
     await page.click('#pkTick'); assert.equal(await page.evaluate(() => window.__tb.state.selected.length), 2, 'the button on the right takes it off too');
-    assert.match(await page.textContent('#docbar'), /2 questions on the test · \d+ points · 2 /, 'the bar along the bottom');
+    assert.match(await page.textContent('#docbar'), /2 questions on the Algebra 1 test · \d+ points · 2 /, 'the bar along the bottom');
     await page.evaluate(() => { window.__tb.ui().q = ''; });
   });
   test('an empty test points to 1 Pick questions; 3 Print shows only the recap', async () => {
@@ -1001,7 +1031,7 @@ describe('By topic (1 Pick questions; its own place on the rail until 2026-12-01
     await page.evaluate(() => { window.__tb.ui().tab = 'topics'; window.__tb.render(); });
     assert.equal(await page.evaluate(() => window.__tb.fn.curSub('pick')), 'topics', 'a saved Topics place opens By topic');
     assert.match(await page.textContent('#topicsCard'), /Unit 9[\s\S]*RefTrig[\s\S]*use sine/);
-    assert.equal(await page.$$eval('#topicsCard select', e => e.map(x => x.id).join()), 'refDoc', 'no second course menu: the course picker at the top decides');
+    assert.equal(await page.$$eval('#topicsCard select', e => e.map(x => x.id || 'doccrs').join()), 'doccrs,refDoc', 'the document’s course menu, then On document');
     assert.deepEqual(await page.$$eval('#topicsCard thead th', e => e.map(x => x.textContent).slice(3)), ['Next Gen questions', 'Next Gen points', 'All questions', 'On document', 'How many?']);
     // How many?: questions not on the document yet, drawn at random, added with Undo
     const box = page.locator('#topicsCard tr', { hasText: 'use sine' }).locator('[data-tn]');

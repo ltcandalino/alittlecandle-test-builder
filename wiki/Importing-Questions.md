@@ -59,7 +59,7 @@ Answer: True
 
 ## Bank files (.json)
 
-**Import & backup → Your banks** saves banks as files, one `.json` file per bank, with everything: math, pictures, answers, all the details and your own fields. Use them to keep your banks on a NAS, or to give a bank to another teacher.
+**Banks** saves banks as files, one `.json` file per bank, with everything: math, pictures, answers, all the details and your own fields. Use them to keep your banks on a NAS, or to give a bank to another teacher.
 
 - Bank files are named `<bank>_Bank.json`, for example `Algebra1_CC_2013-2024_Bank.json`. Opening one names the bank after the file
   (**Algebra1_CC_2013-2024**), so to rename a bank, rename its file before opening it.
@@ -71,7 +71,7 @@ A full backup is a different file (everything at once): open it with **Restore a
 
 ## Your banks
 
-**Import & backup → Your banks** lists your banks in the course you're in, one line each with how many questions it has.
+**Banks** lists your banks, one line each with how many questions it has and its courses. The **Course** menu shows one course's banks.
 With many banks, the first 10 show: type in **Find a bank** or click **Show all** to see the rest. Each bank's **⋯** menu
 has **Also use in** (other courses, see [[Courses]]), **Make public** on the website (see [[Sharing with Colleagues]]),
 **Duplicate** (a second bank, named like "Unit 3 (copy)", with copies of every question: change them without touching the

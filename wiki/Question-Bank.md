@@ -1,8 +1,11 @@
 # Question Bank
 
-**Question bank** (on the rail) lists every question in the current course, with everything you need to look after them: **Edit**,
+**Banks** (on the rail) lists every bank you have: yours, banks colleagues shared with you, and team banks. The **Course** menu at
+the top shows the banks of one course, or **Any course**. Click a bank's name to open it: its questions show with everything you need
+to look after them (**← All banks** goes back). **All questions** at the top of the list opens every question at once, for clean-up or
+changes across banks. In a bank: **Edit**,
 **Copy**, **Delete**, **Change these…**, **Check & clean up** and **+ New question**. **1 Pick questions** is only for picking:
-its lists have the tick box and **Edit** (and **Copy to mine** on a colleague's question), so a question can only be deleted here in the Question bank.
+its lists have the tick box and **Edit** (and **Copy to mine** on a colleague's question), so a question can only be deleted here on Banks.
 
 ## Picking questions
 
@@ -17,7 +20,7 @@ your document, their points, and how many are multiple choice and written, with 
 **1 Pick questions** has **By topic** first, then **Search**, and **Browse banks** last. Inside a colleague's bank or a team bank, **Copy bank to mine** makes your own copy of the whole bank.
 
 **1 Pick questions › Browse banks** opens with one card per bank (your banks, every bank a colleague made public, and team banks).
-The **Course** menu at the top chooses which course's banks show: this course to begin with, another of your courses, or **Any course**.
+The **Course** menu after Search chooses which course's banks show: this course to begin with, another of your courses, or **Any course**.
 
 1. Click a bank to see its **units** and **sections**, with how many questions each has and how many are already on the test.
 2. Click a unit (all of it) or a section. Its questions show with the tick box and **Edit**.
@@ -41,7 +44,7 @@ For each one it also shows **Next Gen questions**
 (from Next Generation banks, the ones with _NG_ in their name), **Next Gen points** (the points of those Next Generation questions),
 **All questions**, and **On document**: how many are on the document you pick in the **On document** menu, either the one you're
 making or any saved one of that course. Rows with questions on it are bold, so you can see what a document covers and what it
-leaves out. Each unit's row has its totals. It shows the course chosen in the course menu at the top of the page. Click a subtopic to see its questions
+leaves out. Each unit's row has its totals. It shows the course of your document; the **Course** menu at the top of By topic changes it. Click a subtopic to see its questions
 on **1 Pick questions**. A question labeled with two units counts under both.
 
 The Next Generation columns are only for the Regents courses: Algebra 1, Geometry, Algebra 2, Geometry/Algebra 2 Advanced and
@@ -99,7 +102,7 @@ Filter the list down to the questions you want, then click **Change these …** 
 
 ## Check & clean up
 
-**Check & clean up** (top right of the Question bank) looks through every question in the course:
+**Check & clean up** (top right in an open bank) looks through every question in that bank, or in **All questions**:
 
 | It finds | What you can do |
 |---|---|
@@ -113,13 +116,13 @@ Filter the list down to the questions you want, then click **Change these …** 
 
 ## Your own fields
 
-Add details the banks don't have, like DOK or difficulty, under **Question bank → Your fields**, or with **+ Add a field** at the bottom of **More details** in the editor. Then:
+Add details the banks don't have, like DOK or difficulty, under **Banks → Your fields**, or with **+ Add a field** at the bottom of **More details** in the editor. Then:
 
 - fill them in under **More details**, or for many questions at once with **Change these …**
 - filter by them with **+ Add a filter**
 - they're in backups and bank files
 
-Rename or delete a field on **Question bank → Your fields**. Deleting removes it from every question (with Undo).
+Rename or delete a field on **Banks → Your fields**. Deleting removes it from every question (with Undo).
 
 **Hide** keeps a field's values in your questions, backups and bank files but shows it nowhere in the app: no filter, not in the editor,
 not on the cards. **Show** brings it back. The JMAP topic and JMAP subtopic fields in the Regents bank files come hidden.

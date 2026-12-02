@@ -84,11 +84,20 @@ function saveTeam(b,msg){
     return CLOUD.sync();}).then(function(){render();},function(e){toast(e.message||'Couldn’t save the team bank.');});
 }
 function cq(){return state.questions.filter(function(q){return inCourse(q,state.course);});}
+/* Banks (her choice 2026-12-02): one page with every bank, a Course filter (ui.bkCrs, '' = any course), and a bank opened from it
+   (ui.bkOpen = your bank's name) shows its questions. viewCrs() = the course whose units show: the filter's, else the document's. */
+function bankView(){return ui.tab==='bank'&&curSub('bank')==='all'&&ui.bkOpen?ui.bkOpen:'';}
+function bkCrs(){return state.courses.indexOf(ui.bkCrs)>=0?ui.bkCrs:'';}
+// '__all' = every question (in the chosen course), for clean-up and changes across banks
+function bankQs(b){var c=bkCrs();return state.questions.filter(function(q){return (b==='__all'||q.bank===b&&own(q))&&(!c||inCourse(q,c));});}
+function bankTitle(b){return b==='__all'?'All questions':bankShown(b);}
+function viewQs(){return bankView()?bankQs(bankView()):cq();}
+function viewCrs(){return ui.tab==='bank'&&bkCrs()||state.course;}
 /* 1 Pick questions has a Course filter (Plan 5 release 2): ui.crs '' = the document's course, a course name, or '__any'. A colleague's
    public question counts for a course you put it in, or one with the same name that they put it in (q.ownerCourses). */
 function crsOf(q,c){return inCourse(q,c)||!!(q.owner&&(q.ownerCourses||[]).indexOf(c)>=0);}
 function pickCrs(){var c=ui.crs||'';return c==='__any'||state.courses.indexOf(c)>=0?c:'';}
-function pickQ(){if(!picking())return cq();var c=pickCrs();if(c==='__any')return state.questions.slice();c=c||state.course;return state.questions.filter(function(q){return crsOf(q,c);});}
+function pickQ(){if(!picking())return viewQs();var c=pickCrs();if(c==='__any')return state.questions.slice();c=c||state.course;return state.questions.filter(function(q){return crsOf(q,c);});}
 function calcLabel(){var s=state.settings;return s.calc==='other'?String(s.calcOther||'').trim():s.calc;}
 var TIME_LINE='1.5x/2.0x/_____ mins. left'; // her exact wording (2026-11-28), on the accommodated copy
 function timeLabel(){return TIME_LINE;}
@@ -243,10 +252,18 @@ function normalize(s){
   s.questions.forEach(function(q){q.courses.forEach(function(c){if(s.courses.indexOf(c)<0)s.courses.push(c);});});
   if(s.courses.indexOf(s.course)<0)s.courses.push(s.course);
   sortCourses(s.courses);
-  s.courseTests=s.courseTests||{};
   var ids={};s.questions.forEach(function(q){ids[q.id]=1;});
   s.teamBanks=Array.isArray(s.teamBanks)?s.teamBanks:[];s.people=s.people&&Array.isArray(s.people.people)?s.people:{groups:[],people:[]};
   s.savedTests=Array.isArray(s.savedTests)?s.savedTests.filter(function(t){return t&&t.id;}):[];
+  /* The course is part of the document (2026-12-02). Older versions kept one document per course (courseTests); each other course's
+     document with questions becomes a saved document, unless one with the same course and questions is already saved. */
+  var ct=s.courseTests&&typeof s.courseTests==='object'?s.courseTests:{},now=new Date().toISOString();
+  Object.keys(ct).forEach(function(c){var t=ct[c],sel=t&&Array.isArray(t.selected)?t.selected.filter(function(id){return ids[id];}):[];
+    if(c===s.course||!sel.length||s.savedTests.some(function(x){return x.course===c&&(x.selected||[]).join()===sel.join();}))return;
+    var st=JSON.parse(JSON.stringify(t.settings||{})),was=st.savedId&&s.savedTests.filter(function(x){return x.id===st.savedId;})[0];delete st.savedId;delete st.frozen;
+    var byQ={};s.questions.forEach(function(q){byQ[q.id]=q;});
+    s.savedTests.push({id:uid(),name:was?was.name+' (changed)':String(st.title||'').trim()||(DOC_TYPES[st.docType]||'Test'),course:c,created:now,savedAt:now,settings:st,selected:sel,questions:JSON.parse(JSON.stringify(sel.map(function(id){return byQ[id];})))});});
+  s.courseTests={};
   var fz=s.settings.frozen&&s.savedTests.filter(function(t){return t.id===s.settings.savedId;})[0];if(fz)(fz.questions||[]).forEach(function(q){ids[q.id]=1;});
   s.selected=Array.isArray(s.selected)?s.selected.filter(function(id,i,a){return ids[id]&&a.indexOf(id)===i;}):[];
   s.banks=s.banks||{};
@@ -277,7 +294,7 @@ function isSel(id){return state.selected.indexOf(id)>=0;}
 // a question can be in several units: unit "10, 11" (her Pacing Guide); filters and Browse banks match any of them
 // a question can have its own unit and section in one course (q.places {course:{unit,section}}, her request 2026-11-28: Geometry/Algebra 2
 // Advanced numbers its units differently from Geometry); pl(q,c) is the place shown in course c (default: the course you're in)
-function pl(q,c){var p=q.places&&q.places[c===undefined?state.course:c];return p?{unit:p.unit||'',section:p.section||''}:{unit:q.unit||'',section:q.section||''};}
+function pl(q,c){var p=q.places&&q.places[c===undefined?viewCrs():c];return p?{unit:p.unit||'',section:p.section||''}:{unit:q.unit||'',section:q.section||''};}
 function unitsOf(q,c){return String(pl(q,c).unit).split(/\s*,\s*/).filter(Boolean);}
 // Search filters narrow each other (her request 2026-11-22): while facetOn, a menu lists only values that questions matching the OTHER
 // filters have (search text aside), plus the current pick so it never vanishes. Elsewhere (editor lists, Pick at random) it lists everything.
@@ -308,6 +325,7 @@ function saveTest(opts){opts=opts||{};
 function isDirty(){var t=savedById(state.settings.savedId);if(!state.selected.length)return false;if(!t)return true;
   var a=testSnapshot();return JSON.stringify(a.settings)!==JSON.stringify(t.settings)||a.selected.join()!==(t.selected||[]).join();}
 function openSaved(id,mode){var t=savedById(id);if(!t)return;
+  if(t.course&&t.course!==state.course&&state.courses.indexOf(t.course)>=0){state.course=t.course;resetPick();} // a document keeps its course
   state.settings=migrateSettings(Object.assign({},DEFAULT_SETTINGS,JSON.parse(JSON.stringify(t.settings||{})),{savedId:t.id,frozen:false}),state.course);
   state.selected=(t.selected||[]).slice();
   var d=savedDiff(t);if(d.edited||d.gone)state.settings.frozen=mode!=='latest';
@@ -762,29 +780,23 @@ function fileBase(t){return String(t||'Test').replace(/[\\\/:*?"<>|]+/g,'').repl
 /* ================= shell ================= */
 var root=document.getElementById('root');
 function shell(){
-  root.innerHTML='<a class="skip" href="#main">Skip to content</a><header class="top"><div class="brand"><img class="mark" alt="" src="'+BRAND_LOGO+'">ALittleCandleTestBuilder<span class="ver" title="Version">v'+esc(APP_VERSION)+'</span></div><label class="coursesel"><span>Course</span><select id="courseSel"></select></label><button type="button" class="ghost small dispbtn" popovertarget="dispPop" title="Display settings: font, text size, contrast"><span aria-hidden="true" class="aa">Aa</span> Display</button><div popover id="dispPop" class="disp"></div><button type="button" class="ghost small helpbtn" popovertarget="helpPop">Help</button><div popover id="helpPop" class="disp helppop" role="dialog" aria-labelledby="helpT">'+HELP_HTML+'</div><div class="savebox"><span id="status"></span><span id="cloud"></span></div></header><div id="bannerSlot"></div><div class="shell'+(ui.railMin?' rmin':'')+'" id="shell"><nav class="rail" id="tabs" aria-label="Places"></nav><main id="main" tabindex="-1"></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div><div id="modal"></div>';
+  root.innerHTML='<a class="skip" href="#main">Skip to content</a><header class="top"><div class="brand"><img class="mark" alt="" src="'+BRAND_LOGO+'">ALittleCandleTestBuilder<span class="ver" title="Version">v'+esc(APP_VERSION)+'</span></div><button type="button" class="ghost small dispbtn" popovertarget="dispPop" title="Display settings: font, text size, contrast"><span aria-hidden="true" class="aa">Aa</span> Display</button><div popover id="dispPop" class="disp"></div><button type="button" class="ghost small helpbtn" popovertarget="helpPop">Help</button><div popover id="helpPop" class="disp helppop" role="dialog" aria-labelledby="helpT">'+HELP_HTML+'</div><div class="savebox"><span id="status"></span><span id="cloud"></span></div></header><div id="bannerSlot"></div><div class="shell'+(ui.railMin?' rmin':'')+'" id="shell"><nav class="rail" id="tabs" aria-label="Places"></nav><main id="main" tabindex="-1"></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div><div id="modal"></div>';
 }
-function renderCourses(){
-  var cs=$('#courseSel');if(!cs)return;
-  cs.innerHTML=state.courses.map(function(c){var n=state.questions.filter(function(q){return inCourse(q,c);}).length;return '<option value="'+esc(c)+'"'+(c===state.course?' selected':'')+'>'+esc(c)+(n?' ('+n+')':'')+'</option>';}).join('')+'<option value="__manage">Add or rename courses…</option>';
-  cs.onchange=function(){if(this.value==='__manage'){this.value=state.course;go('io','courses');setTimeout(function(){var c=$('#coursesCard');if(c)c.scrollIntoView({behavior:'smooth'});},50);return;}switchCourse(this.value);};
-}
+// the document's course (2026-12-02): a menu on 2 Set up › Document and By topic; "Add or rename courses…" opens Import & backup › Courses
+function docCrsHtml(){return '<select data-doccrs aria-label="Course of this document">'+state.courses.map(function(c){return '<option value="'+esc(c)+'"'+(c===state.course?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'<option value="__manage">Add or rename courses…</option></select>';}
+document.addEventListener('change',function(e){var cs=e.target;if(!cs.matches||!cs.matches('[data-doccrs]'))return;
+  if(cs.value==='__manage'){cs.value=state.course;go('io','courses');return;}switchCourse(cs.value);var b=$('[data-doccrs]');if(b)b.focus();});
+function resetPick(){['crs','q','bank','topic','type','points','std','unit','section','source','year','month','cluster','sub','pickBank','pickTopic','pickType','pickUnit','pickSection'].forEach(function(k){ui[k]='';});ui.limit=40;saveUi();}
 function switchCourse(name){
-  if(name===state.course)return;
-  state.courseTests[state.course]={settings:state.settings,selected:state.selected};
-  var t=state.courseTests[name];
-  state.course=name;
-  state.settings=migrateSettings(Object.assign({},DEFAULT_SETTINGS,{course:name,roles:{},concepts:{},seed:Math.floor(Math.random()*2147483647)},t?t.settings:{}),name);
-  state.selected=t&&Array.isArray(t.selected)?t.selected.filter(function(id){return !!selQ(id);}):[]; // questions borrowed from another course stay on the test
-  ['crs','q','bank','topic','type','points','std','unit','section','source','year','month','cluster','sub','pickBank','pickTopic','pickType','pickUnit','pickSection'].forEach(function(k){ui[k]='';});
-  ui.limit=40;saveUi();changed();render();toast('Switched to '+name+'.');
+  if(name===state.course||state.courses.indexOf(name)<0)return;
+  state.course=name;resetPick();changed();render();toast('This '+dname()+' is now for '+name+'.');
 }
 /* Plan 4: one thing at a time. The rail on the left holds the four steps of making a test, then Question bank and
    Import & backup (ui.tab = the place). Each place has sub-tabs (ui.subs[place]); every panel carries data-show="place:sub"
    and only the current one shows. Old ui.tab values ('build') still open in the right place. */
 var RAIL=[['pick','1','Pick questions','M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11'],['setup','2','Set up','M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4'],
   ['print','3','Print','M7 9V4h10v5M7 17H5V10h14v7h-2M7 14h10v6H7z'],null,
-  ['bank','','Question bank','M5 4h14v16H5zM9 8h6M9 12h6M9 16h4'],['io','','Import & backup','M12 4v11M8 8l4-4 4 4M5 15v4h14v-4']];
+  ['bank','','Banks','M5 4h14v16H5zM9 8h6M9 12h6M9 16h4'],['io','','Import & backup','M12 4v11M8 8l4-4 4 4M5 15v4h14v-4']];
 var BUILD_PLACES={setup:1,print:1};
 // older places (Plan 4 had Arrange and Format steps; before that one Build & print tab) open the matching Set up panel
 // Topics was its own place until 2026-12-01; it's now 1 Pick questions › By topic
@@ -792,11 +804,11 @@ var OLD_PLACE={build:['setup','questions'],arrange:['setup','questions'],format:
 function oldPlace(){var o=OLD_PLACE[ui.tab];if(!o)return;var sub=(ui.subs||{})[ui.tab];ui.tab=o[0];ui.subs=Object.assign({},ui.subs);if(o[0]==='pick')ui.subs.pick=o[1];else if(sub)ui.subs[o[0]]=OLD_SUB[sub]||sub;else if(!ui.subs[o[0]])ui.subs[o[0]]=o[1];}
 function placeOf(){oldPlace();var t=ui.tab;return RAIL.some(function(r){return r&&r[0]===t;})?t:'bank';}
 function subsOf(p){var sh=sharing(),L={
-  pick:[['topics','By topic'],['search','Search'],sh&&['team','Team banks'],sh&&['shared','Shared with you'],['browse','Browse banks']],
+  pick:[['topics','By topic'],['search','Search'],['browse','Browse banks']],
   setup:[['questions','Questions'],['doc','Document']],
   print:[['preview','Preview'],['saved','Saved documents']],
-  bank:[['all','All questions'],['fields','Your fields']],
-  io:[['import','Import'],['banks','Your banks'],sh&&['team','Team banks'],['backup','Backup'],['courses','Courses']]}[p]||[];
+  bank:[['all','All banks'],['fields','Your fields']],
+  io:[['import','Import'],['backup','Backup'],['courses','Courses']]}[p]||[];
   return L.filter(Boolean);}
 function curSub(p){var L=subsOf(p),v=(ui.subs||{})[p];if(p==='setup'&&SECS[v])v='doc';return L.some(function(x){return x[0]===v;})?v:(L[0]?L[0][0]:'');}
 /* Set up › Document (her choice 2026-12-02): Versions, Spacing, Accommodations, Page style and Part directions are folding sections.
@@ -816,11 +828,11 @@ function docBar(){var qs=selectedQs(),name=dname();
   if(!qs.length)return '<span>Nothing on the '+esc(name)+' yet. Tick questions to add them.</span>';
   var pts=0,mc=0,tf=0;qs.forEach(function(q){pts+=num(q.points,1);if(isMC(q.type)&&!bmOpen(q))mc++;else if(q.type==='tf')tf++;});
   var kinds=[mc&&mc+' multiple choice',tf&&tf+' true/false',qs.length-mc-tf&&(qs.length-mc-tf)+' written'].filter(Boolean).join(', ');
-  return '<span><b>'+plural(qs.length,'question')+'</b> on the '+esc(name)+' · '+plural(Math.round(pts*100)/100,'point')+' · '+esc(kinds)+'</span><span class="spacer"></span><button class="primary small" id="docNext">Next: 2 Set up <span aria-hidden="true">→</span></button>';}
+  return '<span><b>'+plural(qs.length,'question')+'</b> on the '+esc(state.course)+' '+esc(name)+' · '+plural(Math.round(pts*100)/100,'point')+' · '+esc(kinds)+'</span><span class="spacer"></span><button class="primary small" id="docNext">Next: 2 Set up <span aria-hidden="true">→</span></button>';}
 function drawDocBar(){var d=$('#docbar');if(!d)return;d.innerHTML=docBar();var b=$('#docNext',d);if(b)b.onclick=function(){go('setup','questions');};}
 function renderTabs(){
-  renderCourses();drawDocBar();
-  var p=placeOf(),cnt={setup:state.selected.length,bank:cq().length},bk=state.questions.length&&backupStale();
+  drawDocBar();
+  var p=placeOf(),cnt={setup:state.selected.length},bk=state.questions.length&&backupStale();
   $('#tabs').innerHTML=(ui.railMin?'':'<div class="rail-h">Create Document</div>')+RAIL.map(function(r){if(!r)return '<hr>';
     var on=r[0]===p,c=cnt[r[0]],dot=r[0]==='io'&&bk,name=(r[1]?r[1]+' ':'')+r[2]+(c!=null?', '+plural(c,'question'):'')+(dot?', no recent backup':'');
     return '<button data-tab="'+r[0]+'" class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+' aria-label="'+esc(name)+'" title="'+esc(name)+(r[1]?' (Alt+'+r[1]+')':'')+'">'+
@@ -852,7 +864,7 @@ function showPlace(){
     $('#nextStep').onclick=function(){go(nx.p,nx.s);};}
 }
 function render(){ui.tab=placeOf();renderTabs();var p=ui.tab,sb=curSub(p);
-  if(BUILD_PLACES[p])renderBuild();else if(p==='pick'&&sb==='topics')renderTopics();else if(p==='pick'&&sb==='browse')renderBrowse();else if(p==='io'||(p==='pick'&&sb!=='search')||(p==='bank'&&sb==='fields'))renderIO();else renderBank();}
+  if(BUILD_PLACES[p])renderBuild();else if(p==='pick'&&sb==='topics')renderTopics();else if(p==='pick'&&sb==='browse')renderBrowse();else if(p==='io'||(p==='bank'&&!bankView()))renderIO();else renderBank();}
 document.addEventListener('keydown',function(e){if(!e.altKey||e.ctrlKey||e.metaKey)return;var t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;var m=/^Digit([1-3])$/.exec(e.code||'');if(!m)return;e.preventDefault();go(RAIL[+m[1]-1][0]);});
 
 /* ================= bank tab ================= */
@@ -870,7 +882,7 @@ function difRank(v){var i=DIF_ORDER.indexOf(String(v).toLowerCase());return i<0?
 /* + Add a filter (her choice 2026-12-02): unit, section, topic, subtopic always show; any other filter shows once she adds it
    (ui.addF) or while it is set. The menu lists only filters with more than one value here. "Show all filters" = ui.moreF. */
 function moreFilters(){
-  var yrs=uniq('year'),mos=uniq('month'),pts=uniq('points'),cls=uniq('cluster'),banks=uniq('bank'),srcs=uniq('source'),stds=uniq('standard'),all=cq(),F=[];
+  var yrs=uniq('year'),mos=uniq('month'),pts=uniq('points'),cls=uniq('cluster'),banks=uniq('bank'),srcs=uniq('source'),stds=uniq('standard'),all=viewQs(),F=[];
   var add=function(k,label,n,html){F.push({k:k,label:label,n:n,html:html});};
   /* Difficulty (her own field, from the bank files) sits after Points, easiest first (her request 2026-11-29). */
   var dif=shownFields().filter(function(f){return /^difficulty$/i.test(f.label);})[0];
@@ -885,7 +897,7 @@ function moreFilters(){
   add('cluster','Cluster',cls.length,'<select id="fcl" aria-label="Cluster">'+opts(cls,ui.cluster,'Any cluster')+'</select>');
   add('std','Standard',stds.length,'<select id="fs" aria-label="Standard">'+opts(stds,ui.std,'Any standard')+'</select>');
   var tbs=teams().filter(function(b){return teamQs(b).some(function(q){return inCourse(q,state.course);});});
-  add('bank','Bank',banks.length+tbs.length,'<select id="fb" aria-label="Bank">'+'<option value="">Any bank</option>'+banks.map(function(b){return '<option value="'+esc(b)+'"'+(ui.bank===b?' selected':'')+'>'+esc(bankShown(b))+'</option>';}).join('')+(tbs.length?'<optgroup label="Team banks">'+tbs.map(function(b){return '<option value="team:'+esc(b.id)+'"'+(ui.bank==='team:'+b.id?' selected':'')+'>'+esc(b.name)+'</option>';}).join('')+'</optgroup>':'')+'</select>');
+  if(picking())add('bank','Bank',banks.length+tbs.length,'<select id="fb" aria-label="Bank">'+'<option value="">Any bank</option>'+banks.map(function(b){return '<option value="'+esc(b)+'"'+(ui.bank===b?' selected':'')+'>'+esc(bankShown(b))+'</option>';}).join('')+(tbs.length?'<optgroup label="Team banks">'+tbs.map(function(b){return '<option value="team:'+esc(b.id)+'"'+(ui.bank==='team:'+b.id?' selected':'')+'>'+esc(b.name)+'</option>';}).join('')+'</optgroup>':'')+'</select>');
   add('source','Source',srcs.length,'<select id="fsrc" aria-label="Source">'+opts(srcs,ui.source,'Any source')+'</select>');
   shownFields().forEach(function(f){if(f!==dif)xSel(f);});
   var on=function(f){return ui.moreF?f.n>0||ui[f.k]:ui[f.k]||(ui.addF||[]).indexOf(f.k)>=0;};
@@ -928,7 +940,7 @@ function matches(q,f){
 }
 function browsing(){return placeOf()==='pick'&&curSub('pick')==='browse'&&!!ui.brBank&&!!ui.brUnit;}
 function picking(){return placeOf()==='pick';}
-function filtered(){var f=browsing()?{bank:ui.brBank,unit:ui.brUnit,section:ui.brSec||''}:picking()?Object.assign({},ui,{need:''}):ui;return pickQ().filter(function(q){return matches(q,f);});}
+function filtered(){var f=browsing()?{bank:ui.brBank,unit:ui.brUnit,section:ui.brSec||''}:picking()?Object.assign({},ui,{need:''}):Object.assign({},ui,{bank:''});return pickQ().filter(function(q){return matches(q,f);});}
 function qCard(q){
   var body='<div class="qbody">'+q.html+'</div>';
   if(q.inImage)body+='<div class="keyline">Choices are in the picture · Answer: <b>'+(q.answer>=0?esc(plain(q.choices[q.answer])):'not set')+'</b></div>';
@@ -937,8 +949,8 @@ function qCard(q){
   else if(q.answer)body+='<div class="keyline">'+(q.type==='es'?'Key notes':'Answer')+': '+(isHtmlAns(q.answer)?'<div class="qbody">'+ansHtml(q.answer)+'</div>':'<b>'+esc(q.answer)+'</b>')+'</div>';
   if(q.notes)body+='<div class="mynote"><b>My note:</b> '+textToHtml(q.notes)+'</div>';
   body=picFont(body);
-  var meta='<span class="badge '+q.type+'">'+TYPES[q.type]+'</span>'+(picking()&&!inCourse(q,state.course)?'<span class="tag" title="From another course">'+esc(coursesOf(q)[0]||(q.ownerCourses||[])[0]||'Another course')+'</span>':'')+(pl(q).unit||pl(q).section?'<span class="tag unit">'+esc([pl(q).unit&&(/^\d/.test(pl(q).unit)?(unitsOf(q).length>1?'Units ':'Unit ')+unitsOf(q).join(', '):pl(q).unit),pl(q).section&&(/^\d/.test(pl(q).section)?'Sec '+pl(q).section:pl(q).section)].filter(Boolean).join(' · '))+'</span>':'')+(q.bank&&!browsing()?'<span class="tag" title="Bank: '+esc(q.bank)+'">'+esc(bankShown(q.bank))+'</span>':'')+teamsOf(q).map(function(b){return '<span class="tag team" title="In this team bank">'+esc(b.name)+'</span>';}).join('')+(q.owner?'<span class="tag shared" title="Shared by a colleague. Only they can change it; Copy to mine makes your own version.">Shared by '+esc(q.ownerName||'a colleague')+'</span>':q.visibility==='public'?'<span class="tag pub" title="Everyone with an account on this site can see and use it">Public</span>':'')+(coursesOf(q).length>1?'<span class="tag also" title="This question is shared: editing it changes it in every course">Also in '+esc(coursesOf(q).filter(function(c){return c!==state.course;}).join(', '))+'</span>':'')+(q.topic?'<span class="tag" title="Topic">'+esc(q.topic)+'</span>':'')+(q.source?'<span class="tag src" title="Source">'+esc(q.source)+'</span>':'')+(q.subtopic?'<span class="tag" title="Subtopic">'+esc(q.subtopic)+'</span>':'')+(q.standard?'<span title="Standard">'+esc(q.standard)+'</span>':'')+(q.cluster?'<span title="Cluster">'+esc(q.cluster)+'</span>':'')+(q.nyStd?'<span title="Old NY standard">NY '+esc(q.nyStd)+'</span>':'')+shownFields().map(function(f){var v=xval(q,f.id);return v?'<span class="tag mine" title="'+esc(f.label)+'">'+esc(f.label)+': '+esc(v)+'</span>':'';}).join('')+(examLabel(q)?'<span class="tag exam" title="Exam and question number">'+esc(examLabel(q))+'</span>':'')+(q.ref?'<span title="Reference">'+esc(q.ref)+'</span>':'')+'<span>'+ptsLabel(q.points)+'</span>';
-  return '<li class="qcard'+(isSel(q.id)?' on':'')+'"><label class="pick" title="Put on the '+dname()+'"><input type="checkbox" data-pick="'+q.id+'"'+(isSel(q.id)?' checked':'')+' aria-label="Put on the '+dname()+': '+esc(plainQ(q).t.slice(0,80))+'"></label><div><div class="qmeta">'+meta+'</div>'+body+'</div><div class="qactions">'+(picking()?((!q.owner||q.canEdit)?'<button class="small ghost" data-edit="'+q.id+'">Edit</button>':'')+(q.owner?'<button class="small ghost" data-dup="'+q.id+'" title="Make your own copy to change; the original stays as it was">Copy to mine</button>':''):q.owner?(q.canEdit?'<button class="small ghost" data-edit="'+q.id+'" title="You’re an editor of its team bank">Edit</button>':'')+'<button class="small ghost" data-dup="'+q.id+'">Copy to mine</button><button class="small ghost" data-del="'+q.id+'" title="Take it out of '+esc(state.course)+' (it stays shared)">Remove</button>':'<button class="small ghost" data-edit="'+q.id+'">Edit</button>'+(sharing()?'<button class="small ghost" data-share="'+q.id+'">Share</button>':'')+'<button class="small ghost" data-dup="'+q.id+'">Copy</button><button class="small ghost" data-del="'+q.id+'">Delete</button>')+'</div></li>';
+  var meta='<span class="badge '+q.type+'">'+TYPES[q.type]+'</span>'+(picking()&&!inCourse(q,state.course)?'<span class="tag" title="From another course">'+esc(coursesOf(q)[0]||(q.ownerCourses||[])[0]||'Another course')+'</span>':'')+(pl(q).unit||pl(q).section?'<span class="tag unit">'+esc([pl(q).unit&&(/^\d/.test(pl(q).unit)?(unitsOf(q).length>1?'Units ':'Unit ')+unitsOf(q).join(', '):pl(q).unit),pl(q).section&&(/^\d/.test(pl(q).section)?'Sec '+pl(q).section:pl(q).section)].filter(Boolean).join(' · '))+'</span>':'')+(q.bank&&!browsing()&&bankView()!==q.bank?'<span class="tag" title="Bank: '+esc(q.bank)+'">'+esc(bankShown(q.bank))+'</span>':'')+teamsOf(q).map(function(b){return '<span class="tag team" title="In this team bank">'+esc(b.name)+'</span>';}).join('')+(q.owner?'<span class="tag shared" title="Shared by a colleague. Only they can change it; Copy to mine makes your own version.">Shared by '+esc(q.ownerName||'a colleague')+'</span>':q.visibility==='public'?'<span class="tag pub" title="Everyone with an account on this site can see and use it">Public</span>':'')+(coursesOf(q).length>1?'<span class="tag also" title="This question is shared: editing it changes it in every course">'+(ui.tab==='bank'&&!bkCrs()?'In '+esc(coursesOf(q).join(', ')):'Also in '+esc(coursesOf(q).filter(function(c){return c!==viewCrs();}).join(', ')))+'</span>':'')+(q.topic?'<span class="tag" title="Topic">'+esc(q.topic)+'</span>':'')+(q.source?'<span class="tag src" title="Source">'+esc(q.source)+'</span>':'')+(q.subtopic?'<span class="tag" title="Subtopic">'+esc(q.subtopic)+'</span>':'')+(q.standard?'<span title="Standard">'+esc(q.standard)+'</span>':'')+(q.cluster?'<span title="Cluster">'+esc(q.cluster)+'</span>':'')+(q.nyStd?'<span title="Old NY standard">NY '+esc(q.nyStd)+'</span>':'')+shownFields().map(function(f){var v=xval(q,f.id);return v?'<span class="tag mine" title="'+esc(f.label)+'">'+esc(f.label)+': '+esc(v)+'</span>':'';}).join('')+(examLabel(q)?'<span class="tag exam" title="Exam and question number">'+esc(examLabel(q))+'</span>':'')+(q.ref?'<span title="Reference">'+esc(q.ref)+'</span>':'')+'<span>'+ptsLabel(q.points)+'</span>';
+  return '<li class="qcard'+(isSel(q.id)?' on':'')+'"><label class="pick" title="Put on the '+dname()+'"><input type="checkbox" data-pick="'+q.id+'"'+(isSel(q.id)?' checked':'')+' aria-label="Put on the '+dname()+': '+esc(plainQ(q).t.slice(0,80))+'"></label><div><div class="qmeta">'+meta+'</div>'+body+'</div><div class="qactions">'+(picking()?((!q.owner||q.canEdit)?'<button class="small ghost" data-edit="'+q.id+'">Edit</button>':'')+(q.owner?'<button class="small ghost" data-dup="'+q.id+'" title="Make your own copy to change; the original stays as it was">Copy to mine</button>':''):q.owner?(q.canEdit?'<button class="small ghost" data-edit="'+q.id+'" title="You’re an editor of its team bank">Edit</button>':'')+'<button class="small ghost" data-dup="'+q.id+'">Copy to mine</button><button class="small ghost" data-del="'+q.id+'" title="Take it out of '+esc(viewCrs())+' (it stays shared)">Remove</button>':'<button class="small ghost" data-edit="'+q.id+'">Edit</button>'+(sharing()?'<button class="small ghost" data-share="'+q.id+'">Share</button>':'')+'<button class="small ghost" data-dup="'+q.id+'">Copy</button><button class="small ghost" data-del="'+q.id+'">Delete</button>')+'</div></li>';
 }
 function renderBank(){_renderBank();showPlace();}
 /* 1 Pick questions (her choice 2026-12-01): short rows on the left, the whole question on the right (pkCur). Click a row to see it,
@@ -1022,12 +1034,13 @@ function _renderBrowse(){
 }
 function _renderBank(){
   var main=$('#main');
-  if(!(picking()?state.questions:cq()).length){
+  if(!(picking()||bankView()?state.questions:cq()).length){
     main.innerHTML='<div class="empty"><b>No '+esc(state.course)+' questions yet</b>Bring them in from ExamView banks (.bnk), a Word test (.docx), a PDF, bank files (.json), or by pasting text, or write them one at a time.<div class="actions" style="justify-content:center;margin-top:14px"><button class="primary" id="goImport">Import questions</button><button id="newQ">+ New question</button></div></div>';
     $('#newQ').onclick=function(){openEditor(null);};$('#goImport').onclick=function(){go('io','import');};return;
   }
   var banks=uniq('bank');
-  facetOn=true;main.innerHTML='<div class="toolbar"><input type="search" id="fq" placeholder="Search questions…" aria-label="Search questions" value="'+esc(ui.q)+'">'+crsSelect()+unitSelect('fu',ui.unit,'Any unit')+unitSelect('fsec',ui.section,'Any section','section')+'<select id="ft" aria-label="Topic">'+opts(uniq('topic'),ui.topic,'Any topic')+'</select>'+(uniq('subtopic').length?'<select id="fsub" aria-label="Subtopic">'+opts(uniq('subtopic'),ui.sub,'Any subtopic')+'</select>':'')+'<span class="spacer"></span>'+(picking()?'':'<button type="button" class="ghost" id="cleanBtn">Check &amp; clean up</button><button class="primary" id="newQ">+ New question</button>')+'</div>'+moreFilters()+'<div id="chips"></div>'+listBlock()+'';
+  var bv=bankView();
+  facetOn=true;main.innerHTML=(bv?'<div class="bk-head"><button class="small ghost" id="bkBack"><span aria-hidden="true">←</span> All banks</button><h2>'+esc(bankTitle(bv))+'</h2><span class="hint">'+esc(bkCrs()||'Every course')+' · '+plural(bankQs(bv).length,'question')+'</span></div>':'')+'<div class="toolbar"><input type="search" id="fq" placeholder="Search questions…" aria-label="Search questions" value="'+esc(ui.q)+'">'+crsSelect()+unitSelect('fu',ui.unit,'Any unit')+unitSelect('fsec',ui.section,'Any section','section')+'<select id="ft" aria-label="Topic">'+opts(uniq('topic'),ui.topic,'Any topic')+'</select>'+(uniq('subtopic').length?'<select id="fsub" aria-label="Subtopic">'+opts(uniq('subtopic'),ui.sub,'Any subtopic')+'</select>':'')+'<span class="spacer"></span>'+(picking()?'':'<button type="button" class="ghost" id="cleanBtn">Check &amp; clean up</button><button class="primary" id="newQ">+ New question</button>')+'</div>'+moreFilters()+'<div id="chips"></div>'+listBlock()+'';
   facetOn=false;
   // a filter change redraws the menus so the others narrow; focus goes back to the menu just changed
   var refilter=function(el){var sel=el.id?'#'+el.id:'[data-xff="'+el.dataset.xff+'"]';renderBank();var b=$(sel);if(b)b.focus();};
@@ -1046,6 +1059,7 @@ function _renderBank(){
   [['fneed','need'],['fyr','year'],['fpts','points'],['fmo','month'],['fcl','cluster'],['fsub','sub'],['fsrc','source']].forEach(function(p){var el=$('#'+p[0]);if(el)el.onchange=function(){ui[p[1]]=this.value;ui.limit=40;saveUi();refilter(this);};});
   $$('[data-xff]').forEach(function(el){el.onchange=function(){ui['x:'+el.dataset.xff]=this.value;ui.limit=40;saveUi();refilter(el);};});
   if($('#cleanBtn'))$('#cleanBtn').onclick=openCleanup;
+  if($('#bkBack'))$('#bkBack').onclick=function(){ui.bkOpen='';ui.need='';saveUi();render();var b=$('[data-bkopen="'+bv+'"]');if(b)b.focus();};
   drawList();
 }
 var pickAnchor=null;
@@ -1055,10 +1069,10 @@ function drawList(){
     $$('[data-unf]',ch).forEach(function(b){b.onclick=function(){ui[b.dataset.unf]='';ui.addF=(ui.addF||[]).filter(function(k){return k!==b.dataset.unf;});ui.limit=40;saveUi();renderBank();var f=$('#fq');if(f)f.focus();};});
     if($('#clearF'))$('#clearF').onclick=function(){activeFilters().forEach(function(k){ui[k]='';});ui.addF=[];ui.limit=40;saveUi();renderBank();var f=$('#fq');if(f)f.focus();};
   }
-  $('#subbar').innerHTML='<span>Showing '+list.length+(browsing()?'':' of '+pickQ().length)+'</span><span>·</span><span id="onCount">'+state.selected.length+' on the '+dname()+'</span><label class="sortby">Sort <select id="fsort"><option value="bank"'+(ui.sort==='bank'?' selected':'')+'>Bank order</option><option value="new"'+(ui.sort==='new'?' selected':'')+'>Newest added first</option><option value="examnew"'+(ui.sort==='examnew'?' selected':'')+'>Exam date, newest first</option><option value="exam"'+(ui.sort==='exam'?' selected':'')+'>Exam date, oldest first</option><option value="std"'+(ui.sort==='std'?' selected':'')+'>Standard</option><option value="unit"'+(ui.sort==='unit'?' selected':'')+'>Unit, then section</option></select></label>'+(list.length?'<span class="spacer"></span>'+(picking()?'<span class="hint">Click a question to see all of it. Tick its box (or press Space) to add it; Shift-tick adds a run. To delete or change many at once, use <button class="linkbtn" id="toBank">Question bank</button>.</span>':'<span id="unitBox"><button class="small" id="setUnit">Change these '+list.length+'…</button></span>')+'<span class="selbtns"><button class="small" id="selAll"'+(on===list.length?' disabled':'')+' title="Put all '+list.length+' questions shown on the '+dname()+'">Select all</button><button class="small" id="selNone"'+(on?'':' disabled')+' title="Take the questions shown off the '+dname()+'">Deselect all</button></span>':'');
+  $('#subbar').innerHTML='<span>Showing '+list.length+(browsing()?'':' of '+pickQ().length)+'</span><span>·</span><span id="onCount">'+state.selected.length+' on the '+dname()+'</span><label class="sortby">Sort <select id="fsort"><option value="bank"'+(ui.sort==='bank'?' selected':'')+'>Bank order</option><option value="new"'+(ui.sort==='new'?' selected':'')+'>Newest added first</option><option value="examnew"'+(ui.sort==='examnew'?' selected':'')+'>Exam date, newest first</option><option value="exam"'+(ui.sort==='exam'?' selected':'')+'>Exam date, oldest first</option><option value="std"'+(ui.sort==='std'?' selected':'')+'>Standard</option><option value="unit"'+(ui.sort==='unit'?' selected':'')+'>Unit, then section</option></select></label>'+(list.length?'<span class="spacer"></span>'+(picking()?'<span class="hint">Click a question to see all of it. Tick its box (or press Space) to add it; Shift-tick adds a run. To delete or change many at once, open its bank under <button class="linkbtn" id="toBank">Banks</button>.</span>':'<span id="unitBox"><button class="small" id="setUnit">Change these '+list.length+'…</button></span>')+'<span class="selbtns"><button class="small" id="selAll"'+(on===list.length?' disabled':'')+' title="Put all '+list.length+' questions shown on the '+dname()+'">Select all</button><button class="small" id="selNone"'+(on?'':' disabled')+' title="Take the questions shown off the '+dname()+'">Deselect all</button></span>':'');
   $('#fsort').onchange=function(){ui.sort=this.value;ui.limit=40;saveUi();drawList();};
   var su=$('#setUnit');if(su)su.onclick=function(){bulkBox(list);};
-  var tb=$('#toBank');if(tb)tb.onclick=function(){go('bank','all');};
+  var tb=$('#toBank');if(tb)tb.onclick=function(){ui.bkOpen='';go('bank','all');};
   var selAll=function(add){var prev=state.selected.slice(),ids={};list.forEach(function(q){ids[q.id]=1;});
     if(add)list.forEach(function(q){if(!isSel(q.id))state.selected.push(q.id);});else state.selected=state.selected.filter(function(id){return !ids[id];});
     var n=Math.abs(state.selected.length-prev.length);changed();renderTabs();drawList();
@@ -1103,8 +1117,9 @@ function wireCards(ql){
   $$('[data-del]',ql).forEach(function(b){b.onclick=function(){
     if(!b.classList.contains('danger')){b.classList.add('danger');b.textContent='Confirm';setTimeout(function(){if(document.body.contains(b)){b.classList.remove('danger');b.textContent='Delete';}},3000);return;}
     var id=b.dataset.del,q=byId(id),idx=state.questions.indexOf(q),si=state.selected.indexOf(id);
-    if(coursesOf(q).length>1||q.owner){var was=coursesOf(q).slice();dropCourse(q,state.course);if(si>=0)state.selected.splice(si,1);changed();renderTabs();drawList();
-      toast('Removed from '+state.course+'.'+(q.courses.length?' It’s still in '+q.courses.join(', ')+'.':q.owner?' Add it back under Shared with you on Import & backup.':''),function(){setCourses(q,was);if(si>=0)state.selected.splice(si,0,id);changed();render();});return;}
+    var vc=ui.tab==='bank'?bkCrs():state.course;
+    if(vc&&(coursesOf(q).length>1||q.owner)){var was=coursesOf(q).slice();dropCourse(q,vc);if(si>=0)state.selected.splice(si,1);changed();renderTabs();drawList();
+      toast('Removed from '+vc+'.'+(q.courses.length?' It’s still in '+q.courses.join(', ')+'.':q.owner?' Add it back under Shared with you on Banks.':''),function(){setCourses(q,was);if(si>=0)state.selected.splice(si,0,id);changed();render();});return;}
     state.questions.splice(idx,1);if(si>=0)state.selected.splice(si,1);changed();renderTabs();drawList();
     toast('Question deleted.',function(){state.questions.splice(idx,0,q);if(si>=0)state.selected.splice(si,0,id);changed();render();});
   };});
@@ -1204,7 +1219,7 @@ function setF(q,k,v){
   if(k==='points'){q.points=num(v,q.points);return;}
   if(k==='bank'){q.bank=v||'My questions';return;}
   if(k==='standard'){var old=q.standard;q.standard=v;if(!q.cluster||q.cluster===clusterOf(old))q.cluster=clusterOf(v);return;}
-  if((k==='unit'||k==='section')&&q.places&&q.places[state.course]){q.places[state.course][k]=v;return;} // this course's own unit
+  if((k==='unit'||k==='section')&&q.places&&q.places[viewCrs()]){q.places[viewCrs()][k]=v;return;} // this course's own unit
   q[k]=v;
 }
 function snapF(qs,keys){return qs.map(function(q){var o={q:q,v:{}};keys.forEach(function(k){o.v[k]=k.indexOf('x:')===0?xval(q,k.slice(2)):q[k];});if(q.places)o.p=JSON.parse(JSON.stringify(q.places));return o;});}
@@ -1288,9 +1303,9 @@ function bulkBox(list){
 function openCleanup(){
   var back=document.activeElement;
   function close(){$('#modal').innerHTML='';renderBank();var b=$('#cleanBtn');if(b)b.focus();else if(back&&document.body.contains(back))back.focus();}
-  function show(k){activeFilters().forEach(function(f){ui[f]='';});ui.need=k;ui.limit=40;saveUi();$('#modal').innerHTML='';go('bank','all');}
+  function show(k){activeFilters().forEach(function(f){ui[f]='';});ui.need=k;ui.limit=40;saveUi();$('#modal').innerHTML='';if(bankView())render();else go('pick','search');}
   function fix(kind){
-    var qs=cq().filter(own),keys,snap,n=0,msg;
+    var qs=viewQs().filter(own),keys,snap,n=0,msg;
     if(kind==='mixed'){var t=qs.filter(isMixed);keys=['standard','nyStd','cluster'];snap=snapF(t,keys);t.forEach(function(q){if(splitNY(q))n++;});msg='Moved the old NY codes to “Old NY standard” on '+plural(n,'question')+'.';}
     else if(kind==='nocl'){var t2=qs.filter(function(q){return needs(q,'nocl');});keys=['cluster'];snap=snapF(t2,keys);t2.forEach(function(q){q.cluster=clusterOf(q.standard);n++;});msg='Filled in the cluster on '+plural(n,'question')+'.';}
     else if(kind==='units'){var g=unitGuesses(qs.filter(function(q){return !q.unit||!q.section;}));keys=['unit','section'];snap=snapF(g.map(function(x){return x.q;}),keys);g.forEach(function(x){if(x.unit)x.q.unit=x.unit;if(x.section)x.q.section=x.section;n++;});msg='Copied the unit and section to '+plural(n,'question')+'.';}
@@ -1302,7 +1317,7 @@ function openCleanup(){
     return '<li><div><p>'+text+'</p>'+(hint?'<p class="hint">'+hint+'</p>':'')+'</div><div class="cu-acts">'+(fixKind?'<button class="small primary" data-fix="'+fixKind+'">'+esc(fixLabel)+'</button>':'')+(showKey?'<button class="small" data-show="'+showKey+'">Show them</button>':'')+'</div></li>';
   }
   function draw(){
-    var qs=cq().filter(own),c={};NEEDS.forEach(function(n){c[n[0]]=qs.filter(function(q){return needs(q,n[0]);}).length;});
+    var qs=viewQs().filter(own),c={};NEEDS.forEach(function(n){c[n[0]]=qs.filter(function(q){return needs(q,n[0]);}).length;});
     var g=unitGuesses(qs.filter(function(q){return !q.unit||!q.section;})),rows=[];
     if(c.mixed)rows.push(row('<b>'+plural(c.mixed,'question')+'</b> '+(c.mixed===1?'has':'have')+' an old NY code (like “NY: A.N.1”) mixed in with the Common Core standard.','mixed','Move them to “Old NY standard”','mixed','The Common Core code stays in Standard. The old code is kept in its own field, so you can still search for it.'));
     if(c.nocl)rows.push(row('<b>'+plural(c.nocl,'question')+'</b> '+(c.nocl===1?'has':'have')+' a standard but no cluster.','nocl','Fill in the clusters','nocl','For example, A.REI.B.4 is in cluster A.REI.B.'));
@@ -1311,8 +1326,8 @@ function openCleanup(){
     if(c.nostd)rows.push(row('<b>'+plural(c.nostd,'question')+'</b> '+(c.nostd===1?'has':'have')+' no standard.',null,null,'nostd','Show them, then use <b>Change these…</b> to set the standard for several at once.'));
     if(c.nounit)rows.push(row('<b>'+plural(c.nounit,'question')+'</b> '+(c.nounit===1?'has':'have')+' no unit.',null,null,'nounit','Show them, filter by standard or topic, then use <b>Change these…</b>.'));
     if(c.nosec)rows.push(row('<b>'+plural(c.nosec,'question')+'</b> '+(c.nosec===1?'has':'have')+' no section.',null,null,'nosec'));
-    $('#modal').innerHTML='<div class="overlay" id="ov"><div class="dialog cleanup" role="dialog" aria-modal="true" aria-labelledby="cuT"><h2 id="cuT">Check &amp; clean up: '+esc(state.course)+'</h2>'+
-      '<p class="note" style="margin-top:0">Looks through the '+plural(qs.length,'question')+' in '+esc(state.course)+'. Every fix can be undone.</p>'+
+    $('#modal').innerHTML='<div class="overlay" id="ov"><div class="dialog cleanup" role="dialog" aria-modal="true" aria-labelledby="cuT"><h2 id="cuT">Check &amp; clean up: '+esc(bankView()?bankTitle(bankView()):state.course)+'</h2>'+
+      '<p class="note" style="margin-top:0">Looks through the '+plural(qs.length,'question')+' in '+esc(bankView()?bankTitle(bankView()):state.course)+'. Every fix can be undone.</p>'+
       (rows.length?'<ul class="cleanlist">'+rows.join('')+'</ul>':'<p class="result ok">Everything looks good: every question has an answer, a standard, a unit and a section.</p>')+
       '<div class="dlg-actions"><span class="spacer"></span><button class="primary" id="cuDone">Done</button></div></div></div>';
     $$('[data-fix]').forEach(function(b){b.onclick=function(){fix(b.dataset.fix);};});
@@ -1345,7 +1360,7 @@ var BANK_KIND='bank';
 function fileBank(name){return String(name||'').replace(/^.*[\\\/]/,'').replace(/\.json$/i,'').replace(/\s*\(\d+\)$/,'').replace(/[\s_-]+bank(\s+file)?$/i,'').trim();}
 function bankFileName(name){var n=(String(name||'').replace(/[\\\/:*?"<>|\x00-\x1f]+/g,'-').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,100)||'My questions');return n+(/_bank$/i.test(n)?'':'_Bank')+'.json';} // fileBank gives the same name back
 function bankFileData(name){
-  var qs=cq().filter(function(q){return q.bank===name;}).map(function(q){return JSON.parse(JSON.stringify(q));});
+  var qs=bankQs(name).map(function(q){return JSON.parse(JSON.stringify(q));});
   var used={},cs={};qs.forEach(function(q){Object.keys(q.extra||{}).forEach(function(k){used[k]=1;});coursesOf(q).forEach(function(c){cs[c]=1;});});
   return {app:'test-builder',kind:BANK_KIND,version:1,appVersion:APP_VERSION,saved:new Date().toISOString(),bank:name,courses:Object.keys(cs),fields:myFields().filter(function(f){return used[f.id];}),questions:qs};
 }
@@ -1373,7 +1388,7 @@ function importBankData(list){
     if(ex)str(d.courses).forEach(function(c){if(state.courses.indexOf(c)<0){state.courses.push(c);sortCourses(state.courses);}});
     qs.forEach(function(q){
       q.html=sanitize(String(q.html||''));if(Array.isArray(q.choices))q.choices=q.choices.map(function(c){return sanitize(String(c||''));});
-      var cs=coursesOf(q).filter(function(c){return state.courses.indexOf(c)>=0;});setCourses(q,cs.length?cs:[state.course]);
+      var cs=coursesOf(q).filter(function(c){return state.courses.indexOf(c)>=0;});setCourses(q,cs.length?cs:[impCourse()]);
       if(q.extra&&typeof q.extra==='object'){var x={};Object.keys(q.extra).forEach(function(k){var id=map[k]||(fieldById(k)?k:null),v=q.extra[k];if(id&&v!=null&&String(v)!=='')x[id]=String(v);});if(Object.keys(x).length)q.extra=x;else delete q.extra;}else delete q.extra;
       q.bank=fb;
     });
@@ -1429,20 +1444,21 @@ function saveBankFiles(names,res){
 /* Your banks: one list. Tick banks to save them as files; each row's ⋯ menu has Courses, Make public, Rename, Delete. */
 var BANKS_SHOWN=10;
 function yourBanksCard(bnames,bc){
-  if(!bnames.length)return '<div class="card" id="banksCard"><h2>Your banks</h2><p class="note" style="margin:0">No questions yet.</p><div class="actions"><span class="filebtn"><button type="button" tabindex="-1" aria-hidden="true">Open bank files…</button><input type="file" id="bfIn" accept=".json,application/json" multiple aria-label="Open bank files"></span></div><div id="bfRes" class="result"></div></div>';
+  if(!bnames.length)return '<div class="card" id="banksCard"><h2>Your banks</h2>'+(state.questions.some(own)?'<div class="b-tools">'+bkCrsHtml()+'</div><p class="note">No banks in '+esc(bkCrs())+'.</p>':'<p class="note">No questions yet. Bring them in on <b>Import &amp; backup</b>, or write one.</p>')+'<button class="small" id="newQ">+ New question</button><div class="actions"><span class="filebtn"><button type="button" tabindex="-1" aria-hidden="true">Open bank files…</button><input type="file" id="bfIn" accept=".json,application/json" multiple aria-label="Open bank files"></span></div><div id="bfRes" class="result"></div></div>';
   var many=bnames.length>BANKS_SHOWN+2;
   return '<div class="card" id="banksCard"><h2>Your banks <small class="hint">'+bnames.length+'</small></h2>'+
-    '<div class="b-tools">'+(many?'<input type="search" id="bankFind" placeholder="Find a bank" aria-label="Find a bank">':'')+
+    '<p class="note" style="margin-top:0">Click a bank’s name to see and change its questions. Its <b>⋯</b> menu chooses its courses.</p>'+
+    '<div class="b-tools">'+bkCrsHtml()+'<button class="small" id="newQ">+ New question</button>'+(many?'<input type="search" id="bankFind" placeholder="Find a bank" aria-label="Find a bank">':'')+
       '<label class="b-all"><input type="checkbox" id="bfAll"> All</label><span class="spacer"></span>'+
       '<button class="small" id="bfSave" title="Bank files (.json) keep everything: math, pictures, answers and your own fields. Keep them on your NAS or give them to another teacher.">Save all as files…</button>'+
       '<span class="filebtn"><button type="button" tabindex="-1" aria-hidden="true" class="small">Open bank files…</button><input type="file" id="bfIn" accept=".json,application/json" multiple aria-label="Open bank files"></span></div>'+
     '<div id="bfRes" class="result"></div>'+
-    '<ul class="blist">'+bnames.map(function(b,i){
-      var qs=cq().filter(function(q){return q.bank===b&&own(q);}),pub=sharing()&&qs.length&&qs.every(function(q){return q.visibility==='public';});
-      var also=state.courses.filter(function(c){return c!==state.course&&qs.some(function(q){return inCourse(q,c);});});
-      var crs=state.courses.length>1?'<div class="bm-sec"><span class="lbl">Also use in</span>'+state.courses.filter(function(c){return c!==state.course;}).map(function(c){var n=qs.filter(function(q){return inCourse(q,c);}).length;return '<label><input type="checkbox" data-usein="'+esc(b)+'" value="'+esc(c)+'"'+(n===qs.length?' checked':'')+(n&&n<qs.length?' data-mixed':'')+'> '+esc(c)+'</label>';}).join('')+'<p class="hint">Still one copy: an edit shows up in every course.</p></div>':'';
-      return '<li data-bname="'+esc(b.toLowerCase())+'"'+(many&&!ui.allBanks&&i>=BANKS_SHOWN?' hidden':'')+'><label class="b-name"><input type="checkbox" data-bf value="'+esc(b)+'"><span title="'+esc(b)+'">'+esc(bankShown(b))+'</span></label>'+
-        '<small>'+plural(bc[b],'question')+(also.length?' · also in '+esc(also.join(', ')):'')+'</small>'+(pub?'<span class="tag pub">Public</span>':'')+
+    '<ul class="blist"><li class="b-all-q"><span class="b-name"><button class="linkbtn" data-bkopen="__all">All questions</button></span><small>'+plural(bankQs('__all').length,'question')+(bkCrs()?' in '+esc(bkCrs()):'')+' · to check, clean up or change many at once</small></li>'+bnames.map(function(b,i){
+      var qs=bankByKey(b).qs,pub=sharing()&&qs.length&&qs.every(function(q){return q.visibility==='public';});
+      var also=state.courses.filter(function(c){return qs.some(function(q){return inCourse(q,c);});});
+      var crs='<div class="bm-sec"><span class="lbl">Courses</span>'+state.courses.map(function(c){var n=qs.filter(function(q){return inCourse(q,c);}).length;return '<label><input type="checkbox" data-usein="'+esc(b)+'" value="'+esc(c)+'"'+(n===qs.length?' checked':'')+(n&&n<qs.length?' data-mixed':'')+'> '+esc(c)+'</label>';}).join('')+'<p class="hint">Still one copy: an edit shows up in every course.</p></div>';
+      return '<li data-bname="'+esc(b.toLowerCase())+'"'+(many&&!ui.allBanks&&i>=BANKS_SHOWN?' hidden':'')+'><span class="b-name"><input type="checkbox" data-bf value="'+esc(b)+'" aria-label="Choose '+esc(bankShown(b))+' for saving as a file"><button class="linkbtn" data-bkopen="'+esc(b)+'" title="'+esc(b)+'">'+esc(bankShown(b))+'</button></span>'+
+        '<small>'+plural(bc[b],'question')+(also.length?' · '+esc(also.join(', ')):'')+'</small>'+(pub?'<span class="tag pub">Public</span>':'')+
         '<details class="bmenu" data-bmenu="'+esc(b)+'"'+(ui.bOpen===b?' open':'')+'><summary aria-label="More for '+esc(b)+'">⋯</summary><div class="bm-pop">'+crs+
         (sharing()?'<div class="bm-sec">'+bankPubHtml(b)+'</div>':'')+
         '<div class="bm-sec bm-row"><button class="small ghost" data-copybank="'+esc(b)+'" title="A second bank with copies of these questions, to change without touching this one">Duplicate</button><button class="small ghost" data-rename="'+esc(b)+'">Rename</button><button class="small ghost" data-delbank="'+esc(b)+'">Delete</button></div></div></details></li>';
@@ -1451,7 +1467,7 @@ function yourBanksCard(bnames,bc){
 }
 function wireBanksCard(){
   var list=$('.blist');if(!list)return;
-  var lis=$$('li',list),find=$('#bankFind'),more=$('#bankMore'),all=$('#bfAll'),save=$('#bfSave');
+  var lis=$$('li[data-bname]',list),find=$('#bankFind'),more=$('#bankMore'),all=$('#bfAll'),save=$('#bfSave');
   function view(){var t=find?find.value.trim().toLowerCase():'';
     lis.forEach(function(li,i){li.hidden=t?li.dataset.bname.indexOf(t)<0:(more&&!ui.allBanks&&i>=BANKS_SHOWN);});
     if(more)more.hidden=!!t||ui.allBanks;}
@@ -1460,6 +1476,7 @@ function wireBanksCard(){
   if(more)more.onclick=function(){ui.allBanks=true;view();};
   all.onchange=function(){$$('[data-bf]',list).forEach(function(c){c.checked=all.checked;});count();};
   $$('[data-bf]',list).forEach(function(c){c.onchange=count;});
+  $$('[data-bkopen]',list).forEach(function(b){b.onclick=function(){ui.bkOpen=b.dataset.bkopen;ui.limit=40;resetPick();saveUi();render();window.scrollTo(0,0);var f=$('#fq');if(f)f.focus();};});
   $$('[data-bmenu]',list).forEach(function(d){d.ontoggle=function(){if(d.open){ui.bOpen=d.dataset.bmenu;$$('[data-bmenu]',list).forEach(function(o){if(o!==d)o.open=false;});}else if(ui.bOpen===d.dataset.bmenu)ui.bOpen='';};});
 }
 function fieldsCard(){
@@ -1545,8 +1562,8 @@ function insertPicture(file,el){
 function richBox(id,html,ph,big){return '<div data-richbox>'+symbar()+'<div class="rich'+(big?' big':'')+'" contenteditable="true" id="'+id+'" data-ph="'+esc(ph)+'">'+(html||'')+'</div></div>';}
 function openEditor(q){
   edIsNew=!q;
-  ed=q?JSON.parse(JSON.stringify(q)):{id:uid(),type:lastNew.type||'mc',bank:lastNew.bank||ui.bank||'My questions',unit:lastNew.unit||(ui.unit&&ui.unit!=='__none'?ui.unit:''),section:lastNew.section||(ui.section&&ui.section!=='__none'?ui.section:''),topic:lastNew.topic||'',standard:lastNew.standard||'',points:lastNew.points||1,html:'',choices:['','','',''],answer:-1,lockChoices:false,lines:1,answerArea:'lines',space:3};
-  if(q&&q.places&&q.places[state.course]){ed._pc=state.course;ed._def={unit:ed.unit||'',section:ed.section||''};ed.unit=q.places[state.course].unit;ed.section=q.places[state.course].section;} // edit this course's own unit
+  ed=q?JSON.parse(JSON.stringify(q)):{id:uid(),type:lastNew.type||'mc',bank:(bankView()!=='__all'&&bankView())||lastNew.bank||ui.bank||'My questions',unit:lastNew.unit||(ui.unit&&ui.unit!=='__none'?ui.unit:''),section:lastNew.section||(ui.section&&ui.section!=='__none'?ui.section:''),topic:lastNew.topic||'',standard:lastNew.standard||'',points:lastNew.points||1,html:'',choices:['','','',''],answer:-1,lockChoices:false,lines:1,answerArea:'lines',space:3};
+  var vc=viewCrs();if(q&&q.places&&q.places[vc]){ed._pc=vc;ed._def={unit:ed.unit||'',section:ed.section||''};ed.unit=q.places[vc].unit;ed.section=q.places[vc].section;} // edit this course's own unit
   if(isMC(ed.type)&&!ed.choices)ed.choices=['','','',''];
   $('#modal').innerHTML='<div class="overlay" id="ov"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT">'+(edIsNew?'New question':'Edit question')+'</h2>'+
     '<div class="row4 ed-main"><label><span class="lbl">Type</span><select id="e-type">'+TYPE_ORDER.map(function(t){return '<option value="'+t+'"'+(ed.type===t?' selected':'')+'>'+TYPES[t]+'</option>';}).join('')+'</select></label><label><span class="lbl">Points</span><input type="number" id="e-pts" min="0" step="0.5" value="'+esc(ed.points)+'"></label><label><span class="lbl">Unit</span><input type="text" id="e-unit" list="unitList2" value="'+esc(ed.unit||'')+'" placeholder="e.g. 3, or 10, 11" title="Several units: separate them with commas"><datalist id="unitList2">'+uniq('unit').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label><span class="lbl">Section</span><input type="text" id="e-sec" list="secList2" value="'+esc(ed.section||'')+'" placeholder="e.g. 3.2"><datalist id="secList2">'+uniq('section').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label><span class="lbl">Standard</span><input type="text" id="e-std" value="'+esc(ed.standard)+'" placeholder="e.g. G.CO.A.2"></label></div>'+
@@ -1554,7 +1571,7 @@ function openEditor(q){
     '<div id="e-spec" style="margin-top:14px"></div>'+
     '<details class="fold ed-more" id="e-moreD"'+(edMoreOpen(ed)?' open':'')+'><summary>More details <span class="hint">course, bank, topic, part, my notes, reference, source…</span></summary>'+
     (sharing()&&!ed.owner?'<label class="e-vis"><span class="lbl">Who can see it</span><select id="e-vis"><option value="private">Only me (private)</option><option value="public"'+(ed.visibility==='public'?' selected':'')+'>Everyone on this site (public)</option></select></label>':'')+
-    '<div class="row4" style="grid-template-columns:1fr 1.2fr 1.2fr .8fr"><fieldset class="e-courses" id="e-courses"><legend class="lbl">Courses</legend>'+state.courses.map(function(c){var on=coursesOf(ed).length?inCourse(ed,c):c===state.course;return '<label><input type="checkbox" value="'+esc(c)+'"'+(on?' checked':'')+'> '+esc(c)+'</label>';}).join('')+'</fieldset><label><span class="lbl">Bank</span><input type="text" id="e-bank" list="bankList" value="'+esc(ed.bank)+'"><datalist id="bankList">'+uniq('bank').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label><span class="lbl">Topic</span><input type="text" id="e-topic" list="topicList" value="'+esc(ed.topic)+'"><datalist id="topicList">'+uniq('topic').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label><span class="lbl">Part</span><input type="text" id="e-part" list="partList" value="'+esc(ed.part||'')+'" placeholder="e.g. Part II"><datalist id="partList">'+uniq('part').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label></div>'+
+    '<div class="row4" style="grid-template-columns:1fr 1.2fr 1.2fr .8fr"><fieldset class="e-courses" id="e-courses"><legend class="lbl">Courses</legend>'+state.courses.map(function(c){var on=coursesOf(ed).length?inCourse(ed,c):c===viewCrs();return '<label><input type="checkbox" value="'+esc(c)+'"'+(on?' checked':'')+'> '+esc(c)+'</label>';}).join('')+'</fieldset><label><span class="lbl">Bank</span><input type="text" id="e-bank" list="bankList" value="'+esc(ed.bank)+'"><datalist id="bankList">'+uniq('bank').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label><span class="lbl">Topic</span><input type="text" id="e-topic" list="topicList" value="'+esc(ed.topic)+'"><datalist id="topicList">'+uniq('topic').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label><span class="lbl">Part</span><input type="text" id="e-part" list="partList" value="'+esc(ed.part||'')+'" placeholder="e.g. Part II"><datalist id="partList">'+uniq('part').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label></div>'+
     '<div class="row4" style="grid-template-columns:1fr 1fr 2fr"><label><span class="lbl">Subtopic</span><input type="text" id="e-sub" list="subList" value="'+esc(ed.subtopic||'')+'"><datalist id="subList">'+uniq('subtopic').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label><span class="lbl">Cluster</span><input type="text" id="e-cl" list="clList" value="'+esc(ed.cluster||'')+'" placeholder="e.g. G.CO.A"><datalist id="clList">'+uniq('cluster').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label><span class="lbl">My notes <span class="hint" style="font-weight:400">— never printed</span></span><input type="text" id="e-notes" value="'+esc(ed.notes||'')+'" placeholder="e.g. good warm-up; students mix up arcs"></label></div>'+
     '<div class="row4" style="grid-template-columns:1fr 1.5fr .9fr .7fr .7fr auto"><label><span class="lbl">Reference</span><input type="text" id="e-ref" value="'+esc(ed.ref||'')+'" placeholder="MMYYQQ, e.g. 062504"></label><label><span class="lbl">Source</span><input type="text" id="e-src" list="srcList" value="'+esc(ed.source||'')+'" placeholder="e.g. June 2025 Regents"><datalist id="srcList">'+uniq('source').map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label><span class="lbl">Month</span><select id="e-mo"><option value="">—</option>'+['01','06','08'].concat(ed.month&&['01','06','08'].indexOf(ed.month)<0?[ed.month]:[]).map(function(m){return '<option value="'+m+'"'+(ed.month===m?' selected':'')+'>'+m+' · '+monthName(m)+'</option>';}).join('')+'</select></label><label><span class="lbl">Year</span><input type="number" id="e-yr" min="1990" max="2099" value="'+esc(ed.year||'')+'" placeholder="2026"></label><label><span class="lbl">Question #</span><input type="number" id="e-qn" min="1" max="50" value="'+esc(ed.qnum||'')+'"></label><div style="align-self:end"><button type="button" class="small" id="e-fromref">Fill from reference</button></div></div>'+
     '<div class="row4 xfields" id="e-xf">'+xfHtml(ed)+'</div></details>'+
@@ -1576,7 +1593,7 @@ function openEditor(q){
 }
 function caretToEnd(el){el.focus();var r=document.createRange();r.selectNodeContents(el);r.collapse(false);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(r);}
 /* "More details" starts open when any of its fields has something in it. */
-function edMoreOpen(q){return !!(q.nyStd||Object.keys(q.extra||{}).length||q.topic||q.part||q.subtopic||q.cluster||q.notes||q.ref||q.source||q.month||q.year||q.qnum||coursesOf(q).some(function(c){return c!==state.course;})||(q.bank&&q.bank!=='My questions'));}
+function edMoreOpen(q){return !!(q.nyStd||Object.keys(q.extra||{}).length||q.topic||q.part||q.subtopic||q.cluster||q.notes||q.ref||q.source||q.month||q.year||q.qnum||coursesOf(q).some(function(c){return c!==viewCrs();})||(q.bank&&q.bank!=='My questions'));}
 /* Closing the editor never throws away typing without asking. */
 var edSnap='',edReturn=null;
 function requestClose(){collect();if(JSON.stringify(ed)===edSnap){closeEditor();return;}
@@ -1621,7 +1638,7 @@ function commitEditor(another){
   collect();var err=$('#e-err');
   var html=sanitize(ed.html);
   if(isBlank(html)){err.textContent='Type the question first.';$('#e-text').focus();return;}
-  var out={id:ed.id,part:(ed.part||'').trim(),type:ed.type,bank:(ed.bank||'').trim()||'My questions',topic:(ed.topic||'').trim(),standard:(ed.standard||'').trim(),ref:(ed.ref||'').trim(),courses:coursesOf(ed).length?coursesOf(ed).slice():[state.course],unit:(ed.unit||'').trim(),section:(ed.section||'').trim(),notes:(ed.notes||'').trim(),subtopic:(ed.subtopic||'').trim(),cluster:(ed.cluster||'').trim(),month:ed.month||'',source:(ed.source||'').trim(),nyStd:(ed.nyStd||'').trim(),searchText:ed.searchText||'',year:ed.year?parseInt(ed.year,10)||'':'',qnum:ed.qnum?parseInt(ed.qnum,10)||'':'',points:num(ed.points,1),html:html};
+  var out={id:ed.id,part:(ed.part||'').trim(),type:ed.type,bank:(ed.bank||'').trim()||'My questions',topic:(ed.topic||'').trim(),standard:(ed.standard||'').trim(),ref:(ed.ref||'').trim(),courses:coursesOf(ed).length?coursesOf(ed).slice():[viewCrs()],unit:(ed.unit||'').trim(),section:(ed.section||'').trim(),notes:(ed.notes||'').trim(),subtopic:(ed.subtopic||'').trim(),cluster:(ed.cluster||'').trim(),month:ed.month||'',source:(ed.source||'').trim(),nyStd:(ed.nyStd||'').trim(),searchText:ed.searchText||'',year:ed.year?parseInt(ed.year,10)||'':'',qnum:ed.qnum?parseInt(ed.qnum,10)||'':'',points:num(ed.points,1),html:html};
   if(out.qnum&&(out.qnum<1||out.qnum>50)){err.textContent='Question # should be between 1 and 50.';return;}
   if(isMC(ed.type)){
     var ch=[],ans=-1;ed.choices.forEach(function(c,i){var s=sanitize(c||'');if(!isBlank(s)){if(i===ed.answer)ans=ch.length;ch.push(s);}});
@@ -1636,8 +1653,9 @@ function commitEditor(another){
   if(ed.places){out.places={};Object.keys(ed.places).forEach(function(c){if(out.courses.indexOf(c)>=0)out.places[c]=c===ed._pc?{unit:out.unit,section:out.section}:ed.places[c];});if(ed._pc){out.unit=ed._def.unit;out.section=ed._def.section;}if(!Object.keys(out.places).length)delete out.places;}
   var existing=byId(out.id);
   setCourses(out,out.courses);
-  if(existing)state.questions[state.questions.indexOf(existing)]=out;else{state.questions.push(out);if(inCourse(out,state.course))state.selected.push(out.id);}
-  if(!inCourse(out,state.course)){state.selected=state.selected.filter(function(x){return x!==out.id;});toast('Moved to '+out.courses.join(', ')+'.');}
+  var wasHere=existing?inCourse(existing,state.course):!bankView();
+  if(existing)state.questions[state.questions.indexOf(existing)]=out;else{state.questions.push(out);if(!bankView()&&inCourse(out,state.course))state.selected.push(out.id);}
+  if(wasHere&&!inCourse(out,state.course)){state.selected=state.selected.filter(function(x){return x!==out.id;});toast('Moved to '+out.courses.join(', ')+'.');}
   lastNew={type:out.type,unit:out.unit,section:out.section,bank:out.bank,topic:out.topic,standard:out.standard,points:out.points};
   changed();
   if(another){closeEditor(true);openEditor(null);toast('Saved. It’s on the '+dname()+' too.');}
@@ -1679,6 +1697,7 @@ function _renderBuild(){
     '<div><h3 style="margin:8px 0 0">Students need</h3><p class="hint" style="margin:2px 0 8px">Pictures in the top-left corner of the first page.</p><div class="checks">'+cb('toolCompass','Compass')+cb('toolRuler','Ruler')+cb('toolTrace','Tracing paper')+'</div></div>'+
     '<p class="hint">Mark each question as Warm Up, Example or Practice under Set up › Questions.</p>';
   main.innerHTML='<div class="bgrid"><div class="bleft"><div class="card" data-show="setup:doc"><h2>Document</h2><div class="doctypes">'+Object.keys(DOC_TYPES).map(function(k){return '<button type="button" data-doctype="'+k+'" class="'+(k===dt?'on':'')+'">'+DOC_TYPES[k]+'</button>';}).join('')+'</div><div class="fields">'+
+    '<label><span class="lbl">Course</span>'+docCrsHtml()+'</label>'+
     '<label><span class="lbl">Course name <span class="hint" style="font-weight:400">— centered above the bar on every page</span></span><input type="text" data-set="headerText" value="'+esc(s.headerText)+'" placeholder="'+esc(state.course)+'"></label>'+
     details+
     '</div></div>'+
@@ -1772,15 +1791,15 @@ function accSection(){var a=accom(),n=nVersions(),dis=a.on?'':' disabled';
     '<div class="row">'+sel('perPage','Questions per page',[[0,'As many as fit'],[1,'1 per page'],[2,'2 per page']],docType()==='lesson'?'Lessons keep their own layout.':'')+(n>1?sel('version','Make it from',Array.apply(null,Array(n)).map(function(_,v){return [v,'Version '+LETTERS[v]];})):'<span></span>')+'</div>'+
     '<div class="checks"><label><input type="checkbox" data-acc="spacing"'+(a.spacing?' checked':'')+dis+'><span>Extra spacing<small>More space between lines, answer choices and questions.</small></span></label></div>'+
     '</div></div>';}
-function drawSaved(){var box=$('#savedCard');if(!box)return;var s=state.settings,cur=savedById(s.savedId),mine=state.savedTests.filter(function(t){return t.course===state.course;});
-  var q=(ui.svQ||'').toLowerCase(),list=mine.filter(function(t){return !q||t.name.toLowerCase().indexOf(q)>=0;});
+function drawSaved(){var box=$('#savedCard');if(!box)return;var s=state.settings,cur=savedById(s.savedId),mine=state.savedTests.slice().sort(function(a,b){return (a.course===state.course?0:1)-(b.course===state.course?0:1);});
+  var q=(ui.svQ||'').toLowerCase(),list=mine.filter(function(t){return !q||(t.name+' '+(t.course||'')).toLowerCase().indexOf(q)>=0;});
   var status=cur?'<b>'+esc(cur.name)+'</b> · saved '+fmtDay(cur.savedAt)+(cur.printedAt?' · printed '+fmtDay(cur.printedAt):'')+(isDirty()?' · <span class="sv-dirty">changed since</span>':''):(state.selected.length?'Not saved yet. Printing saves it for you.':'Pick questions to start a test, or open a saved one.');
   var h='<div class="sv-head"><div class="sv-now"><h2>Saved documents</h2><p class="hint" id="svStatus">'+status+'</p></div><span class="spacer"></span>'+
     '<button class="small" id="svSave"'+(state.selected.length?'':' disabled')+'>'+(cur?'Save changes':'Save '+dname())+'</button>'+(cur?'<button class="small ghost" id="svNew">Save as new</button>':'')+'</div>';
   if(s.frozen&&cur){var d=savedDiff(cur);h+='<div class="sv-frozen" role="status"><span>'+(d.edited?d.edited+' question'+(d.edited>1?'s were':' was')+' edited':'')+(d.edited&&d.gone?' and ':'')+(d.gone?d.gone+' question'+(d.gone>1?'s were':' was')+' deleted from the bank':'')+' since you saved this. You’re using the questions <b>as printed</b>, so copies and keys match what you handed out.</span><button class="small" id="svLatest">Use the latest versions</button></div>';}
   if(mine.length)h+='<details class="fold sv-list" id="svList"'+(ui.svOpen?' open':'')+'><summary>All saved documents <span class="hint">('+mine.length+')</span></summary>'+
     (mine.length>5?'<input type="search" id="svQ" placeholder="Find a saved document…" aria-label="Find a saved document" value="'+esc(ui.svQ||'')+'">':'')+
-    '<ul class="svl">'+list.map(function(t){return '<li data-sv="'+t.id+'"'+(cur&&cur.id===t.id?' class="cur"':'')+'><span class="svn"><b>'+esc(t.name)+'</b><small>'+(t.selected||[]).length+' questions · saved '+fmtDay(t.savedAt)+(t.printedAt?' · printed '+fmtDay(t.printedAt):'')+'</small></span>'+
+    '<ul class="svl">'+list.map(function(t){return '<li data-sv="'+t.id+'"'+(cur&&cur.id===t.id?' class="cur"':'')+'><span class="svn"><b>'+esc(t.name)+'</b><small>'+esc(t.course||'')+' · '+(t.selected||[]).length+' questions · saved '+fmtDay(t.savedAt)+(t.printedAt?' · printed '+fmtDay(t.printedAt):'')+'</small></span>'+
       '<button class="small" data-svopen="'+t.id+'">'+(cur&&cur.id===t.id?'Reopen':'Open')+'</button><button class="small ghost" data-svren="'+t.id+'">Rename</button><button class="small ghost" data-svdup="'+t.id+'">Duplicate</button><button class="small ghost" data-svdel="'+t.id+'">Delete</button></li>';}).join('')+(list.length?'':'<li class="hint">No saved document matches.</li>')+'</ul></details>';
   box.innerHTML=h+'<div id="svAsk"></div>';
   var refresh=function(){drawSaved();};
@@ -2104,7 +2123,7 @@ function pvFit(p){var w=p.parentNode.clientWidth-44;p.style.zoom=Math.min(1,w/(8
 
 /* ================= import / backup tab ================= */
 // courses a bank (as seen from this course) is also in: on = every question, mixed = some
-function bankPubHtml(b){if(!sharing())return '';var qs=cq().filter(function(q){return q.bank===b&&own(q);}),np=qs.filter(function(q){return q.visibility==='public';}).length;
+function bankPubHtml(b){if(!sharing())return '';var qs=bankByKey(b).qs,np=qs.filter(function(q){return q.visibility==='public';}).length;
   var regents=qs.filter(function(q){return q.ref;}).length>=qs.length*0.8;
   return np===qs.length?'<button class="small ghost" data-pub="'+esc(b)+'" data-to="private" title="Only you will see these questions again">Public · make private</button>':
     '<button class="small ghost" data-pub="'+esc(b)+'" data-to="public" title="'+(regents?'These look like Regents questions, which are fine to share. ':'')+'Everyone with an account on this site will see and use them. Don’t make purchased textbook banks public.">'+(np?'Partly public · make all public':'Make public')+'</button>';}
@@ -2114,7 +2133,9 @@ function sharedBanks(){var g={},out=[];state.questions.forEach(function(q){if(!q
 function sharedCardHtml(){if(!sharing())return '';var sb=sharedBanks();
   return '<div class="card" id="sharedCard"><h2>Shared with you</h2><p class="note" style="margin-top:0">Banks your colleagues made public. Tick the courses where you want to use them. Only the person who shared a bank can change its questions; <b>Copy to mine</b> makes your own copy of the bank (or of one question) that you can change.</p>'+
     (sb.length?'<ul class="banks">'+sb.map(function(x,i){return '<li><span>'+esc(x.bank)+' <small>· '+plural(x.qs.length,'question')+' · shared by '+esc(x.owner)+'</small></span><button class="small ghost" data-copybank="'+esc('sh:'+x.qs[0].owner+'|'+x.bank)+'" title="Your own copy of every question, to change as you like">Copy to mine</button><span class="sh-courses">'+state.courses.map(function(c){var n=x.qs.filter(function(q){return inCourse(q,c);}).length;return '<label><input type="checkbox" data-shuse="'+i+'" value="'+esc(c)+'"'+(n===x.qs.length?' checked':'')+(n&&n<x.qs.length?' data-mixed':'')+'> '+esc(c)+'</label>';}).join('')+'</span></li>';}).join('')+'</ul>':'<p class="hint">Nothing shared yet. When a colleague makes a bank public, it shows up here.</p>')+'</div>';}
-function bankCounts(){var c={};cq().filter(own).forEach(function(q){c[q.bank]=(c[q.bank]||0)+1;});return c;}
+function impCourse(){return state.courses.indexOf(ui.impCrs)>=0?ui.impCrs:state.course;}
+function bankCounts(){var c={},k=bkCrs();state.questions.forEach(function(q){if(own(q)&&(!k||inCourse(q,k)))c[q.bank]=(c[q.bank]||0)+1;});return c;}
+function bkCrsHtml(){return '<select id="bkCrs" aria-label="Course"><option value="">Any course</option>'+state.courses.map(function(c){return '<option value="'+esc(c)+'"'+(bkCrs()===c?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>';}
 function daysAgo(iso){var t=Date.parse(iso);return isNaN(t)?null:Math.floor((Date.now()-t)/864e5);}
 function lastBackupText(){var n=daysAgo(ui.lastBackup);if(n==null)return 'No backup downloaded from this browser yet.';return 'Last backup: '+(n<1?'today':n===1?'yesterday':n+' days ago')+'.';}
 function downloadBackup(){var d=new Date(),stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');saveFile('ALittleCandleTestBuilder backup '+stamp+'.json',JSON.stringify({app:'test-builder',version:1,saved:d.toISOString(),state:state}),'application/json');ui.lastBackup=d.toISOString();saveUi();}
@@ -2168,7 +2189,7 @@ function topicsCard(){
   var U=topicRows(c,doc?doc.selected||[]:[]),pts=function(p){return Math.round(p*100)/100;},reg=regentsCourse(c);
   // a Regents course: Next Gen questions, Next Gen points, All questions; any other course: Questions, Points
   var nums=function(x,t){return (reg?[x.ng,pts(x.p),x.n]:[x.n,pts(x.p)]).map(function(v){return '<'+t+' class="c">'+v+'</'+t+'>';}).join('');};
-  var h='<h2>By topic</h2><p class="note" style="margin-top:0">Every topic and subtopic in '+esc(c)+', by unit and section'+(reg?'. <b>Next Gen</b> counts Next Generation questions, <b>All</b> counts every question':'')+'. Type <b>how many</b> questions you want from a subtopic, then <b>Add these questions</b>: they’re picked at random from the ones not on your '+esc(dname())+' yet. Click a subtopic to choose them yourself.</p>'+
+  var h='<div class="tp-h"><h2>By topic</h2><label>Course '+docCrsHtml()+'</label></div><p class="note" style="margin-top:0">Every topic and subtopic in '+esc(c)+', by unit and section'+(reg?'. <b>Next Gen</b> counts Next Generation questions, <b>All</b> counts every question':'')+'. Type <b>how many</b> questions you want from a subtopic, then <b>Add these questions</b>: they’re picked at random from the ones not on your '+esc(dname())+' yet. Click a subtopic to choose them yourself.</p>'+
     '<div class="tp-add" id="tpAdd" aria-live="polite"></div>'+
     '<div class="actions">'+(docs.length?'<label><span class="lbl">On document</span> <select id="refDoc">'+docs.map(function(d){return '<option value="'+esc(d.id)+'"'+(d===doc?' selected':'')+'>'+esc(d.name||'Untitled')+'</option>';}).join('')+'</select></label>':'')+'</div>';
   if(!U.length)return h+'<p class="note">No questions in '+esc(c)+' yet.</p>';
@@ -2205,24 +2226,29 @@ function _renderIO(){
   var main=$('#main'),bc=bankCounts(),bnames=Object.keys(bc).sort();
   main.innerHTML='<div class="place-cards">'+
   '<div class="card" data-show="io:backup"><h2>Backup</h2><p class="note" style="margin-top:0">Everything is saved in this browser on this computer. Download a backup now and then — it’s one file with all your banks, pictures and document settings, and it’s how you move your work to another computer or browser.</p>'+(state.questions.length?'<p class="last-bk'+(backupStale()?' stale':'')+'">'+esc(lastBackupText())+'</p>':'')+'<div class="actions"><button class="primary" id="bkOut"'+(state.questions.length?'':' disabled')+'>Download backup</button><span class="filebtn"><button type="button" tabindex="-1" aria-hidden="true">Restore a backup…</button><input type="file" id="bkIn" accept=".json,application/json" aria-label="Restore a backup"></span></div><div id="bkRes" class="result"></div></div>'+
-  '<div data-show="io:banks">'+yourBanksCard(bnames,bc)+'</div>'+
+  '<div class="wide" data-show="bank:all">'+yourBanksCard(bnames,bc)+'</div>'+
   '<div data-show="bank:fields">'+fieldsCard()+'</div>'+
-  '<div data-show="pick:shared">'+sharedCardHtml()+'</div><div data-show="pick:team io:team">'+teamCardHtml()+'</div>'+
+  '<div data-show="bank:all">'+teamCardHtml()+'</div><div data-show="bank:all">'+sharedCardHtml()+'</div>'+
+  '<div class="card wide imp-crs" data-show="io:import"><label>Put new questions in <select id="impCrs" aria-label="Course for new questions">'+state.courses.map(function(c){return '<option value="'+esc(c)+'"'+(c===impCourse()?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select></label><span class="hint">Bank files and ExamView banks for another course go there instead.</span></div>'+
   '<div class="card" data-show="io:import"><h2>ExamView banks</h2><p class="note" style="margin-top:0">Choose one or more ExamView question bank files (<b>.bnk</b>). Questions, answer choices, correct answers, points, standards, topics, math and pictures come across.</p><div class="actions"><span class="filebtn"><button type="button" tabindex="-1" aria-hidden="true" class="primary">Import .bnk files…</button><input type="file" id="bnkFile" accept=".bnk" multiple aria-label="Import .bnk files"></span></div><div id="bnkRes" class="result"></div></div>'+
   '<div class="card" data-show="io:import"><h2>From Word</h2><p class="note" style="margin-top:0">Choose a Word test (.docx). Numbered questions, lettered answer choices, equations, pictures, proof tables, parts and credits like [2] come across. You can also use the file’s page header for your printed tests.</p><div class="actions"><span class="filebtn"><button type="button" tabindex="-1" aria-hidden="true" class="primary">Import a Word file…</button><input type="file" id="docxFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="Import a Word file"></span></div></div>'+
   '<div class="card" data-show="io:import"><h2>From a PDF</h2><p class="note" style="margin-top:0">Choose a PDF of a test or worksheet. Numbered questions and their answer choices are found for you; each one comes in as text you can edit, or as a picture when it has diagrams or math that text can’t hold. Anything missed, you can draw a box around.</p><div class="actions"><span class="filebtn"><button type="button" tabindex="-1" aria-hidden="true" class="primary">Import a PDF…</button><input type="file" id="pdfFile" accept=".pdf,application/pdf" aria-label="Import a PDF"></span></div><div id="pdfRes" class="result"></div></div>'+
   '<div class="card wide" data-show="io:import"><h2>Paste questions</h2><p class="note" style="margin-top:0">Copy questions from a Word document or old test and paste them here. Leave a blank line between questions and put a <b>*</b> before the correct choice.</p><pre class="fmt">1. What is the slope of the line y = 3x − 5?\nA. −5\n*B. 3\nC. 5\nD. −3\n\n2. Every square is a rectangle.\nAnswer: True\n\n3. Explain why the triangles are congruent.</pre><textarea id="pasteBox" rows="8" placeholder="Paste your questions here…"></textarea><div class="pickrow"><label style="display:flex;gap:6px;align-items:center">Bank <input type="text" id="pasteBank" list="bankList2" value="My questions" style="width:150px"><datalist id="bankList2">'+bnames.map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label style="display:flex;gap:6px;align-items:center">Topic <input type="text" id="pasteTopic" placeholder="optional" style="width:140px"></label><span class="spacer"></span><button class="primary" id="pasteGo">Import</button></div><div id="pasteRes" class="result"></div></div>'+
-  '<div class="card" id="coursesCard" data-show="io:courses"><h2>Courses</h2><p class="note" style="margin-top:0">Each course has its own banks and its own document. Switch courses with the menu at the top. A bank can be used in several courses: open its <b>⋯</b> menu under <b>Your banks</b>.</p><ul class="banks">'+state.courses.map(function(c){var n=state.questions.filter(function(q){return inCourse(q,c);}).length;return '<li><span>'+esc(c)+(c===state.course?' <small>· current</small>':'')+' <small>· '+n+' question'+(n!==1?'s':'')+'</small></span><button class="small ghost" data-crename="'+esc(c)+'">Rename</button>'+(state.courses.length>1?'<button class="small ghost" data-cdel="'+esc(c)+'">Delete</button>':'')+'</li>';}).join('')+'</ul><div class="pickrow"><input type="text" id="newCourse" placeholder="New course, e.g. AP Statistics" style="flex:1"><button class="small" id="addCourse">Add course</button></div></div>'+
+  '<div class="card" id="coursesCard" data-show="io:courses"><h2>Courses</h2><p class="note" style="margin-top:0">Each document belongs to a course: choose it on <b>2 Set up › Document</b>. A bank can be used in several courses: open its <b>⋯</b> menu on <b>Banks</b>.</p><ul class="banks">'+state.courses.map(function(c){var n=state.questions.filter(function(q){return inCourse(q,c);}).length;return '<li><span>'+esc(c)+(c===state.course?' <small>· this document’s course</small>':'')+' <small>· '+n+' question'+(n!==1?'s':'')+'</small></span><button class="small ghost" data-crename="'+esc(c)+'">Rename</button>'+(state.courses.length>1?'<button class="small ghost" data-cdel="'+esc(c)+'">Delete</button>':'')+'</li>';}).join('')+'</ul><div class="pickrow"><input type="text" id="newCourse" placeholder="New course, e.g. AP Statistics" style="flex:1"><button class="small" id="addCourse">Add course</button></div></div>'+
   '</div>';
   wireToolCards();wireBanksCard();
+  if($('#newQ'))$('#newQ').onclick=function(){openEditor(null);};
+  if($('#bkCrs'))$('#bkCrs').onchange=function(){ui.bkCrs=this.value;saveUi();renderIO();$('#bkCrs').focus();};
+  if($('#impCrs'))$('#impCrs').onchange=function(){ui.impCrs=this.value;saveUi();};
   $('#bnkFile').onchange=function(){var files=Array.prototype.slice.call(this.files||[]);this.value='';if(files.length)importBnks(files);};
   $$('[data-usein]').forEach(function(cb){if(cb.hasAttribute('data-mixed'))cb.indeterminate=true;cb.onchange=function(){
-    var name=cb.dataset.usein,c=cb.value,qs=cq().filter(function(q){return q.bank===name&&own(q);});
-    qs.forEach(function(q){if(cb.checked)setCourses(q,coursesOf(q).concat([c]));else dropCourse(q,c);});
+    var name=cb.dataset.usein,c=cb.value,qs=bankByKey(name).qs,kept=0;
+    // a question only in this course stays in it (taking it out would leave it in no course): delete those instead
+    qs.forEach(function(q){if(cb.checked)setCourses(q,coursesOf(q).concat([c]));else if(coursesOf(q).length>1)dropCourse(q,c);else if(inCourse(q,c))kept++;});
     ui.bOpen=name;changed();renderIO();
-    toast(cb.checked?'“'+name+'” is now in '+c+' too.':'“'+name+'” is no longer in '+c+'.');};});
+    toast(cb.checked?'“'+bankShown(name)+'” is now in '+c+'.':kept?plural(kept,'question')+' of “'+bankShown(name)+'” stay in '+c+': they aren’t in any other course.':'“'+bankShown(name)+'” is no longer in '+c+'.');};});
   $$('[data-pub]').forEach(function(b){b.onclick=function(){
-    var name=b.dataset.pub,to=b.dataset.to,qs=cq().filter(function(q){return q.bank===name&&own(q);});
+    var name=b.dataset.pub,to=b.dataset.to,qs=bankByKey(name).qs;
     if(to==='public'&&!b.classList.contains('danger')){b.classList.add('danger');b.textContent='Confirm: everyone on this site sees it';setTimeout(function(){if(document.body.contains(b))renderIO();},4000);return;}
     var was=qs.map(function(q){return q.visibility;});qs.forEach(function(q){if(to==='public')q.visibility='public';else delete q.visibility;});changed();renderIO();
     toast(to==='public'?'“'+name+'” is public: colleagues on this site can use it.':'“'+name+'” is private again.',function(){qs.forEach(function(q,i){if(was[i])q.visibility=was[i];else delete q.visibility;});changed();renderIO();});
@@ -2236,16 +2262,17 @@ function _renderIO(){
   $$('[data-delbank]').forEach(function(b){b.onclick=function(){
     var name=b.dataset.delbank;if(!b.classList.contains('danger')){b.classList.add('danger');b.textContent='Delete '+bc[name]+'?';setTimeout(function(){if(document.body.contains(b)){b.classList.remove('danger');b.textContent='Delete';}},3500);return;}
     var prevQ=JSON.parse(JSON.stringify(state.questions)),prevS=state.selected.slice();
-    state.questions=state.questions.filter(function(q){return q.bank!==name||q.owner||!inCourse(q,state.course)||!dropCourse(q,state.course);});var ids={};cq().forEach(function(q){ids[q.id]=1;});state.selected=state.selected.filter(function(id){return ids[id];});
-    if(ui.bank===name)ui.bank='';changed();render();toast('Deleted “'+name+'”.',function(){state.questions=prevQ;state.selected=prevS;changed();render();});
+    // with a course chosen on Banks, the bank leaves that course (questions only there are deleted); with Any course, it's deleted
+    var k=bkCrs();state.questions=state.questions.filter(function(q){return q.bank!==name||q.owner||(k?!inCourse(q,k)||!dropCourse(q,k):false);});var ids={};state.questions.forEach(function(q){ids[q.id]=1;});state.selected=state.selected.filter(function(id){return ids[id];});
+    if(ui.bank===name)ui.bank='';changed();render();toast('Deleted “'+bankShown(name)+'”'+(k?' from '+k:'')+'.',function(){state.questions=prevQ;state.selected=prevS;changed();render();});
   };});
   $$('[data-rename]').forEach(function(b){b.onclick=function(){
     var li=b.closest('li'),name=b.dataset.rename;li.innerHTML='<input type="text" value="'+esc(name)+'" style="flex:1"><button class="small primary">Save</button><button class="small ghost">Cancel</button>';
     var inp=$('input',li);inp.focus();inp.select();var bs=$$('button',li);
-    var done=function(){var nn=inp.value.trim();if(nn&&nn!==name){state.questions.forEach(function(q){if(q.bank===name&&own(q)&&inCourse(q,state.course))q.bank=nn;});if(ui.bank===name)ui.bank=nn;changed();}renderIO();};
+    var done=function(){var nn=inp.value.trim();if(nn&&nn!==name){state.questions.forEach(function(q){if(q.bank===name&&own(q))q.bank=nn;});if(ui.bank===name)ui.bank=nn;if(ui.bkOpen===name)ui.bkOpen=nn;changed();}renderIO();};
     bs[0].onclick=done;bs[1].onclick=renderIO;inp.onkeydown=function(e){if(e.key==='Enter')done();if(e.key==='Escape')renderIO();};
   };});
-  $('#addCourse').onclick=function(){var v=$('#newCourse').value.trim();if(!v)return;if(state.courses.indexOf(v)>=0){toast('You already have '+v+'.');return;}state.courses.push(v);sortCourses(state.courses);changed();switchCourse(v);};
+  $('#addCourse').onclick=function(){var v=$('#newCourse').value.trim();if(!v)return;if(state.courses.indexOf(v)>=0){toast('You already have '+v+'.');return;}state.courses.push(v);sortCourses(state.courses);changed();renderIO();toast('Added '+v+'. Choose it for a document on 2 Set up › Document.');};
   $('#newCourse').onkeydown=function(e){if(e.key==='Enter')$('#addCourse').click();};
   $$('[data-crename]').forEach(function(b){b.onclick=function(){
     var li=b.closest('li'),name=b.dataset.crename;li.innerHTML='<input type="text" value="'+esc(name)+'" style="flex:1"><button class="small primary">Save</button><button class="small ghost">Cancel</button>';
@@ -2275,8 +2302,8 @@ function _renderIO(){
   $('#pasteGo').onclick=function(){
     var r=parseText($('#pasteBox').value,$('#pasteBank').value.trim()||'My questions',$('#pasteTopic').value.trim()),res=$('#pasteRes');
     if(!r.qs.length){res.className='result bad';res.textContent=r.errors[0]||'Nothing to import. Paste some questions first.';return;}
-    r.qs.forEach(function(q){q.course=state.course;});state.questions=state.questions.concat(r.qs);changed();renderTabs();$('#pasteBox').value='';
-    res.className='result ok';res.innerHTML='Imported '+r.qs.length+' question'+(r.qs.length>1?'s':'')+'. Find them on the Question bank tab.'+(r.errors.length?'<div style="color:var(--danger);margin-top:6px">Check: '+r.errors.slice(0,6).map(esc).join(' · ')+'</div>':'');
+    r.qs.forEach(function(q){q.course=impCourse();});state.questions=state.questions.concat(r.qs);changed();renderTabs();$('#pasteBox').value='';
+    res.className='result ok';res.innerHTML='Imported '+r.qs.length+' question'+(r.qs.length>1?'s':'')+'. Find them on Banks.'+(r.errors.length?'<div style="color:var(--danger);margin-top:6px">Check: '+r.errors.slice(0,6).map(esc).join(' · ')+'</div>':'');
   };
 }
 /* Older versions cut ExamView questions off at a table (the table, the text after it and sometimes answer choices were lost).
@@ -2325,7 +2352,7 @@ function importBnks(files){
     var f=files[i++];
     f.arrayBuffer().then(function(buf){return BNK.parse(buf,f.name);}).then(function(out){
       out.questions.forEach(function(q){q.html=commaSpace(q.html);if(Array.isArray(q.choices))q.choices=q.choices.map(commaSpace);if(typeof q.answer==='string')q.answer=commaSpace(q.answer);});
-      var g=guessCourse(out.title),course=(g&&state.courses.indexOf(g)>=0)?g:state.course;
+      var g=guessCourse(out.title),course=(g&&state.courses.indexOf(g)>=0)?g:impCourse();
       var name=out.title,existing=state.questions.filter(function(q){return q.bank===name&&inCourse(q,course);}).length;
       if(existing){var rp=repairTables(out,name,course);if(rp){msgs.push(rp);return;}}
       if(existing){var k=2;while(state.questions.some(function(q){return q.bank===name+' ('+k+')'&&inCourse(q,course);}))k++;name=name+' ('+k+')';}
@@ -2475,7 +2502,7 @@ function commitImp(){
   var added=[],noAns=0;
   imp.cards.forEach(function(c){
     if(c.mode==='skip')return;
-    var r=c.r,q={id:uid(),course:state.course,bank:bank,source:src,unit:unit,section:sec,topic:'',standard:'',ref:'',notes:'',month:mo,year:yr,qnum:c.num&&c.num<=99?c.num:'',cluster:'',subtopic:''};
+    var r=c.r,q={id:uid(),course:impCourse(),bank:bank,source:src,unit:unit,section:sec,topic:'',standard:'',ref:'',notes:'',month:mo,year:yr,qnum:c.num&&c.num<=99?c.num:'',cluster:'',subtopic:''};
     q.searchText=r?(r.stemText+' '+(r.choices?r.choices.map(function(x){return x.text;}).join(' '):'')).replace(/\s+/g,' '):'';
     var t=c.type;
     if(t==='mcimg'){
@@ -2556,7 +2583,7 @@ function wCommit(){
   var added=[];
   wimp.cards.forEach(function(c){
     if(c.skip)return;
-    var q={id:uid(),course:state.course,bank:bank,source:src,unit:unit,section:sec,part:c.part&&!/^bonus/i.test(c.part)?c.part:(c.part||''),topic:'',standard:'',ref:'',notes:'',points:c.points!=null?c.points:1,type:c.type,html:sanitize(c.html)};
+    var q={id:uid(),course:impCourse(),bank:bank,source:src,unit:unit,section:sec,part:c.part&&!/^bonus/i.test(c.part)?c.part:(c.part||''),topic:'',standard:'',ref:'',notes:'',points:c.points!=null?c.points:1,type:c.type,html:sanitize(c.html)};
     if(c.type==='mc'||c.type==='bm'){q.choices=c.choices.map(function(x){return sanitize(x);});q.answer=c.answer;q.lockChoices=false;if(c.type==='bm')q.space=2;}
     else if(c.type==='tf'){q.answer=c.answer===0?'T':c.answer===1?'F':'';}
     else if(c.type==='sa'){q.answer='';q.lines=c.blanks?0:1;}
@@ -2672,11 +2699,11 @@ function toastOn(msg){if(!$('#toast')){var t=document.createElement('div');t.cla
 /* ================= start ================= */
 /* Short in-app help; the full guide is the wiki. */
 var HELP_HTML='<h2 id="helpT">Help</h2>'+
-  '<h3>The rail on the left</h3><p>Making a document is three steps: <b>1 Pick questions</b>, <b>2 Set up</b>, <b>3 Print</b>. Below them are <b>Question bank</b> and <b>Import &amp; backup</b>. The buttons across the top of each one (like <b>Spacing</b> or <b>Backup</b>) show one panel at a time. <kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>3</kbd> jump to the steps; <b>Next</b> at the bottom moves you along.</p>'+
-  '<h3>Bring in questions</h3><p>On <b>Import &amp; backup › Import</b>, choose ExamView banks (.bnk), a Word test (.docx), a PDF, or paste text. Or use <b>+ New question</b> on the Question bank.</p>'+
+  '<h3>The rail on the left</h3><p>Making a document is three steps: <b>1 Pick questions</b>, <b>2 Set up</b>, <b>3 Print</b>. Below them are <b>Banks</b> (every bank you have, shared and team banks too; click a bank’s name to change its questions) and <b>Import &amp; backup</b>. The buttons across the top of each one (like <b>Spacing</b> or <b>Backup</b>) show one panel at a time. <kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>3</kbd> jump to the steps; <b>Next</b> at the bottom moves you along.</p>'+
+  '<h3>Bring in questions</h3><p>On <b>Import &amp; backup › Import</b>, choose ExamView banks (.bnk), a Word test (.docx), a PDF, or paste text. Or use <b>+ New question</b> on Banks.</p>'+
   '<h3>Pick questions</h3><p><b>By topic</b> lists every subtopic: type <b>how many</b> you want from each, then <b>Add these questions</b>. In <b>Search</b> and <b>Browse banks</b>, click a question to see all of it on the right; tick its box (or press <b>Space</b>) to add it, <b>Shift</b>-tick adds a run, <b>↑ ↓</b> move. <b>Select all</b> / <b>Deselect all</b> pick every question shown. The bar along the bottom shows what’s on your document so far.</p>'+
   '<h3>Set up and print</h3><p><b>2 Set up</b> has the order of the questions (drag ⠿, type a number, or <b>Sort</b>), the document type (Test, Quiz, Review, Lesson) and its details, <b>Versions</b> and scrambling, <b>Spacing</b>, <b>Accommodations</b> and <b>Page style</b>, with the preview beside them (letter-size pages, so you can see where each page breaks). <b>Review &amp; print</b> under the preview goes to <b>3 Print</b>: what will print, the preview, the print buttons, and your <b>Saved documents</b>. To make a PDF, choose “Save as PDF” as the printer.</p>'+
-  '<h3>Your own copies</h3><p><b>Duplicate</b> (a bank’s ⋯ menu on Your banks) and <b>Copy to mine</b> (a colleague’s question or bank) make copies you can change without touching the original.</p><h3>Answer keys always match</h3><p>Versions stay the same until you press <b>New scramble</b>, so a key matches copies you’ve already printed.</p>'+
+  '<h3>Your own copies</h3><p><b>Duplicate</b> (a bank’s ⋯ menu on Banks) and <b>Copy to mine</b> (a colleague’s question or bank) make copies you can change without touching the original.</p><h3>Answer keys always match</h3><p>Versions stay the same until you press <b>New scramble</b>, so a key matches copies you’ve already printed.</p>'+
   '<h3>Keep your work safe</h3><p>On <b>Import &amp; backup › Backup</b>, use <b>Download backup</b> now and then. Signed in on the website, your work is also saved on the server.</p>'+
   '<h3>Keyboard</h3><p><kbd>Ctrl</kbd>+<kbd>Enter</kbd> saves a question, <kbd>Esc</kbd> closes the editor. From the question box, <kbd>Shift</kbd>+<kbd>Tab</kbd> reaches the symbols; arrow keys pick one.</p>'+
   '<div class="dlg-actions" style="margin-top:12px"><a href="https://github.com/ltcandalino/alittlecandle-test-builder/wiki" target="_blank" rel="noopener">Full user guide</a><span class="spacer"></span><button type="button" class="small primary" popovertarget="helpPop" popovertargetaction="hide">Done</button></div>';

@@ -10,7 +10,7 @@ let browser, page, errors;
 before(async () => { browser = await launch(); ({ page, errors } = await openApp(browser)); });
 after(async () => { await browser.close(); });
 
-const reset = () => page.evaluate(() => { const T = window.__tb; T.state = T.normalize({ courses: ['Algebra 1'], course: 'Algebra 1' }); const u = T.ui(); Object.keys(u).forEach(k => { if (/^x:/.test(k)) delete u[k]; }); Object.assign(u, { q: '', bank: '', topic: '', type: '', std: '', unit: '', section: '', source: '', year: '', month: '', cluster: '', sub: '', need: '', moreF: false, tab: 'bank' }); T.render(); });
+const reset = () => page.evaluate(() => { const T = window.__tb; T.state = T.normalize({ courses: ['Algebra 1'], course: 'Algebra 1' }); const u = T.ui(); Object.keys(u).forEach(k => { if (/^x:/.test(k)) delete u[k]; }); Object.assign(u, { q: '', bank: '', topic: '', type: '', std: '', unit: '', section: '', source: '', year: '', month: '', cluster: '', sub: '', need: '', moreF: false, tab: 'bank', bkOpen: '__all', bkCrs: '' }); T.render(); });
 const add = async (specs) => { const ids = await addQuestions(page, specs); await page.evaluate(() => window.__tb.render()); return ids; };
 const qs = () => page.evaluate(() => window.__tb.state.questions);
 
@@ -253,7 +253,7 @@ describe('bank files', () => {
     assert.equal(data.kind, 'bank'); assert.equal(data.questions.length, 2); assert.deepEqual(data.fields.map(f => f.label), ['DOK']);
     assert.equal(await fn(page, 'bankFileName', 'Unit 3: a/b?'), 'Unit 3- a-b-_Bank.json');
     // "save" with downloads (no folder picker in the test browser)
-    await gotoTab(page, 'io', 'banks');
+    await gotoTab(page, 'bank', 'list');
     await page.evaluate(() => { window.showDirectoryPicker = undefined; });
     await page.$$eval('[data-bf]', els => els.forEach(e => { e.checked = e.value === 'Unit 3 bank'; }));
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#bfSave')]);

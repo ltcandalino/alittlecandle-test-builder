@@ -25,8 +25,6 @@ label{display:block}
 .top{position:sticky;top:0;z-index:5;background:rgba(246,244,239,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:10px 22px;flex-wrap:wrap}
 .brand{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:20px;display:flex;align-items:center;gap:9px}
 .brand .mark{width:40px;height:40px;display:block;flex:none}
-.coursesel{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
-.coursesel select{font-weight:600;color:var(--ink);padding:5px 8px}
 /* Plan 4: rail on the left, sub-tabs on top, one panel at a time */
 .shell{display:grid;grid-template-columns:210px minmax(0,1fr);align-items:start}
 .shell.rmin{grid-template-columns:62px minmax(0,1fr)}
@@ -746,3 +744,12 @@ details.card.fold>summary:hover h2{color:var(--accent)}
 .skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--panel);color:var(--accent);padding:8px 14px;border-radius:8px;border:1px solid var(--line2);font-weight:600}
 .skip:focus{top:12px}
 #main:focus{outline:none}
+
+/* Banks (2026-12-02): bank names open the bank; the open bank's heading; course menus on By topic and Import */
+.blist .b-name .linkbtn{font-weight:600;text-align:left;overflow-wrap:anywhere}
+.bk-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.bk-head h2{margin:0;font-size:18px}
+.tp-h{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.tp-h h2{margin:0}
+.tp-h label,.imp-crs label{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.imp-crs{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}

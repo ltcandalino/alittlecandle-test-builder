@@ -477,19 +477,30 @@ describe('saved tests', () => {
 });
 
 describe('courses', () => {
-  test('each course keeps its own settings and questions', async () => {
+  test('the course is part of the document: changing it keeps the settings and questions (2026-12-02)', async () => {
     const r = await page.evaluate(() => {
       const T = window.__tb, f = T.fn, start = T.state.course;
       T.state.settings.unitNum = '7';
       const other = T.state.courses.find(c => c !== start);
       f.switchCourse(other);
       const there = { course: T.state.course, unit: T.state.settings.unitNum, selected: T.state.selected.length };
-      T.state.settings.unitNum = '2';
       f.switchCourse(start);
-      return { start, there, back: { course: T.state.course, unit: T.state.settings.unitNum, selected: T.state.selected.length } };
+      return { other, there };
     });
-    assert.equal(r.there.unit, ''); assert.equal(r.there.selected, 0);
-    assert.equal(r.back.course, r.start); assert.equal(r.back.unit, '7'); assert.equal(r.back.selected, 7);
+    assert.deepEqual(r.there, { course: r.other, unit: '7', selected: 7 });
+  });
+  test('older versions kept a document per course: each one with questions becomes a saved document', async () => {
+    const r = await page.evaluate(() => {
+      const T = window.__tb, qs = [{ id: 'm1', type: 'tf', html: 'One', answer: 'T', courses: ['Algebra 1'] }, { id: 'm2', type: 'tf', html: 'Two', answer: 'F', courses: ['Geometry'] }];
+      const st = T.normalize({ courses: ['Algebra 1', 'Geometry', 'Algebra 2'], course: 'Algebra 1', questions: qs, selected: ['m1'],
+        savedTests: [{ id: 'old', name: 'Unit 2', course: 'Algebra 2', selected: ['m2'], settings: {} }],
+        courseTests: { Geometry: { settings: { title: 'Unit 4 Exam', docType: 'quiz', savedId: 'x' }, selected: ['m2', 'gone'] }, 'Algebra 2': { settings: {}, selected: ['m2'] }, 'Math A': { settings: {}, selected: [] } } });
+      const again = T.normalize(JSON.parse(JSON.stringify(Object.assign({}, st, { courseTests: { Geometry: { settings: { title: 'Unit 4 Exam' }, selected: ['m2'] } } }))));
+      return { ct: st.courseTests, saved: st.savedTests.map(t => [t.course, t.name, t.selected.join(), t.settings.docType, (t.questions || []).length, 'savedId' in t.settings]), again: again.savedTests.length };
+    });
+    assert.deepEqual(r.ct, {});
+    assert.deepEqual(r.saved, [['Algebra 2', 'Unit 2', 'm2', undefined, 0, false], ['Geometry', 'Unit 4 Exam', 'm2', 'quiz', 1, false]], 'Algebra 2 was already saved with the same questions; Math A had none');
+    assert.equal(r.again, 2, 'an old copy synced in again adds nothing');
   });
 });
 
