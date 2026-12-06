@@ -25,18 +25,6 @@ describe('old NY codes in the standard', () => {
     assert.equal(r[2], false); assert.equal(r[3].standard, 'NY: A.A.7');
     assert.equal(r[5].standard, 'F.IF.A.2'); assert.equal(r[5].nyStd, 'A.G.3, A.G.4');
   });
-  test('ExamView import keeps them apart', async (t) => {
-    const file = privateFixtures('.bnk').find(f => /AICCSS2018-2019/.test(f));
-    if (!file) return t.skip('private bank not here');
-    await reset(); await gotoTab(page, 'io');
-    await page.setInputFiles('#bnkFile', file);
-    await page.waitForSelector('#bnkRes.ok', { timeout: 30000 });
-    const list = await qs();
-    assert.equal(list.length, 222);
-    assert.ok(!list.some(q => /NY:/.test(q.standard)), 'no NY: codes left in Standard');
-    const q1 = list.find(q => q.ref === '011801ai');
-    assert.equal(q1.standard, 'A.REI.A.1'); assert.equal(q1.nyStd, 'A.N.1');
-  });
 });
 
 describe('needs attention', () => {
@@ -387,6 +375,31 @@ describe('bank files', () => {
       return { noCrs: res.noCrs, into: res.into, msg: f.bankImportMsg(res) }; });
     assert.deepEqual([r.noCrs, r.into], [['AP Calculus'], 1]);
     assert.match(r.msg, /A course you don’t have:<\/b> “AP Calculus”\. 1 question went into Algebra 1 instead/);
+  });
+  test('a bank file replaces the ExamView copies of its questions in the banks it lists; documents follow (her rule 2026-12-06)', async () => {
+    await reset();
+    const r = await page.evaluate(() => { const T = window.__tb, f = T.fn, c = T.state.course, G = 'Geometry'; T.state.courses = [c, G];
+      const old = [
+        { id: 'ev1', type: 'mc', bank: 'GEOMETRY 2008-2010 REGENTS EXAMS', ref: 'fall0809ge', html: 'Triangle ABC has vertices A(2, 3), B(4, 7) and C(8, 1). Which point is the centroid of the triangle?', choices: ['a', 'b', 'c', 'd'], answer: 1, notes: 'my note', courses: [G] },
+        { id: 'ev2', type: 'mc', bank: 'GEOMETRY 2008-2010 REGENTS EXAMS', ref: 'fall0809ge', html: 'Triangle ABC has vertices A(2,3), B(4,7), C(8,1). Which point is the centroid of this triangle?', choices: ['a', 'b', 'c', 'd'], answer: 1, courses: [G] },
+        { id: 'ev3', type: 'es', bank: 'SPA4 Ch 3 Test Bank', html: 'How important is the quarterback skill?', answer: '', courses: [G] },
+        { id: 'ev4', type: 'mc', bank: 'Algebra1_CC_Regents_2013-2024', ref: '081806ai', html: 'If the function f(x)=x squared has the domain shown, what is its range?', choices: ['a', 'b', 'c', 'd'], answer: 1, courses: [c] },
+        { id: 'ev5', type: 'tf', bank: 'GEOMETRY 2008-2010 REGENTS EXAMS (2)', ref: '061099ge', html: 'Only in the old bank', answer: 'T', courses: [G] },
+        { id: 'cp1', type: 'mc', bank: 'Geometry (copy)', ref: 'fall0809ge', html: 'Triangle ABC has vertices A(2, 3), B(4, 7) and C(8, 1). Which point is the centroid of the triangle?', choices: ['a', 'b', 'c', 'd'], answer: 1, courses: [G] }];
+      T.state.questions = T.normalize({ questions: old, courses: [c, G], course: c }).questions;
+      T.state.selected = ['ev1', 'ev4']; T.state.settings.picSizes = { ev1: 'S' };
+      T.state.savedTests = [{ id: 'd1', name: 'Doc', course: c, settings: { picSizes: { ev2: 'M' } }, selected: ['ev2'], questions: [] }];
+      const res = f.importBankData([{ name: 'Geometry_PreCC_Bank.json', data: { app: 'test-builder', kind: 'bank', version: 1, courses: [G], replaces: ['GEOMETRY 2008-2010 REGENTS EXAMS', 'SPA4 Ch 3 Test Bank'], questions: [
+        { id: 'bf1', type: 'mc', ref: 'fall0809ge', html: 'Triangle <i>ABC</i> has vertices <i>A</i>(2, 3), <i>B</i>(4, 7) and <i>C</i>(8, 1). Which point is the centroid of the triangle?', choices: ['a', 'b', 'c', 'd'], answer: 1, courses: [G] },
+        { id: 'bf2', type: 'es', html: 'How important is the quarterback skill?', answer: '', courses: [c] },
+        { id: 'bf3', type: 'mc', ref: '081806ai', html: 'Yolanda is making a springboard to use for gymnastics practice.', choices: ['a', 'b', 'c', 'd'], answer: 1, courses: [G] }] } }]);
+      const now = { ids: T.state.questions.map(q => q.id).sort(), note: T.state.questions.find(q => q.id === 'bf1').notes, sel: T.state.selected, ps: T.state.settings.picSizes, doc: T.state.savedTests[0].selected, dps: T.state.savedTests[0].settings.picSizes, msg: f.bankImportMsg(res) };
+      res.undo(); now.back = T.state.questions.map(q => q.id).sort(); now.backSel = T.state.selected; return now; });
+    assert.deepEqual(r.ids, ['bf1', 'bf2', 'bf3', 'cp1', 'ev4', 'ev5'], 'both ExamView copies (two, so no one-to-one match) and the copy without a reference in another course go; a different question with the same reference, a question only in the old bank, and a copy in a bank the file doesn\'t replace stay');
+    assert.equal(r.note, 'my note', 'her note moves over');
+    assert.deepEqual([r.sel, r.ps, r.doc, r.dps], [['bf1', 'ev4'], { bf1: 'S' }, ['bf1'], { bf1: 'M' }], 'picks and saved documents use the kept copy');
+    assert.match(r.msg, /Replaced 3 older copies from “GEOMETRY 2008-2010 REGENTS EXAMS”, “SPA4 Ch 3 Test Bank”.*left where they are:<\/b> 1 question in “GEOMETRY 2008-2010 REGENTS EXAMS \(2\)”/);
+    assert.deepEqual([r.back, r.backSel], [['cp1', 'ev1', 'ev2', 'ev3', 'ev4', 'ev5'], ['ev1', 'ev4']], 'Undo puts them back');
   });
   test('opening a bank file again keeps each question public or private as she set it (2026-12-02)', async () => {
     await reset();

@@ -1,11 +1,11 @@
 # ALittleCandleTestBuilder
 
-Build printed **tests, quizzes, reviews and lessons** for high school math from your own question banks: ExamView `.bnk` files, PDFs, Word documents, pasted text or a spreadsheet.
+Build printed **tests, quizzes, reviews and lessons** for high school math from your own question banks: bank files, PDFs, Word documents, pasted text or a spreadsheet.
 
 ## Start here
 
 1. [[Getting Started]]: open the app and import your first bank
-2. [[Importing Questions]]: `.bnk`, PDF, Word and paste
+2. [[Importing Questions]]: bank files, PDF, Word and paste
 3. [[Question Bank]]: editing questions and their details
 4. [[Building Documents]]: Test, Quiz, Review and Lesson
 5. [[Printing and Answer Keys]]: versions, scrambling, PDFs

@@ -15,9 +15,6 @@ The browser is out of storage space or in private mode. Download a backup right 
 **A PDF question came in wrong.**
 Switch that question to **Picture**, or drag on the page to clip the right area.
 
-**Math from a .bnk looks off.**
-Open the question and fix it in the editor. The bank's original file isn't changed.
-
 **The page says it's slowing down Firefox.**
 Big PDF imports are faster in Chrome or Edge. Import large PDFs a section at a time.
 

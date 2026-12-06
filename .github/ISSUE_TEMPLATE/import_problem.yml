@@ -11,7 +11,7 @@ body:
     attributes:
       label: What kind of file?
       options:
-        - ExamView bank (.bnk)
+        - Bank file (.json)
         - Word (.docx)
         - PDF
         - Bank file / backup (.json)
@@ -21,7 +21,7 @@ body:
     id: file
     attributes:
       label: File name
-      placeholder: GEO2024-2026EXAMs.bnk
+      placeholder: Geometry_NG_Regents_2024-2026_Bank.json
   - type: textarea
     id: what
     attributes:
@@ -34,4 +34,4 @@ body:
     id: shots
     attributes:
       label: Screenshots
-      description: One of the question in this app, and if you can, one of the same question in the original (ExamView, Word, PDF).
+      description: One of the question in this app, and if you can, one of the same question in the original (Word, PDF).

@@ -1119,7 +1119,7 @@ function _renderBrowse(){
 function _renderBank(){
   var main=$('#main');
   if(!(picking()||bankView()?state.questions:cq()).length){
-    main.innerHTML='<div class="empty"><b>No '+esc(state.course)+' questions yet</b>Bring them in from ExamView banks (.bnk), a Word test (.docx), a PDF, bank files (.json), or by pasting text, or write them one at a time.<div class="actions" style="justify-content:center;margin-top:14px"><button class="primary" id="goImport">Import questions</button><button id="newQ">+ New question</button></div></div>';
+    main.innerHTML='<div class="empty"><b>No '+esc(state.course)+' questions yet</b>Bring them in from bank files (.json), a Word test (.docx), a PDF, or by pasting text, or write them one at a time.<div class="actions" style="justify-content:center;margin-top:14px"><button class="primary" id="goImport">Import questions</button><button id="newQ">+ New question</button></div></div>';
     $('#newQ').onclick=function(){openEditor(null);};$('#goImport').onclick=function(){go('io','import');};return;
   }
   var banks=uniq('bank');
@@ -1453,7 +1453,7 @@ function isBankFile(d){return !!(d&&d.kind===BANK_KIND&&Array.isArray(d.question
 // a file with exact: [courses] (labels decided for her, 2026-11-28) has the final word on unit and section, even blank ones, and on
 // those courses: a question loses one of them the file doesn't give it; the file's courses are added to her course list
 function importBankData(list){
-  var prevQ=state.questions.slice(),prevF=JSON.parse(JSON.stringify(myFields())),byId={},added=0,updated=0,same=0,bad=[],banks=[],noCrs={},into=0;
+  var prevQ=state.questions.slice(),prevF=JSON.parse(JSON.stringify(myFields())),fileIds={},repl={},byId={},added=0,updated=0,same=0,bad=[],banks=[],noCrs={},into=0;
   state.questions.forEach(function(q,i){byId[q.id]=i;});
   // a question you already have from the same bank and exam (same reference, like 062502geo), imported some other way
   // (an ExamView file), is updated in place: it keeps its id (saved tests, picks), its unit/section/notes unless the file
@@ -1494,13 +1494,44 @@ function importBankData(list){
       state.questions[i]=q;updated++;
     });
     if(banks.indexOf(fb)<0)banks.push(fb);
+    qs.forEach(function(q){fileIds[q.id]=1;});str(d.replaces).forEach(function(b){repl[b]=1;});
   });
-  if(added||updated){changed();renderTabs();}
-  return {added:added,updated:updated,same:same,bad:bad,banks:banks,noCrs:Object.keys(noCrs),into:into,undo:function(){state.questions=prevQ;state.fields=prevF;changed();render();}};
+  var rp=replaceCopies(fileIds,repl);
+  if(added||updated||rp.n){changed();renderTabs();}
+  return {added:added,updated:updated,same:same,bad:bad,banks:banks,noCrs:Object.keys(noCrs),into:into,replaced:rp.n,oldBanks:rp.banks,unmatched:rp.left,undo:function(){rp.undo();state.questions=prevQ;state.fields=prevF;changed();render();}};
+}
+// Her rule 2026-12-06: bank files replace ExamView banks. A bank file lists the banks it replaces (`replaces`: the ExamView bank names,
+// or its own older names). A question of yours in one of those banks that is in the file (same reference and most of the same words, or
+// nearly all the same words when there's no reference) is removed; saved documents and picks switch to the file's copy, and her notes and own
+// fields move over. Words are compared because a few references are used by two different questions in her bank files (061602ia, …).
+// Only listed banks are touched: the same question in two bank files (Korpi AB and BC, the two Passwater banks) is on purpose.
+function wordsOf(h){var o={};(plain(h||'').toLowerCase().match(/[a-z]{4,}/g)||[]).forEach(function(w){o[w]=1;});return Object.keys(o);}
+function txtKey(h){return plain(h||'').replace(/\s+/g,' ').trim();}
+function overlap(a,b){var A=wordsOf(a.html),B=wordsOf(b.html);if(A.length<3||B.length<3)return txtKey(a.html)===txtKey(b.html)?1:0;var s={},n=0;A.forEach(function(w){s[w]=1;});B.forEach(function(w){if(s[w])n++;});return n/Math.min(A.length,B.length);}
+function replaceCopies(fileIds,repl){
+  var byRef={},byTxt=[],map={},gone={},n=0,olds={},left={},inRepl=function(b){return repl[String(b||'').replace(/ \(\d+\)$/,'')];}; // "X (2)" = a second import of X
+  state.questions.forEach(function(q){if(!fileIds[q.id])return;if(q.ref)(byRef[q.ref]=byRef[q.ref]||[]).push(q);else byTxt.push(q);});
+  state.questions.forEach(function(c){
+    if(fileIds[c.id]||!own(c)||!inRepl(c.bank))return;
+    // same reference: most words alike (≥ 60%); no reference: the closest question with nearly all words alike (≥ 80%)
+    var t=null,best=0;(c.ref?byRef[c.ref]||[]:byTxt).forEach(function(f){var o=overlap(f,c);if(o>=(c.ref?0.6:0.8)&&o>best){best=o;t=f;}});
+    if(!t){left[c.bank]=(left[c.bank]||0)+1;return;}map[c.id]=t.id;gone[c.id]=c;n++;olds[c.bank]=(olds[c.bank]||0)+1;});
+  if(!n)return {n:0,banks:[],left:left,undo:function(){}};
+  var prev={questions:state.questions,selected:state.selected,settings:state.settings,savedTests:state.savedTests},idx={};
+  state.questions=state.questions.filter(function(q){return !gone[q.id];});
+  state.questions.forEach(function(q,i){idx[q.id]=i;});
+  Object.keys(gone).forEach(function(id){var c=gone[id],i=idx[map[id]],t=Object.assign({},state.questions[i]);
+    if(c.notes&&!t.notes)t.notes=c.notes;if(c.extra)t.extra=Object.assign({},c.extra,t.extra||{});state.questions[i]=t;});
+  // the same id inside picks, per-question settings (roles, picture sizes) and saved documents
+  var re=new RegExp('"('+Object.keys(map).join('|')+')"','g'),swap=function(o){return JSON.parse(JSON.stringify(o).replace(re,function(m,id){return '"'+map[id]+'"';}));};
+  state.selected=swap(state.selected||[]).filter(function(id,i,a){return a.indexOf(id)===i;});state.settings=swap(state.settings);state.savedTests=swap(state.savedTests||[]);
+  return {n:n,banks:Object.keys(olds),left:left,undo:function(){Object.assign(state,prev);}};
 }
 function bankImportMsg(r){
   var parts=[];if(r.added)parts.push('added '+plural(r.added,'question'));if(r.updated)parts.push('updated '+plural(r.updated,'question'));if(r.same)parts.push(plural(r.same,'question')+' already up to date');
   var m=parts.length?parts.join(', ').replace(/^./,function(c){return c.toUpperCase();})+(r.banks.length?' ('+r.banks.map(function(b){return '“'+b+'”';}).join(', ')+')':'')+'.':'';
+  if(r.replaced)m+=(m?' ':'')+'Replaced '+plural(r.replaced,'older copy','older copies')+' from '+r.oldBanks.map(function(b){return '“'+esc(b)+'”';}).join(', ')+'.';
+  var lf=Object.keys(r.unmatched||{});if(lf.length)m+='<div class="warn-line"><b>Not in the bank file, so left where they are:</b> '+lf.map(function(b){return plural(r.unmatched[b],'question')+' in “'+esc(b)+'”';}).join(', ')+'.</div>';
   if(r.bad.length)m+=(m?' ':'')+r.bad.map(function(n){return '“'+n+'”';}).join(', ')+(r.bad.length===1?' isn’t a bank file.':' aren’t bank files.')+' (A full backup goes in <b>Restore a backup…</b>.)';
   if(r.noCrs&&r.noCrs.length)m+='<div class="warn-line"><b>'+(r.noCrs.length===1?'A course you don’t have':'Courses you don’t have')+':</b> '+r.noCrs.map(function(c){return '“'+esc(c)+'”';}).join(', ')+'.'+(r.into?' '+plural(r.into,'question')+' went into '+esc(impCourse())+' instead.':'')+' Fix a bank’s courses with its <b>⋯</b> menu, or rename one of your courses to match on <b>Import &amp; backup › Courses</b>.</div>';
   return m;
@@ -2281,8 +2312,7 @@ function _renderIO(){
   '<div class="wide" data-show="bank:all">'+yourBanksCard(bnames,bc)+'</div>'+
   '<div data-show="bank:fields">'+fieldsCard()+'</div>'+
   '<div data-show="bank:all">'+teamCardHtml()+'</div><div data-show="bank:all">'+sharedCardHtml()+'</div>'+
-  '<div class="card wide imp-crs" data-show="io:import"><label>Put new questions in <select id="impCrs" aria-label="Course for new questions">'+state.courses.map(function(c){return '<option value="'+esc(c)+'"'+(c===impCourse()?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select></label><span class="hint">Bank files and ExamView banks for another course go there instead.</span></div>'+
-  '<div class="card" data-show="io:import"><h2>ExamView banks</h2><p class="note" style="margin-top:0">Choose one or more ExamView question bank files (<b>.bnk</b>). Questions, answer choices, correct answers, points, standards, topics, math and pictures come across.</p><div class="actions"><span class="filebtn"><button type="button" tabindex="-1" aria-hidden="true" class="primary">Import .bnk files…</button><input type="file" id="bnkFile" accept=".bnk" multiple aria-label="Import .bnk files"></span></div><div id="bnkRes" class="result"></div></div>'+
+  '<div class="card wide imp-crs" data-show="io:import"><label>Put new questions in <select id="impCrs" aria-label="Course for new questions">'+state.courses.map(function(c){return '<option value="'+esc(c)+'"'+(c===impCourse()?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select></label><span class="hint">Bank files for another course go there instead.</span></div>'+
   '<div class="card" data-show="io:import"><h2>From Word</h2><p class="note" style="margin-top:0">Choose a Word test (.docx). Numbered questions, lettered answer choices, equations, pictures, proof tables, parts and credits like [2] come across. You can also use the file’s page header for your printed tests.</p><div class="actions"><span class="filebtn"><button type="button" tabindex="-1" aria-hidden="true" class="primary">Import a Word file…</button><input type="file" id="docxFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="Import a Word file"></span></div></div>'+
   '<div class="card" data-show="io:import"><h2>From a PDF</h2><p class="note" style="margin-top:0">Choose a PDF of a test or worksheet. Numbered questions and their answer choices are found for you; each one comes in as text you can edit, or as a picture when it has diagrams or math that text can’t hold. Anything missed, you can draw a box around.</p><div class="actions"><span class="filebtn"><button type="button" tabindex="-1" aria-hidden="true" class="primary">Import a PDF…</button><input type="file" id="pdfFile" accept=".pdf,application/pdf" aria-label="Import a PDF"></span></div><div id="pdfRes" class="result"></div></div>'+
   '<div class="card wide" data-show="io:import"><h2>Paste questions</h2><p class="note" style="margin-top:0">Copy questions from a Word document or old test and paste them here. Leave a blank line between questions and put a <b>*</b> before the correct choice.</p><pre class="fmt">1. What is the slope of the line y = 3x − 5?\nA. −5\n*B. 3\nC. 5\nD. −3\n\n2. Every square is a rectangle.\nAnswer: True\n\n3. Explain why the triangles are congruent.</pre><textarea id="pasteBox" rows="8" placeholder="Paste your questions here…"></textarea><div class="pickrow"><label style="display:flex;gap:6px;align-items:center">Bank <input type="text" id="pasteBank" list="bankList2" value="My questions" style="width:150px"><datalist id="bankList2">'+bnames.map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist></label><label style="display:flex;gap:6px;align-items:center">Topic <input type="text" id="pasteTopic" placeholder="optional" style="width:140px"></label><span class="spacer"></span><button class="primary" id="pasteGo">Import</button></div><div id="pasteRes" class="result"></div></div>'+
@@ -2292,7 +2322,6 @@ function _renderIO(){
   if($('#newQ'))$('#newQ').onclick=function(){openEditor(null);};
   if($('#bkCrs'))$('#bkCrs').onchange=function(){ui.bkCrs=this.value;saveUi();renderIO();$('#bkCrs').focus();};
   if($('#impCrs'))$('#impCrs').onchange=function(){ui.impCrs=this.value;saveUi();};
-  $('#bnkFile').onchange=function(){var files=Array.prototype.slice.call(this.files||[]);this.value='';if(files.length)importBnks(files);};
   $$('[data-usein]').forEach(function(cb){if(cb.hasAttribute('data-mixed'))cb.indeterminate=true;cb.onchange=function(){
     var name=cb.dataset.usein,c=cb.value,qs=bankByKey(name).qs,kept=0;
     // a question only in this course stays in it (taking it out would leave it in no course): delete those instead
@@ -2358,68 +2387,6 @@ function _renderIO(){
     res.className='result ok';res.innerHTML='Imported '+r.qs.length+' question'+(r.qs.length>1?'s':'')+'. Find them on Banks.'+(r.errors.length?'<div style="color:var(--danger);margin-top:6px">Check: '+r.errors.slice(0,6).map(esc).join(' · ')+'</div>':'');
   };
 }
-/* Older versions cut ExamView questions off at a table (the table, the text after it and sometimes answer choices were lost).
-   Importing the same bank again repairs those questions in place and keeps everything else you changed. Returns a message, or
-   '' when the file isn't the bank you already have (then it's imported as a copy, as before). */
-function tblKey(q){return q.ref?'r:'+q.ref:'t:'+plain(String(q.html||'').split('<table')[0]).replace(/\s+/g,' ').trim().slice(0,160);}
-function repairTables(out,name,course){
-  var by={};state.questions.forEach(function(q){if(q.bank===name&&inCourse(q,course)&&own(q))by[tblKey(q)]=q;});
-  var pairs=out.questions.map(function(n){return [n,by[tblKey(n)]];}).filter(function(p){return p[1];});
-  if(pairs.length<out.questions.length*0.8)return '';
-  var undo=[];
-  // what older versions got wrong, only where the words are unchanged (her edits stay): bold/italic/underline dropped, subscripts and superscripts run into the text
-  // (cm3), Greek letters as plain ones (2p for 2π), lost prime marks (A for A′), and equations or pictures left blank
-  var GR={'θ':'q','π':'p','μ':'m','σ':'s','χ':'c','β':'b','α':'a','φ':'f','η':'h'},EMPTY=/<span class="m"><\/span>/g;
-  var subs=0,words=function(h){return plain(h||'').replace(/\[picture\]/g,'').replace(/[\s′″]+/g,'').replace(/[θπμσχβαφη]/g,function(c){return GR[c];});};
-  var fits=function(nh,oh){nh=String(nh||'');oh=String(oh||'');var w=words(nh),seg=oh.split(EMPTY).map(words),at=0;
-    if(seg.length===1)return w===seg[0];
-    if(w.indexOf(seg[0])!==0)return false;
-    for(var k=0;k<seg.length;k++){var p=w.indexOf(seg[k],at);if(p<0)return false;at=p+seg[k].length;}
-    var tail=seg[seg.length-1];return w.slice(w.length-tail.length)===tail;};
-  var rich=function(h){h=String(h||'');return (h.match(/<(su[bp]|[biu])>/g)||[]).length+(h.replace(/<[^>]+>/g,'').match(/[θπμσχβαφη′″]/g)||[]).length+2*(h.match(/<img/g)||[]).length-(h.match(EMPTY)||[]).length*2;};
-  var pics=function(nh,oh){var im=String(oh||'').match(/<img[^>]*>/g)||[],k=0;return (String(nh).match(/<img/g)||[]).length===im.length?String(nh).replace(/<img[^>]*>/g,function(){return im[k++];}):nh;}; // keep the pictures she has (they may be better ones)
-  pairs.forEach(function(p){var n=p[0],o=p[1];
-    var nc=n.choices||[],oc=o.choices||[],ok=nc.length===oc.length&&fits(n.html,o.html)&&nc.every(function(c,i){return fits(c,oc[i]);});
-    var ansOk=typeof n.answer==='string'&&typeof o.answer==='string'&&isHtmlAns(n.answer)&&rich(n.answer)>rich(o.answer)&&fits(n.answer,o.answer);
-    if((!/q-grid/.test(n.html)||/q-grid/.test(o.html))&&((ok&&rich(n.html+nc.join(''))>rich(o.html+oc.join('')))||ansOk)){
-      undo.push([o,{html:o.html,choices:o.choices,answer:o.answer,type:o.type}]);
-      if(ok&&rich(n.html+nc.join(''))>rich(o.html+oc.join(''))){o.html=pics(n.html,o.html);if(n.choices)o.choices=n.choices.map(function(c,i){return pics(c,oc[i]);});}
-      if(ansOk)o.answer=pics(n.answer,o.answer);subs++;return;}
-    if(!/q-grid/.test(n.html)||/q-grid/.test(o.html))return;
-    undo.push([o,{html:o.html,choices:o.choices,answer:o.answer,type:o.type}]);
-    o.html=n.html;o.type=n.type;o.answer=n.answer;if(n.choices)o.choices=n.choices;else delete o.choices;});
-  var tbls=undo.length-subs,what=[tbls?plural(tbls,'question')+' with a table: the table and anything after it were missing before':'',subs?plural(subs,'question')+' with math or bold/italic words that came in wrong, plain or blank before (cm³, log₂x, 2π, A′, <i>nearest tenth</i>)':''].filter(Boolean).join('; ');
-  if(undo.length){changed();toast('Fixed '+plural(undo.length,'question')+' in “'+name+'”.',function(){undo.forEach(function(u){Object.assign(u[0],u[1]);if(!u[1].choices)delete u[0].choices;});changed();render();});}
-  return '<b>'+esc(name)+'</b>: you already have this bank, so nothing was added. '+(undo.length?'Fixed '+what+'. Your other changes are kept.':'Its questions are all up to date.');
-}
-function importBnks(files){
-  var res=$('#bnkRes');res.className='result';res.textContent='Reading '+files.length+' file'+(files.length>1?'s':'')+'…';
-  var msgs=[],total=0,i=0;
-  function next(){
-    if(i>=files.length){
-      if(total)changed();renderTabs();if(ui.tab==='io')renderIO();
-      var r=$('#bnkRes');if(r){r.className='result '+(total?'ok':'bad');r.innerHTML=msgs.join('<br>')+(total?'<div style="margin-top:6px"><button class="small" id="goBank">See the questions</button></div>':'');var gb=$('#goBank');if(gb)gb.onclick=function(){ui.tab='bank';render();};}
-      return;
-    }
-    var f=files[i++];
-    f.arrayBuffer().then(function(buf){return BNK.parse(buf,f.name);}).then(function(out){
-      out.questions.forEach(function(q){q.html=commaSpace(q.html);if(Array.isArray(q.choices))q.choices=q.choices.map(commaSpace);if(typeof q.answer==='string')q.answer=commaSpace(q.answer);});
-      var g=guessCourse(out.title),course=(g&&state.courses.indexOf(g)>=0)?g:impCourse();
-      var name=out.title,existing=state.questions.filter(function(q){return q.bank===name&&inCourse(q,course);}).length;
-      if(existing){var rp=repairTables(out,name,course);if(rp){msgs.push(rp);return;}}
-      if(existing){var k=2;while(state.questions.some(function(q){return q.bank===name+' ('+k+')'&&inCourse(q,course);}))k++;name=name+' ('+k+')';}
-      out.questions.forEach(function(q){q.id=uid();q.bank=name;q.course=course;splitNY(q);fillMeta(q);});
-      state.questions=state.questions.concat(out.questions);total+=out.questions.length;
-      var types={};out.questions.forEach(function(q){types[q.type]=(types[q.type]||0)+1;});
-      var parts=TYPE_ORDER.filter(function(t){return types[t];}).map(function(t){return types[t]+' '+TYPES[t].toLowerCase();}).join(', ');
-      var miss=out.found-out.questions.length;
-      msgs.push('<b>'+esc(name)+'</b> → '+esc(course)+': imported '+out.questions.length+' question'+(out.questions.length!==1?'s':'')+(parts?' ('+parts+')':'')+'.'+(existing?' You already had a bank with this name, so this copy is “'+esc(name)+'”.':'')+(miss>0?' <span style="color:var(--danger)">'+miss+' couldn’t be read.</span>':''));
-      if(out.warnings.length)console.warn(f.name,out.warnings);
-    }).catch(function(e){console.error(e);msgs.push('<span style="color:var(--danger)"><b>'+esc(f.name)+'</b>: '+esc(e&&e.message||e)+'</span>');}).then(function(){var r=$('#bnkRes');if(r)r.textContent='Reading… ('+i+' of '+files.length+')';setTimeout(next,0);});
-  }
-  next();
-}
-
 /* ================= PDF import ================= */
 var imp=null;
 function pdfImport(file){
@@ -2752,7 +2719,7 @@ function toastOn(msg){if(!$('#toast')){var t=document.createElement('div');t.cla
 /* Short in-app help; the full guide is the wiki. */
 var HELP_HTML='<h2 id="helpT">Help</h2>'+
   '<h3>The rail on the left</h3><p><b>Documents</b> starts a new document (name, course, type) and lists all of yours; click a name to open one. Everything is saved as you work. Then making it is three steps: <b>1 Pick questions</b>, <b>2 Set up</b>, <b>3 Print</b>. Below them are <b>Banks</b> (every bank you have, shared and team banks too; click a bank’s name to change its questions) and <b>Import &amp; backup</b>. The buttons across the top of each one (like <b>Spacing</b> or <b>Backup</b>) show one panel at a time. <kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>3</kbd> jump to the steps; <b>Next</b> at the bottom moves you along.</p>'+
-  '<h3>Bring in questions</h3><p>On <b>Import &amp; backup › Import</b>, choose ExamView banks (.bnk), a Word test (.docx), a PDF, or paste text. Or use <b>+ New question</b> on Banks.</p>'+
+  '<h3>Bring in questions</h3><p>On <b>Import &amp; backup › Import</b>, open bank files (.json) on <b>Banks</b>, or choose a Word test (.docx), a PDF, or paste text. Or use <b>+ New question</b> on Banks.</p>'+
   '<h3>Pick questions</h3><p><b>By topic</b> lists every subtopic: type <b>how many</b> you want from each, then <b>Add these questions</b>. In <b>Search</b> and <b>Browse banks</b>, click a question to see all of it on the right; tick its box (or press <b>Space</b>) to add it, <b>Shift</b>-tick adds a run, <b>↑ ↓</b> move. <b>Select all</b> / <b>Deselect all</b> pick every question shown. The bar along the bottom shows what’s on your document so far.</p>'+
   '<h3>Set up and print</h3><p><b>2 Set up</b> has the order of the questions (drag ⠿, type a number, or <b>Sort</b>), the document’s details, <b>Versions</b> and scrambling, <b>Spacing</b>, <b>Accommodations</b> and <b>Page style</b>, with the preview beside them (letter-size pages, so you can see where each page breaks). <b>Review &amp; print</b> under the preview goes to <b>3 Print</b>: what will print, the preview and the print buttons. The line at the top (like <b>Unit 4 Exam · Geometry · Test</b>) has <b>Change</b> for the name, course and type. To make a PDF, choose “Save as PDF” as the printer.</p>'+
   '<h3>Your own copies</h3><p><b>Duplicate</b> (a bank’s ⋯ menu on Banks) and <b>Copy to mine</b> (a colleague’s question or bank) make copies you can change without touching the original.</p><h3>Answer keys always match</h3><p>Versions stay the same until you press <b>New scramble</b>, so a key matches copies you’ve already printed.</p>'+

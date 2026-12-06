@@ -258,12 +258,6 @@ describe('importing', () => {
     const q = await page.evaluate(() => window.__tb.state.questions[0]);
     assert.equal(q.source !== undefined, true);
   });
-  for (const file of privateFixtures('.bnk')) test('ExamView bank ' + path.basename(file), async () => {
-    await gotoTab(page, 'io');
-    await page.setInputFiles('#bnkFile', file);
-    await page.waitForFunction(() => window.__tb.state.questions.length > 0, null, { timeout: 30000 });
-    assert.ok(await page.evaluate(() => window.__tb.state.questions.length) > 0);
-  });
   for (const file of privateFixtures('.docx')) test('Word exam ' + path.basename(file), async () => {
     await gotoTab(page, 'io');
     await page.setInputFiles('#docxFile', file);

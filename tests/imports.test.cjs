@@ -167,42 +167,4 @@ test('text styles after the text: superscripts, subscripts, bold, italic, underl
   });
   assert.equal(out, 'is 5 cm^(3). H_(0): _(x)\x11_(y), [b][u]not[/u][/b] [i]nearest tenth[/i]');
 });
-describe('importing a bank again fills blank equations and Greek letters, keeps labels and edits', () => {
-  const g14 = privateFixtures('.bnk').find(f => /GEOCCSS2014-2016/.test(f));
-  test('re-import GEOCCSS2014-2016', { skip: !g14 && 'needs GEOCCSS2014-2016EXAMs.bnk in tests/fixtures/private/' }, async () => {
-    const { page: p2, errors: e2, context } = await openApp(browser);
-    const imp = async () => { await goPlace(p2, 'io', 'import'); await p2.setInputFiles('input[type=file][accept*=".bnk"]', g14);
-      await p2.waitForFunction(() => /2014-2016/.test((document.querySelector('#bnkRes') || {}).textContent || ''), null, { timeout: 60000 }); return p2.textContent('#bnkRes'); };
-    await imp();
-    await p2.evaluate(() => { const S = window.__tb.state, old = h => h.replace(/π/g, 'p').replace(/θ/g, 'q').replace(/′/g, ''), g = r => S.questions.find(q => q.ref === r); // as older versions read them
-      S.questions.forEach(q => { q.html = old(q.html); if (q.choices) q.choices = q.choices.map(old); });
-      const c = g('081509geo'); c.html = c.html.replace(/<span class="m">[\s\S]*<\/span>(?= is the equation)/, '<span class="m"></span>'); c.unit = '10';
-      g('061516geo').html += ' (my edit)'; });
-    assert.match(await imp(), /nothing was added.*math or bold\/italic words that came in wrong/);
-    const q = await p2.evaluate(() => Object.fromEntries(window.__tb.state.questions.map(q => [q.ref, { h: q.html, u: q.unit, c: (q.choices || []).join(' ').replace(/<[^>]+>/g, '') }])));
-    assert.match(q['081509geo'].h, /x<sup>2<\/sup>/); assert.equal(q['081509geo'].u, '10'); assert.match(q['081518geo'].c, /2π/);
-    assert.match(q['061516geo'].h, /\(my edit\)$/); assert.doesNotMatch(q['061516geo'].h, /′/, 'an edited question is left alone');
-    assert.deepEqual(e2, []); await context.close();
-  });
-});
-describe('importing a bank again repairs subscripts older versions ran into the text', () => {
-  const ge = privateFixtures('.bnk').find(f => /GE2013-2014/.test(f));
-  test('re-import GE2013-2014: unedited questions get their subscripts, edited ones are kept', { skip: !ge && 'needs GE2013-2014EXAMs.bnk in tests/fixtures/private/' }, async () => {
-    const { page: p2, errors: e2, context } = await openApp(browser);
-    const imp = async () => { await goPlace(p2, 'io', 'import'); await p2.setInputFiles('input[type=file][accept*=".bnk"]', ge);
-      await p2.waitForFunction(() => /GEOMETRY 2013-2014/.test((document.querySelector('#bnkRes') || {}).textContent || ''), null, { timeout: 60000 }); return p2.textContent('#bnkRes'); };
-    await imp();
-    await p2.evaluate(() => { const S = window.__tb.state, old = h => h.replace(/<\/?(sub|i)>/g, ''); // older versions dropped subscripts and italics
-      S.questions.forEach(q => { q.html = old(q.html); if (q.choices) q.choices = q.choices.map(old); }); // as older versions read them
-      S.questions.find(q => q.ref === '011336ge').html += ' (my edit)'; });
-    const msg = await imp();
-    assert.match(msg, /nothing was added.*math or bold\/italic words that came in wrong/);
-    const qs = await p2.evaluate(() => Object.fromEntries(window.__tb.state.questions.filter(q => /^0[18]1336ge$/.test(q.ref)).map(q => [q.ref, q.html])));
-    assert.match(qs['081336ge'], /r<sub>x-axis<\/sub>∘T<sub>7, 5<\/sub>/);
-    assert.match(qs['011336ge'], /\(my edit\)$/); assert.doesNotMatch(qs['011336ge'], /<sub>/, 'an edited question is left alone');
-    assert.ok(await p2.evaluate(() => window.__tb.state.questions.filter(q => /<i>/.test(q.html)).length) > 50, 'italic words come back');
-    assert.deepEqual(e2, []); await context.close();
-  });
-});
-
 test('no page errors', () => assert.deepEqual(errors, []));

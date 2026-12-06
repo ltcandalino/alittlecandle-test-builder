@@ -4,20 +4,11 @@ Everything is on **Import & backup › Import** (on the rail at the left). Quest
 
 ## ExamView banks (.bnk)
 
-Choose one or more `.bnk` files. The question text, answer choices, correct answers, points, pictures, tables and math come in: fractions, square roots, exponents, overlines, segments, rays, arcs and triangle symbols.
+The app no longer imports ExamView `.bnk` files (since version 0.45). Bank files (`.json`) replace them: they hold the same
+questions with sharper pictures, typed math, topics, units and courses. Open them on **Banks › Open bank files…**. If you
+still have banks that came from ExamView, opening the bank file made from them replaces them (see below).
 
-**Banks imported before version 0.18** lost every table: the question stopped at the table, and the text and sometimes an
-answer choice after it were missing (so a few answer keys were wrong). To fix a bank you already have, import the same `.bnk`
-file again. The app sees it's the same bank, repairs only the questions with a table, keeps everything you changed (units,
-sections, your fields) and doesn't make a copy.
-
-**Older imports** show some subscripts and superscripts as plain text (before version 0.24: log2x for log₂x, an for aₙ, 7C5 for
-₇C₅; before version 0.27: cm3 for cm³, H0 for H₀, 2p for 2π, q for θ,
-A for A′, and some equations or pictures left blank; before version 0.39: no **bold**, *italic* or underlined words, like
-*nearest tenth* or *x*). Import the same `.bnk` file again to fix them the same way: only questions whose words you haven't
-changed are fixed. The composition sign ∘ (f ∘ g) used to show as ž; that is fixed by itself when you open the app.
-
-Standards like `A.REI.A.1, NY: A.N.1` are split: the Common Core code stays in **Standard**, and the old NY code goes to **Old NY standard**.
+Standards like `A.REI.A.1, NY: A.N.1` (in older banks) are split: the Common Core code stays in **Standard**, and the old NY code goes to **Old NY standard**.
 
 If a question has a **reference** in the form `MMYYQQ`, the app fills in:
 - **Month**: `01`, `06` or `08` (January, June, August)
@@ -87,6 +78,13 @@ you already have into the combined bank: each one is found by its exam reference
 though its bank had another name. Nothing is copied. A question is only matched when exactly one of yours and one in the file
 fit, so two different questions are never merged; anything left over stays in its old bank, where you can check it.
 
+**A bank file replaces your ExamView banks.** A bank file can name the ExamView banks it was made from. When you open it, each
+question of yours in one of those banks that is also in the file is removed, so you keep one copy: the file's. A question counts
+as the same when it has the same exam reference and most of the same words (or, without a reference, nearly all the same words).
+Saved documents that used the old copy now use the file's copy, in the same place, and your notes and own fields move over.
+A question in an old bank that the file doesn't have stays where it is, and the message names it. Banks the file doesn't name
+are never touched: the same question can be in two bank files on purpose. **Undo** in the message puts everything back.
+
 ## Keeping the original files
 
-The app saves the questions it pulls out of a file, not the file itself. Keep your `.bnk`, `.pdf` and `.docx` files somewhere safe, such as a NAS, and choose them from there when importing.
+The app saves the questions it pulls out of a file, not the file itself. Keep your `.pdf` and `.docx` files somewhere safe, such as a NAS, and choose them from there when importing.

@@ -10,7 +10,7 @@ the document's questions and settings; **1 Pick questions** then shows that cour
 Add, rename or delete courses on **Import & backup › Courses** (**Add course**, **Rename**, **Delete**).
 
 When you import, questions go into the course chosen at the top of **Import & backup › Import** (**Put new questions in**).
-Bank files and ExamView banks made for another course go there instead.
+Bank files made for another course go there instead.
 
 *Before version 0.42 each course kept its own unfinished document. When you open 0.42, each of those that had questions
 becomes a saved document on **Documents** (unless the same document was already saved), so nothing is lost.*

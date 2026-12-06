@@ -73,7 +73,7 @@ Open your current ALittleCandleTestBuilder → **Import & backup** → **Downloa
 ## Everyday notes
 
 - **☁ Synced** at the top means your latest changes are saved on the server. If the internet drops, keep working; it catches up when you're back online.
-- **Original files** (.bnk, .pdf, .docx) can stay on your NAS. Choose them from the NAS folder when you import.
+- **Original files** (.pdf, .docx) can stay on your NAS. Choose them from the NAS folder when you import.
 - **Signing out** removes the copy kept in that browser, which is good for shared school computers.
 - **Forgot password:** there are no reset emails. An admin resets it under Manage accounts.
 

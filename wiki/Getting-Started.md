@@ -40,7 +40,7 @@ These settings are just for you, in that browser. They don't change your printed
 
 ## Your first document in five minutes
 
-1. On **Import & backup › Import**, under **ExamView banks**, choose a `.bnk` file.
+1. On **Banks**, click **Open bank files…** and choose one or more bank files (`.json`).
 2. On **Documents**, type a name (like *Unit 4 Exam*), choose the course and **Test**, **Quiz**, **Review** or **Lesson**, and click **Start**.
 3. In **1 Pick questions › Browse banks**, open a bank and a section, and tick the questions you want.
 4. On **2 Set up › Document**, fill in the numbers (quarter, unit and so on).

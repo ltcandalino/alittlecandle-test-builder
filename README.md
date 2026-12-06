@@ -23,7 +23,7 @@ to keep a copy or move to another computer.
 ## What it does
 
 - **Display settings** (Aa Display): dyslexia-friendly fonts, larger text, high contrast and less motion, just for you.
-- **Imports questions** from ExamView banks (`.bnk`, with math and pictures), PDFs (as text or
+- **Imports questions** from bank files (`.json`), PDFs (as text or
   as pictures) and Word files (`.docx`).
 - **Keeps details for each question:** course, bank, source, unit, section, part, topic,
   subtopic, standard, old NY standard, cluster, reference (MMYYQQ → month, year, question #), points, notes,
@@ -95,7 +95,7 @@ The tests are in `tests/`:
 |---|---|
 | `core.test.cjs` | References (MMYYQQ), clusters, cleaning question HTML, pasted text, settings from older versions |
 | `documents.test.cjs` | Versions and scrambling, parts, Test/Quiz/Review/Lesson layouts, headers, answer keys, print jobs, courses |
-| `imports.test.cjs` | Word, PDF and ExamView importers |
+| `imports.test.cjs` | Word and PDF importers, the ExamView reader the bank tools use |
 | `ui.test.cjs` | Clicking through the app: editor, delete/undo, building, printing, imports, backups, courses |
 | `server.test.cjs` | Sign-in, passwords, questions, settings, pictures, Manage accounts, restarts |
 | `sync.test.cjs` | The website version in two browsers, syncing questions, settings, pictures and deletes |
