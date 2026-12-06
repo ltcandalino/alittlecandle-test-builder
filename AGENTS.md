@@ -397,6 +397,10 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
 - [ ] PLAN.md **Plan 3** (approved 2026-11-14): shared question database. Done: owner + Public/Private per question (step 1, v0.10.0),
       admin-made groups, team banks with editors (step 2, v0.11.0). Left: Share one question, one copy per Regents question,
       personal copies that notice updates, history, comments, review status (another editor marks Ready), offline cache.
+- [ ] Her request 2026-12-05: a small **"Support this site"** note, off unless she switches it on (Help panel or page footer), e.g. "This site is
+      free. Tips help pay for hosting." with a Ko-fi or PayPal donate link. Wait until NYSED answers her email (free site with released
+      Regents questions; is a donation link for hosting costs OK?) and her school district's ethics rules are checked. Keep surplus near zero
+      (extra goes to a stated cause, or pause the button once the year's hosting is paid): profit beyond costs could count as commercial use.
 
 ## Work log
 
