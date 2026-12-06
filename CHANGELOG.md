@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-06
+
 ### Changed
 - **Opening a bank file replaces your ExamView banks.** A bank file can name the ExamView banks it was made from; opening it removes your copies of its questions from those banks (same exam reference and most of the same words). Saved documents switch to the file's copy, and your notes and own fields move over. Questions the file doesn't have stay, and the message names them. Undo puts everything back.
 
