@@ -41,6 +41,13 @@ test('bank-file.cjs: drawn pictures (SVG) and tables kept as Markdown in images/
   assert.match(q.html, /src="data:image\/svg\+xml;base64,/, 'the SVG keeps its type');
   assert.match(q.choices[0], /<sup>3<\/sup><span class="m-sqrt">/, 'a root index is a raised number before the root sign');
   assert.match(q.choices[1], /∑<sub>i<span class="m-op">=<\/span>2<\/sub><sup>6<\/sup>/, 'sigma notation: limits as sub- and superscript');
+  // replaces: the ExamView title from bank.md by default, --replaces adds more; merge-banks keeps them
+  fs.writeFileSync(path.join(dir, 'bank.md'), '---\nname: "OLD 2020, 2021 EXAMS"\nmade from: OLD.bnk\n---\n');
+  execFileSync(process.execPath, [path.join(__dirname, '../scripts/bank-file.cjs'), dir, '--out', out, '--course', 'Algebra 1'], { stdio: 'pipe' });
+  assert.deepEqual(JSON.parse(fs.readFileSync(out, 'utf8')).replaces, ['OLD 2020, 2021 EXAMS']);
+  const m = path.join(dir, 'm.json');
+  execFileSync(process.execPath, [path.join(__dirname, '../scripts/merge-banks.cjs'), 'M', out, '--out', m, '--replaces', 'A|B'], { stdio: 'pipe' });
+  assert.deepEqual(JSON.parse(fs.readFileSync(m, 'utf8')).replaces.sort(), ['A', 'B', 'OLD 2020, 2021 EXAMS']);
 });
 
 test('pictures go after the question text; JMAP fields are hidden in bank files; unit in <course> (2026-11-28)', () => {
