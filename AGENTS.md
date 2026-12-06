@@ -401,6 +401,9 @@ npm run test:db        # server + sync tests on Postgres 18, MariaDB LTS, MySQL 
       free. Tips help pay for hosting." with a Ko-fi or PayPal donate link. Wait until NYSED answers her email (free site with released
       Regents questions; is a donation link for hosting costs OK?) and her school district's ethics rules are checked. Keep surplus near zero
       (extra goes to a stated cause, or pause the button once the year's hosting is paid): profit beyond costs could count as commercial use.
+- [ ] Her request 2026-12-05: **Terms of Use, Privacy and Copyright complaints pages + footer** (© line, NYSED credit / not affiliated, links).
+      Drafts in her claude.ai doc "Site Terms, Privacy and Credits (draft for review)" (https://claude.ai/artifact/Sb43KZGYsc9RmP8V4j1aWG). Build only
+      after her lawyer/NYSUT review and with the brackets filled in. The privacy page must match what the server really keeps (check log retention with James).
 
 ## Work log
 
