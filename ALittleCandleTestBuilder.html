@@ -5216,10 +5216,10 @@ function restoreChoice(incoming,saved){
 function renderIO(){_renderIO();showPlace();}
 /* Topics, its own place on the rail (her request 2026-11-28): every topic and subtopic of a course by unit and section, with how many questions
    and points the banks have and how many are on the document, so she can see what a test covers. A question with several units counts
-   in each. A subtopic opens 1 Pick questions with those filters. Questions: Next Generation (a bank named …_NG_…, her bank file names) and all;
+   in each. A subtopic opens 1 Pick questions with those filters. Questions: Next Generation Regents (a bank named …_NG_…_Regents_…, her bank file names; eMath NG banks don't count) and all;
    points count the Next Generation questions only (her rule). Only Regents courses have Next Generation questions; any other course shows
    Questions and Points for all its questions. */
-function isNG(q){return /(^|_)NG(_|$)/.test(q.bank||'');}
+function isNG(q){var b=q.bank||'';return /(^|_)NG(_|$)/.test(b)&&/(^|_)Regents(_|$)/i.test(b);}
 var REGENTS_COURSES=['algebra 1','geometry','algebra 2','geometry/algebra 2 advanced','algebra 2/precalculus advanced'];
 function regentsCourse(c){var k=String(c||'').toLowerCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').replace(/\balgebra ii\b/g,'algebra 2').replace(/\balgebra i\b/g,'algebra 1').trim();return REGENTS_COURSES.indexOf(k)>=0;}
 function topicRows(c,ids){

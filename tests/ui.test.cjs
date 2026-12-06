@@ -1009,15 +1009,15 @@ describe('picture size and columns menus (Plan 5 release 4)', () => {
 describe('By topic (1 Pick questions; its own place on the rail until 2026-12-01)', () => {
   test('topics and subtopics by unit and section with questions, points and what is on the document; a subtopic opens Pick with its filters', async () => {
     const ids = await addQuestions(page, [
-      { type: 'mc', html: 'Ref one', unit: '9', section: '2', topic: 'RefTrig', subtopic: 'use sine', points: 2, bank: 'Geometry_NG_2024-2026' },
-      { type: 'es', html: 'Ref two', unit: '9', section: '2', topic: 'RefTrig', subtopic: 'use sine', points: 4 },
+      { type: 'mc', html: 'Ref one', unit: '9', section: '2', topic: 'RefTrig', subtopic: 'use sine', points: 2, bank: 'Geometry_NG_Regents_2024-2026' },
+      { type: 'es', html: 'Ref two', unit: '9', section: '2', topic: 'RefTrig', subtopic: 'use sine', points: 4, bank: 'Geometry_NG_eMathInstruction' },
       { type: 'es', html: 'Ref three', unit: '9, 10', section: '5', topic: 'RefCircles', subtopic: 'arc length', points: 2 }]);
     await select(page, [ids[1]]);
     await page.evaluate(() => { const st = window.__tb.state; if (!st.courses.includes('Geometry')) st.courses.push('Geometry'); st.questions.filter(q => /^Ref /.test(q.html)).forEach(q => { q.courses = ['Geometry']; q.course = 'Geometry'; }); window.__tb.fn.switchCourse('Geometry'); });
     await select(page, [ids[1]]);
     const rows = await page.evaluate(() => window.__tb.fn.topicRows('Geometry'));
     const u9 = rows.find(r => r.unit === '9'), sine = u9.rows.find(r => r.sub === 'use sine');
-    assert.deepEqual([sine.ng, sine.n, sine.p, sine.d], [1, 2, 2, 1], 'one NG question of two, points from the NG one only, one on the document');
+    assert.deepEqual([sine.ng, sine.n, sine.p, sine.d], [1, 2, 2, 1], 'one NG Regents question of two (eMath NG does not count), points from it only, one on the document');
     assert.ok(rows.find(r => r.unit === '10').rows.some(r => r.sub === 'arc length'), 'a question with two units counts in both');
     assert.deepEqual(await page.evaluate(() => ['Algebra 1', 'Geometry', 'Algebra II', 'Geometry/Algebra 2 Advanced', 'Algebra 2 / Precalculus Advanced', 'AP Calculus', 'Precalculus'].map(window.__tb.fn.regentsCourse)),
       [true, true, true, true, true, false, false], 'NG only in Regents courses');

@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- By topic: **Next Gen questions** and **Next Gen points** count only Next Generation Regents banks (a bank name with both NG and Regents, like *Geometry_NG_Regents_2024-2026*). eMath and other NG banks no longer count.
+
 ## [0.43.1] - 2026-12-02
 
 ### Fixed
