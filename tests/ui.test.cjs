@@ -119,6 +119,17 @@ describe('question editor', () => {
     await page.click('#e-save');
     assert.equal(await page.evaluate(() => window.__tb.state.questions[0].html), 'New text');
   });
+  test('the editor changes this course\'s own topic and subtopic, not the other course\'s (2026-12-06)', async () => {
+    await page.evaluate(() => { const T = window.__tb, A = T.state.course, B = 'AP Statistics'; if (!T.state.courses.includes(B)) T.state.courses.push(B);
+      T.state.questions.push(T.normalize({ questions: [{ id: 'ed1', type: 'tf', html: 'Sample', answer: 'T', unit: '1', section: '2', topic: 'Collecting Data', subtopic: 'Sampling Methods', courses: [A, B],
+        places: { [B]: { unit: '1', section: '12', topic: 'Potential Problems', subtopic: 'bias' } } }] }).questions[0]); T.fn.switchCourse(B); T.render(); });
+    await gotoTab(page, 'bank');
+    await page.click('[data-edit="ed1"]');
+    assert.deepEqual(await page.evaluate(() => ['#e-topic', '#e-sub', '#e-sec'].map(s => document.querySelector(s).value)), ['Potential Problems', 'bias', '12']);
+    await page.fill('#e-sub', 'sampling bias'); await page.click('#e-save');
+    const q = await page.evaluate(() => window.__tb.state.questions.find(q => q.id === 'ed1'));
+    assert.deepEqual([q.topic, q.subtopic, q.section, q.places['AP Statistics']], ['Collecting Data', 'Sampling Methods', '2', { unit: '1', section: '12', topic: 'Potential Problems', subtopic: 'sampling bias' }]);
+  });
   test('copy a question', async () => {
     const [id] = await addQuestions(page, [{ html: 'Copy me' }]);
     await gotoTab(page, 'bank');

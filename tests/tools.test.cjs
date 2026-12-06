@@ -349,6 +349,27 @@ describe('bank files', () => {
     });
     assert.deepEqual(r, { inA: ['2', '2', '1'], inB: ['5', '5', '3', '2'], afterB: ['1', '4', 'Geometry/Algebra 2 Advanced'], topics: ['1', '4'] });
   });
+  test('a course\'s place can carry its own topic and subtopic: filters, cards, By topic, Change these… (2026-12-06)', async () => {
+    await reset();
+    const r = await page.evaluate(() => {
+      const T = window.__tb, f = T.fn, A = T.state.course, B = 'AP Statistics';
+      if (!T.state.courses.includes(B)) T.state.courses.push(B);
+      const q = T.normalize({ questions: [{ id: 'pt1', type: 'tf', html: 'Sample', answer: 'T', unit: '1', section: '2', topic: 'Collecting Data', subtopic: 'Sampling Methods', courses: [A, B],
+        places: { [B]: { unit: '1', section: '12', topic: 'Potential Problems with Sampling', subtopic: 'bias in sampling' } } }] }).questions[0];
+      const old = T.normalize({ questions: [{ id: 'pt2', type: 'tf', html: 'Old', answer: 'T', topic: 'T1', subtopic: 'S1', courses: [A, B], places: { [B]: { unit: '5', section: '3' } } }] }).questions[0];
+      T.state.questions.push(q, old);
+      const inA = [f.pl(q).topic, f.pl(q).subtopic, f.getF(q, 'subtopic')];
+      T.state.course = B;
+      const inB = [f.pl(q).topic, f.pl(q).subtopic, f.pl(old).topic, f.pl(old).subtopic];
+      const rows = f.topicRows(B).find(u => u.unit === '1').rows.map(x => x.sub).join();
+      f.setF(q, 'subtopic', 'sampling bias'); f.setF(old, 'subtopic', 'S2');
+      const after = [q.subtopic, q.places[B].subtopic, old.subtopic, 'topic' in old.places[B]];
+      T.state.course = A;
+      return { inA, inB, rows, after, aRows: f.topicRows(A).find(u => u.unit === '1').rows.map(x => x.sub).join() };
+    });
+    assert.deepEqual(r, { inA: ['Collecting Data', 'Sampling Methods', 'Sampling Methods'], inB: ['Potential Problems with Sampling', 'bias in sampling', 'T1', 'S1'],
+      rows: 'bias in sampling', after: ['Sampling Methods', 'sampling bias', 'S2', false], aRows: 'Sampling Methods' }, 'a place without a topic keeps using the question\'s own');
+  });
   test('the bank is named after its file: Algebra1_CC_2013-2024_Bank.json is the bank Algebra1_CC_2013-2024 (2026-11-28)', async () => {
     const r = await page.evaluate(() => { const T = window.__tb, f = T.fn;
       const names = ['Algebra1_CC_2013-2024_Bank.json', 'GEO2024-2026EXAMs bank file.json', 'Geometry_NG_eMath_Bank (1).json', 'QuestionBank.json'].map(f.fileBank);

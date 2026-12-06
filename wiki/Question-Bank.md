@@ -34,6 +34,8 @@ A question taught in more than one unit has its units separated by commas, like 
 A question can also have its own unit and section in one course: Geometry/Algebra 2 Advanced numbers its units differently from
 Geometry, so the same question can be Unit 2 in Geometry and Unit 5 in Geometry/Algebra 2 Advanced. The filters, Topics, the card,
 the editor and **Change these…** always use the unit of the course you're in.
+It can have its own topic and subtopic in one course too: a College Statistics question from the BFW bank is *Collecting Data ›
+Sampling Methods* (Math Medic) in College Statistics and *Potential Problems with Sampling › bias in sampling* (College Board) in AP Statistics.
 
 ## By topic
 
