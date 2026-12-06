@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-06
+
 ### Added
 - A question can also have its own **topic and subtopic** in one course, the same way it can have its own unit and section. College Statistics questions from the BFW bank can show Math Medic names in College Statistics and College Board names in AP Statistics. Filters, By topic, the question card, the editor and Change these… use the names of the course you're in.
 
