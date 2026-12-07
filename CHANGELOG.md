@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.45.2] - 2026-12-06
+
 ### Fixed
 - **Documents: the ⋯ menu (Rename, Duplicate, Delete) can be seen again.** It was hidden by the table's frame. Every ⋯ menu now also closes with Esc or a click elsewhere.
 - **Unit # and Quarter # come from the document's name.** A document named "Unit 4 Exam" starts with Unit # 4, so the title line prints "Unit 4 Exam". The gray sample numbers in the Quarter #, Unit #, Section #, Week # and Day # boxes are gone, so an empty box no longer looks filled in.
