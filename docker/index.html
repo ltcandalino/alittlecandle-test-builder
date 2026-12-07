@@ -4496,7 +4496,9 @@ function importBankData(list){
       state.questions[i]=q;updated++;
     });
     if(banks.indexOf(fb)<0)banks.push(fb);
-    qs.forEach(function(q){fileIds[q.id]=1;});str(d.replaces).forEach(function(b){repl[b]=1;});
+    // the file is the whole bank: older copies in its own bank are replaced too (her site 2026-12-06: 1,186 older BFW copies, 5 Regents
+    // questions whose reference the file corrected)
+    qs.forEach(function(q){fileIds[q.id]=1;});str(d.replaces).concat(fb).forEach(function(b){repl[b]=1;});
   });
   var rp=replaceCopies(fileIds,repl);
   if(added||updated||rp.n){changed();renderTabs();}
@@ -4509,14 +4511,15 @@ function importBankData(list){
 // Only listed banks are touched: the same question in two bank files (Korpi AB and BC, the two Passwater banks) is on purpose.
 function wordsOf(h){var o={};(plain(h||'').toLowerCase().match(/[a-z]{4,}/g)||[]).forEach(function(w){o[w]=1;});return Object.keys(o);}
 function txtKey(h){return plain(h||'').replace(/\s+/g,' ').trim();}
-function overlap(a,b){var A=wordsOf(a.html),B=wordsOf(b.html);if(A.length<3||B.length<3)return txtKey(a.html)===txtKey(b.html)?1:0;var s={},n=0;A.forEach(function(w){s[w]=1;});B.forEach(function(w){if(s[w])n++;});return n/Math.min(A.length,B.length);}
+function overlap(a,b,memo){var w=function(q){return memo&&memo[q.id]||(memo?memo[q.id]=new Set(wordsOf(q.html)):new Set(wordsOf(q.html)));},A=w(a),B=w(b);if(A.size<3||B.size<3){var k=txtKey(a.html);return k&&k===txtKey(b.html)?1:0;}var n=0;B.forEach(function(x){if(A.has(x))n++;});return n/Math.min(A.size,B.size);}
 function replaceCopies(fileIds,repl){
   var byRef={},byTxt=[],map={},gone={},n=0,olds={},left={},inRepl=function(b){return repl[String(b||'').replace(/ \(\d+\)$/,'')];}; // "X (2)" = a second import of X
-  state.questions.forEach(function(q){if(!fileIds[q.id])return;if(q.ref)(byRef[q.ref]=byRef[q.ref]||[]).push(q);else byTxt.push(q);});
+  var all=[],memo={},same={};state.questions.forEach(function(q){if(!fileIds[q.id])return;all.push(q);same[txtKey(q.html)]=same[txtKey(q.html)]||q;if(q.ref)(byRef[q.ref]=byRef[q.ref]||[]).push(q);else byTxt.push(q);});
   state.questions.forEach(function(c){
     if(fileIds[c.id]||!own(c)||!inRepl(c.bank))return;
-    // same reference: most words alike (≥ 60%); no reference: the closest question with nearly all words alike (≥ 80%)
-    var t=null,best=0;(c.ref?byRef[c.ref]||[]:byTxt).forEach(function(f){var o=overlap(f,c);if(o>=(c.ref?0.6:0.8)&&o>best){best=o;t=f;}});
+    // same reference: most words alike (≥ 60%); no reference, or one the file has corrected (012603ai → 012603aii): the closest
+    // question with nearly all words alike (≥ 80%)
+    var r=c.ref&&byRef[c.ref],t=!r&&txtKey(c.html)&&same[txtKey(c.html)]||null,best=0;if(!t)(r||(c.ref?all:byTxt)).forEach(function(f){var o=overlap(f,c,memo);if(o>=(r?0.6:0.8)&&o>best){best=o;t=f;}});
     if(!t){left[c.bank]=(left[c.bank]||0)+1;return;}map[c.id]=t.id;gone[c.id]=c;n++;olds[c.bank]=(olds[c.bank]||0)+1;});
   if(!n)return {n:0,banks:[],left:left,undo:function(){}};
   var prev={questions:state.questions,selected:state.selected,settings:state.settings,savedTests:state.savedTests},idx={};

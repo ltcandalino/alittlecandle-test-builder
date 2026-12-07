@@ -401,6 +401,23 @@ describe('bank files', () => {
     assert.match(r.msg, /Replaced 3 older copies from “GEOMETRY 2008-2010 REGENTS EXAMS”, “SPA4 Ch 3 Test Bank”.*left where they are:<\/b> 1 question in “GEOMETRY 2008-2010 REGENTS EXAMS \(2\)”/);
     assert.deepEqual([r.back, r.backSel], [['cp1', 'ev1', 'ev2', 'ev3', 'ev4', 'ev5'], ['ev1', 'ev4']], 'Undo puts them back');
   });
+  test('a bank file also replaces older copies in its own bank, even when the file corrected the reference (her site 2026-12-06)', async () => {
+    await reset();
+    const r = await page.evaluate(() => { const T = window.__tb, f = T.fn, c = T.state.course, B = 'Stats';
+      const old = [
+        { id: 'o1', type: 'mc', bank: B, html: 'A teacher asks every student in her class how many hours they sleep each night.', choices: ['a', 'b', 'c', 'd'], answer: 1, courses: [c] },
+        { id: 'o2', type: 'mc', bank: B, ref: '012603ai', html: 'Researchers wanted to determine if listening to classical music can reduce stress levels.', choices: ['a', 'b', 'c', 'd'], answer: 1, courses: [c] },
+        { id: 'o3', type: 'es', bank: B, html: 'My own question about sampling bias in surveys', answer: '', courses: [c] },
+        { id: 'o4', type: 'mc', bank: B, html: 'A teacher asks every student in her class how many hours they sleep each night.', choices: ['a', 'b', 'c', 'd'], answer: 1, courses: [c] }];
+      T.state.questions = T.normalize({ questions: old, courses: [c], course: c }).questions; T.state.selected = ['o2'];
+      const res = f.importBankData([{ name: B + '_Bank.json', data: { app: 'test-builder', kind: 'bank', version: 1, courses: [c], questions: [
+        { id: 'n1', type: 'mc', html: 'A teacher asks every student in her class how many hours they sleep each night.', choices: ['a', 'b', 'c', 'd'], answer: 1, courses: [c] },
+        { id: 'n2', type: 'mc', ref: '012603aii', html: 'Researchers wanted to determine if listening to classical music can reduce stress levels.', choices: ['a', 'b', 'c', 'd'], answer: 1, courses: [c] }] } }]);
+      return { ids: T.state.questions.map(q => q.id).sort(), sel: T.state.selected, msg: f.bankImportMsg(res) }; });
+    assert.deepEqual(r.ids, ['n1', 'n2', 'o3'], 'two older copies of n1 and the copy with the old reference go; her own question stays');
+    assert.deepEqual(r.sel, ['n2']);
+    assert.match(r.msg, /Replaced 3 older copies from “Stats”.*left where they are:<\/b> 1 question in “Stats”/);
+  });
   test('opening a bank file again keeps each question public or private as she set it (2026-12-02)', async () => {
     await reset();
     const r = await page.evaluate(() => { const T = window.__tb, f = T.fn, c = T.state.course;

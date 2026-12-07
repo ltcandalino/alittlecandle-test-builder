@@ -82,7 +82,9 @@ fit, so two different questions are never merged; anything left over stays in it
 question of yours in one of those banks that is also in the file is removed, so you keep one copy: the file's. A question counts
 as the same when it has the same exam reference and most of the same words (or, without a reference, nearly all the same words).
 Saved documents that used the old copy now use the file's copy, in the same place, and your notes and own fields move over.
-A question in an old bank that the file doesn't have stays where it is, and the message names it. Banks the file doesn't name
+Older copies left in the file's own bank (from an earlier version of the file, or with an exam reference the file has since
+corrected) are replaced the same way. A question in an old bank that the file doesn't have stays where it is, and the message
+names it. Banks the file doesn't name
 are never touched: the same question can be in two bank files on purpose. **Undo** in the message puts everything back.
 
 ## Keeping the original files
