@@ -3358,7 +3358,7 @@ function dropEmpty(){var t=curDoc();if(t&&!state.selected.length&&!(t.selected||
 function newDoc(o){autoSave();dropEmpty();
   var src=o.from&&savedById(o.from),last=state.savedTests.filter(function(t){return t.course===o.course&&(t.settings||{}).docType===o.type;}).sort(byNewest)[0],st;
   if(src)st=JSON.parse(JSON.stringify(src.settings||{}));else{st=JSON.parse(JSON.stringify(last&&last.settings||{}));PER_DOC.forEach(function(k){delete st[k];});}
-  st.docType=o.type;st.seed=Math.floor(Math.random()*2147483647);
+  st.docType=o.type;st.seed=Math.floor(Math.random()*2147483647);if(!src)fromName(st,o.name);
   state.course=o.course;state.settings=migrateSettings(Object.assign({},DEFAULT_SETTINGS,st,{savedId:null,frozen:false}),o.course);
   var have={};state.questions.forEach(function(q){have[q.id]=1;});state.selected=src?(src.selected||[]).filter(function(id){return have[id];}):[];
   var t=saveTest({asNew:true,name:o.name||defaultTestName()});resetPick();ui.dlEdit=false;saveUi();return t;}
@@ -3388,6 +3388,7 @@ function renderStart(){var main=$('#main'),cur=curDoc(),docs=state.savedTests.sl
   $('#ndGo').onclick=function(){var t=newDoc({name:nd.name.trim(),course:crs,type:ty,from:nd.from});nd={name:'',from:''};changed();toast('Started “'+t.name+'”.');go('pick');};
   if($('#dlCrs'))$('#dlCrs').onchange=function(){ui.dlCrs=this.value;saveUi();renderStart();$('#dlCrs').focus();};
   if($('#dlQ'))$('#dlQ').oninput=function(){ui.dlQ=this.value;var pos=this.selectionStart;renderStart();var f=$('#dlQ');f.focus();f.setSelectionRange(pos,pos);};
+  $$('.docs-wrap details.bmenu',main).forEach(function(d){d.ontoggle=function(){floatMenu(d);};});
   $$('[data-dopen]',main).forEach(function(b){b.onclick=function(){var t=savedById(b.dataset.dopen);openSaved(t.id);toast('Opened “'+t.name+'”.');go(state.selected.length?'setup':'pick',state.selected.length?'questions':'');};});
   $$('[data-dren]',main).forEach(function(b){b.onclick=function(){var t=savedById(b.dataset.dren),td=$('td.dn',b.closest('tr'));
     td.innerHTML='<input type="text" value="'+esc(t.name)+'" aria-label="New name">';var inp=$('input',td);inp.focus();inp.select();
@@ -3411,7 +3412,7 @@ function drawDocLine(){var box=$('#docline');if(!box)return;var t=curDoc(),s=sta
   box.innerHTML=h;
   $('#dlChange').onclick=function(){ui.dlEdit=!ui.dlEdit;saveUi();drawDocLine();var f=$(ui.dlEdit?'#dlName':'#dlChange');if(f)f.focus();};
   $('#dlNew').onclick=function(){autoSave();nd={name:'',from:'',course:state.course,type:dt};go('start');var f=$('#ndName');if(f)f.focus();};
-  var nm=$('#dlName');if(nm)nm.oninput=function(){var c=curDoc()||saveTest();c.name=this.value.trim()||defaultTestName();changed();$('.dl-now b',box).textContent=c.name;};
+  var nm=$('#dlName');if(nm)nm.oninput=function(){var c=curDoc()||saveTest();var was=fromName({},c.name);c.name=this.value.trim()||defaultTestName();['unitNum','quarter'].forEach(function(k){if(!state.settings[k]||state.settings[k]===was[k])state.settings[k]=fromName({},c.name)[k]||'';});changed();$('.dl-now b',box).textContent=c.name;};
   $$('[data-doctype]',box).forEach(function(b){b.onclick=function(){s.docType=b.dataset.doctype;changed();render();var f=$('#docline [data-doctype="'+s.docType+'"]');if(f)f.focus();};});
   if($('#dlDone'))$('#dlDone').onclick=function(){ui.dlEdit=false;saveUi();drawDocLine();$('#dlChange').focus();};
   if($('#svLatest'))$('#svLatest').onclick=function(){openSaved(t.id,'latest');toast('Using the latest versions. Print new answer keys too.');render();};
@@ -3477,6 +3478,10 @@ function autoTitle(){var t=docType(),u=sv('unitNum'),q=sv('quarter');
   if(t==='lesson')return headerText()+(u?' Unit '+u:'')+(sv('sectionNum')?'-'+sv('sectionNum'):'')+' Lesson';
   return [q?'Quarter '+q:'',u?'Unit '+u:''].filter(Boolean).join(' – ')+(q||u?' ':'')+(t==='quiz'?'Quiz':'Exam');}
 function docTitle(){return sv('title')||autoTitle();}
+// her design review 2026-12-07: a document named "Unit 4 Exam" (or "Q2 Unit 4 Quiz") starts with Unit # 4 (and Quarter # 2) filled in;
+// boxes she has typed in herself are never changed
+function fromName(st,name){var u=/\bunit\s*(\d+)/i.exec(name||''),q=/\b(?:quarter|q)\s*(\d)\b/i.exec(name||'');
+  if(u&&!st.unitNum)st.unitNum=u[1];if(q&&!st.quarter)st.quarter=q[1];return st;}
 function rightLabel(){var t=docType(),u=sv('unitNum'),sc=sv('sectionNum');
   if(t==='review')return (u?'Unit '+u+' ':'')+'Review';
   if(t==='lesson')return [u,sc].filter(Boolean).join('-');
@@ -4068,6 +4073,14 @@ function copyBank(k){ui.bOpen='';var b=bankByKey(k);if(!b||!b.qs.length){toast('
   state.questions=state.questions.concat(copies);changed();render();
   toast('Copied '+plural(copies.length,'question')+' into your bank “'+name+'”. Change them as you like; the original stays as it was.',function(){var ids={};copies.forEach(function(c){ids[c.id]=1;});
     state.questions=state.questions.filter(function(q){return !ids[q.id];});state.selected=state.selected.filter(function(id){return !ids[id];});changed();render();});}
+// ⋯ menus (her design review 2026-12-07): Esc or a click elsewhere closes them; inside a table that can scroll sideways (Your documents)
+// the menu is placed on the page itself, or the table's frame cut it off and Rename / Duplicate / Delete couldn't be seen
+document.addEventListener('click',function(e){if(!document.contains(e.target))return; /* the click redrew the page: a menu kept open on purpose stays */ $$('details.bmenu[open]').forEach(function(d){if(!d.contains(e.target))d.open=false;});});
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var d=e.target.closest&&e.target.closest('details.bmenu[open]');if(d){d.open=false;$('summary',d).focus();e.stopPropagation();}},true);
+function floatMenu(d){var p=$('.bm-pop',d);
+  if(!d.open){p.style.cssText='';return;}var r=$('summary',d).getBoundingClientRect(),h=p.offsetHeight,up=r.bottom+h+8>innerHeight&&r.top>h+8;
+  p.style.cssText='position:fixed;right:'+Math.max(8,innerWidth-r.right)+'px;top:'+(up?r.top-h-4:r.bottom+4)+'px';}
+addEventListener('scroll',function(){$$('.docs-wrap details.bmenu[open]').forEach(function(d){d.open=false;});},{passive:true});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-copybank]');if(b){e.preventDefault();copyBank(b.dataset.copybank);}});
 /* Plan 4 stage 2: Browse banks. Bank cards → the bank's units and sections → that section's questions (the usual list,
    with + Add). ui.brBank ('team:<id>' for a team bank), ui.brUnit ('__none' = no unit), ui.brSec ('' = all of the unit). */
@@ -4801,18 +4814,18 @@ function _renderBuild(){
   var calcSel='<label><span class="lbl">Calculator</span><select data-set="calc">'+[['','(don’t show)'],['Desmos','Desmos'],['TI-84','TI-84'],['No calculator','No calculator'],['Scientific calculator','Scientific calculator'],['other','Other…']].map(function(o){return '<option value="'+esc(o[0])+'"'+(s.calc===o[0]?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>'+(s.calc==='other'?'<input type="text" data-set="calcOther" value="'+esc(s.calcOther)+'" placeholder="e.g. TI-30XS" style="margin-top:6px;width:100%">':'')+'</label>';
   var details='';
   if(exam)details=
-    '<div class="row3">'+tf('quarter','Quarter #','1')+tf('unitNum','Unit #','3')+'</div>'+
+    '<div class="row3">'+tf('quarter','Quarter #')+tf('unitNum','Unit #')+'</div>'+
     tf('topic','Unit title <span class="hint" style="font-weight:400">— right side, in italics</span>','e.g. Parallel & Perpendicular Lines')+
     tf('title','Title line','auto: '+autoTitle())+
     '<div class="row">'+tf('teacher','Teacher','e.g. Ms. Candalino')+calcSel+'</div><div class="checks"><label><input type="checkbox" data-set="infoAll"'+(s.infoAll?' checked':'')+'><span>Print teacher and calculator on every copy<small>Off: they print on the accommodated copy only, with the time line.</small></span></label></div>'+
     ta('instructions','Instructions','optional',2,'printed above Part I');
   else if(dt==='review')details=
-    '<div class="row3">'+tf('unitNum','Unit #','3')+'</div>'+
+    '<div class="row3">'+tf('unitNum','Unit #')+'</div>'+
     tf('title','Title','auto: '+autoTitle())+
     ta('instructions','Instructions','optional',2,'printed above the questions');
   else details=
-    '<div class="row3">'+tf('unitNum','Unit #','3')+tf('sectionNum','Section #','2')+'</div>'+
-    '<div class="row3">'+tf('quarter','Quarter #','1')+tf('week','Week #','03')+tf('day','Day #','012')+'</div>'+
+    '<div class="row3">'+tf('unitNum','Unit #')+tf('sectionNum','Section #')+'</div>'+
+    '<div class="row3">'+tf('quarter','Quarter #')+tf('week','Week #')+tf('day','Day #')+'</div>'+
     '<p class="hint" style="margin:-4px 0 0">The footer code on pages 2+ reads <b id="lcode">'+esc(lessonCode()||'Q#W##D###')+'</b>.</p>'+
     tf('lessonSource','Source <span class="hint" style="font-weight:400">— footer, pages 2+</span>',lessonSource()||'e.g. Big Ideas Geometry')+
     tf('target','I am learning to…','e.g. prove triangles congruent using SSS and SAS')+

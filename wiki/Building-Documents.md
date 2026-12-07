@@ -12,11 +12,14 @@ You choose the document type, **Test**, **Quiz**, **Review** or **Lesson**, when
 
 A question with parts written **a.**, **a)** or **(a)** on their own lines prints them as bold **(a)**, **(b)**, **(c)** on every document type.
 
-The **Course name** box sets that header. Leave it empty to use the course from the top menu.
+The **Course name** box sets that header. Leave it empty to use the document's course.
 
 ## Test and Quiz
 
 **Fill in:** Quarter #, Unit #, Unit title, Teacher, Calculator (Desmos, TI-84, No calculator, Scientific, or your own).
+
+A document named like **Unit 4 Exam** (or **Q2 Unit 4 Quiz**) starts with Unit # 4 (and Quarter # 2) filled in. Renaming the
+document moves them along, unless you typed a different number yourself.
 
 **First page:**
 - Name / Date line

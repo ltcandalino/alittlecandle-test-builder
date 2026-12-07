@@ -1119,6 +1119,28 @@ describe('Documents (Plan 6)', () => {
     assert.match(await page.textContent('table.docs'), /No document matches/);
     await page.selectOption('#dlCrs', '');
   });
+  test('the ⋯ menu shows above the table and closes with Esc or a click elsewhere; Unit # and Quarter # come from the name (design review 2026-12-07)', async () => {
+    await page.evaluate(() => { const st = window.__tb.state; st.savedTests = []; st.selected = []; st.settings.savedId = null; });
+    await place('start');
+    await page.fill('#ndName', 'Q2 Unit 6 Exam'); await page.click('#ndGo');
+    assert.deepEqual(await page.evaluate(() => [window.__tb.state.settings.unitNum, window.__tb.state.settings.quarter]), ['6', '2']);
+    await page.click('#dlChange'); await page.fill('#dlName', 'Q2 Unit 7 Exam');
+    assert.equal(await page.evaluate(() => window.__tb.state.settings.unitNum), '7', 'renaming moves a unit that came from the name');
+    await page.evaluate(() => { window.__tb.state.settings.unitNum = '9'; });
+    await page.fill('#dlName', 'Q2 Unit 8 Exam');
+    assert.equal(await page.evaluate(() => window.__tb.state.settings.unitNum), '9', 'a unit she typed herself stays');
+    await page.evaluate(() => { window.__tb.ui().dlEdit = false; });
+    await place('start');
+    const sum = '#main table.docs .bmenu summary';
+    await page.click(sum);
+    await page.waitForFunction(() => document.querySelector('#main table.docs .bm-pop').style.position === 'fixed');
+    const vis = await page.evaluate(() => { const b = document.querySelector('#main table.docs [data-dren]'), r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && b.contains(hit); });
+    assert.ok(vis, 'Rename can be seen and clicked, not cut off by the table');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.$('#main table.docs details.bmenu[open]'), null, 'Esc closes it');
+    await page.click(sum); await page.click('#main h2');
+    assert.equal(await page.$('#main table.docs details.bmenu[open]'), null, 'a click elsewhere closes it');
+  });
   test('printing records the print date; a printed document keeps what was printed, or the latest on request', async () => {
     const ids = await addQuestions(page, [{ html: 'Original' }]);
     await page.evaluate(() => { const st = window.__tb.state; st.savedTests = []; st.selected = []; st.settings.savedId = null; });
