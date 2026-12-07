@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-06
+
 ### Fixed
 - **Opening a bank file also clears older copies in its own bank.** Older copies of the same questions left in that bank (for example an earlier College Statistics bank file, or a Regents question whose exam reference the file has since corrected) are replaced by the file's copy, the same way as copies in ExamView banks. Questions the file doesn't have stay.
 
