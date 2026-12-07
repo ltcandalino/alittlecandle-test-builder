@@ -61,7 +61,7 @@ label{display:block}
 .bgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
 .bleft{display:grid;gap:18px;min-width:0}
 .one-col .bgrid{grid-template-columns:minmax(0,1fr)}
-main[data-place=print] .bright{max-width:940px;margin:0 auto;width:100%}
+main[data-place=print] .bright{max-width:940px;margin:0 auto;width:100%;display:grid;gap:18px}
 .place-cards>.wide{grid-column:1/-1}
 /* Import & backup › Topics */
 .ref-wrap{overflow-x:auto}.reftbl{width:auto;border-collapse:collapse;font-size:13px}.reftbl th,.reftbl td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -734,6 +734,7 @@ button[data-cdel],button[data-delbank],button[data-tbdel],button[data-fdel],.g-h
 .pk-prev .qcard>.pick{display:none}
 .docbar{position:sticky;bottom:0;z-index:4;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px -4px 0;padding:10px 14px;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border:1px solid var(--line2);border-radius:var(--radius);box-shadow:0 -2px 10px rgba(29,33,37,.06);font-size:13.5px}
 .docbar b{color:var(--accent)}
+.tp-add[hidden]{display:none}
 .tp-add{position:sticky;top:var(--toph,61px);z-index:3;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;margin:0 0 10px;background:var(--accent-soft);border:1px solid #d5c6e8;border-radius:8px}
 .reftbl td.tn{white-space:nowrap}.reftbl td.tn input{width:58px;padding:3px 6px;text-align:right}
 @media (max-width:900px){.pk-split{grid-template-columns:minmax(0,1fr)}.pk-prev{position:static;max-height:none}}
@@ -3945,6 +3946,7 @@ function showPlace(){
   if(p==='pick'){main.insertAdjacentHTML('beforeend','<div class="docbar" id="docbar" aria-live="polite"></div>');drawDocBar();}
   var ol=$('#docline',main);if(ol)ol.remove();
   if(si>=0){main.insertAdjacentHTML('afterbegin','<div class="docline" id="docline"></div>');drawDocLine();}
+  if(nx&&nx.p==='print'&&p==='setup')nx=null; // the preview's Review & print says it already
   if(nx&&si>=0&&state.selected.length){var host=$('.bleft',main)&&!$('.bleft',main).hidden?$('.bleft',main):main;
     host.insertAdjacentHTML('beforeend','<div class="nextbar"><button class="small" id="nextStep">Next: '+esc(nx.t)+' <span aria-hidden="true">→</span></button></div>');
     $('#nextStep').onclick=function(){go(nx.p,nx.s);};}

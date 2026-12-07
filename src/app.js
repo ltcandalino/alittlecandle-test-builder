@@ -943,6 +943,7 @@ function showPlace(){
   if(p==='pick'){main.insertAdjacentHTML('beforeend','<div class="docbar" id="docbar" aria-live="polite"></div>');drawDocBar();}
   var ol=$('#docline',main);if(ol)ol.remove();
   if(si>=0){main.insertAdjacentHTML('afterbegin','<div class="docline" id="docline"></div>');drawDocLine();}
+  if(nx&&nx.p==='print'&&p==='setup')nx=null; // the preview's Review & print says it already
   if(nx&&si>=0&&state.selected.length){var host=$('.bleft',main)&&!$('.bleft',main).hidden?$('.bleft',main):main;
     host.insertAdjacentHTML('beforeend','<div class="nextbar"><button class="small" id="nextStep">Next: '+esc(nx.t)+' <span aria-hidden="true">→</span></button></div>');
     $('#nextStep').onclick=function(){go(nx.p,nx.s);};}

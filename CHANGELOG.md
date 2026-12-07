@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **Small layout fixes.** By topic no longer shows an empty purple strip before you type how many questions you want. On 3 Print, the What will print card and the Preview have space between them again. On 2 Set up › Document there is one next step, **Review & print**, instead of two buttons that did the same thing.
+
 ## [0.45.1] - 2026-12-06
 
 ### Fixed

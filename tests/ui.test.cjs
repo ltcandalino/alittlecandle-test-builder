@@ -699,8 +699,10 @@ describe('simpler screens', () => {
     assert.ok(await page.isVisible('[data-set="group"]') && await page.isVisible('#pdirReset'), 'Part directions sit right under Page style, with Group into parts');
     await place('setup', 'questions');
     const seen = [];
-    for (let i = 0; i < 2; i++) { seen.push(await page.textContent('#nextStep')); await page.click('#nextStep'); }
-    assert.deepEqual(seen.map(t => t.replace(/\s*→/, '').trim()), ['Next: Document', 'Next: 3 Print']);
+    seen.push(await page.textContent('#nextStep')); await page.click('#nextStep');
+    assert.deepEqual(seen.map(t => t.replace(/\s*→/, '').trim()), ['Next: Document']);
+    assert.equal(await page.$('#nextStep'), null, 'on Document the preview\'s Review & print is the one next step');
+    await page.click('#toPrint');
     assert.equal(await page.evaluate(() => window.__tb.ui().tab), 'print');
   });
   test('the rail: Alt+1–3 jump to the steps (not while typing), icons only, and old saved tabs still open', async () => {
