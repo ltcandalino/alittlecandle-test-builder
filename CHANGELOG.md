@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - **Documents: the ⋯ menu (Rename, Duplicate, Delete) can be seen again.** It was hidden by the table's frame. Every ⋯ menu now also closes with Esc or a click elsewhere.
 - **Unit # and Quarter # come from the document's name.** A document named "Unit 4 Exam" starts with Unit # 4, so the title line prints "Unit 4 Exam". The gray sample numbers in the Quarter #, Unit #, Section #, Week # and Day # boxes are gone, so an empty box no longer looks filled in.
+- **Plainer words.** Bank names show NG, CC and PreCC as Next Gen, Common Core and pre-Common Core (the files keep their names). Browse banks shows the bank's name the same way as everywhere else. Part directions, the Courses page, the Import page and Help now describe today's buttons: the course is chosen when you start a document or with **Change** on the document line, and bank files open on **Banks**.
 - **Small layout fixes.** By topic no longer shows an empty purple strip before you type how many questions you want. On 3 Print, the What will print card and the Preview have space between them again. On 2 Set up › Document there is one next step, **Review & print**, instead of two buttons that did the same thing.
 
 ## [0.45.1] - 2026-12-06

@@ -467,7 +467,7 @@ describe('Banks (2026-12-02)', () => {
     await addQuestions(page, [{ html: 'Bank A one', bank: 'Alpha_NG_2024-2026' }, { html: 'Bank A two', bank: 'Alpha_NG_2024-2026' }, { html: 'Bank B one', bank: 'Beta' }]);
     await page.evaluate(() => { const T = window.__tb; T.state.questions.find(q => q.html === 'Bank B one').courses = ['Algebra 2']; });
     await gotoTab(page, 'bank', 'list');
-    assert.equal(await page.textContent('[data-bkopen="Alpha_NG_2024-2026"]'), 'Alpha NG 2024–2026', 'names as people read them');
+    assert.equal(await page.textContent('[data-bkopen="Alpha_NG_2024-2026"]'), 'Alpha Next Gen 2024–2026', 'names as people read them');
     assert.ok(await page.isVisible('[data-bkopen="Beta"]'), 'any course to begin with');
     await page.selectOption('#bkCrs', 'Algebra 1');
     assert.equal(await page.$('[data-bkopen="Beta"]'), null, 'the Course filter hides other courses’ banks');
