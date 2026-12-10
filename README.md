@@ -64,7 +64,8 @@ to keep a copy or move to another computer.
 | `wiki/` | The user guide. Published to the GitHub wiki automatically. |
 | `.github/workflows/` | GitHub Actions: CI (tests + Docker image), Release (GitHub Release notes and files), Wiki. |
 | `CHANGELOG.md` | What changed in each version. |
-| `AGENTS.md` | Notes for AI assistants (Claude Code and others): how it's built, status, to-do list, work log. `CLAUDE.md` points to it. |
+| `AGENTS.md` | Notes for AI assistants (Claude Code and others): how it's built, rules, status, to-do list. `CLAUDE.md` points to it. |
+| `WORKLOG.md` | What each working session did, oldest first (moved out of AGENTS.md so it isn't loaded every time). |
 | `tests/` | Automatic tests (`npm test`). See Testing. |
 | `scripts/` | `release.py` (make a release), `release-notes.py`, `docker-test.sh` (check the Docker image locally). |
 | `VERSION` | The current version number. |
