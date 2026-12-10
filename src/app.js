@@ -2284,19 +2284,19 @@ function topicRows(c,ids){
       return String(a.sec||'~').localeCompare(String(b.sec||'~'),undefined,o)||String(a.topic||'~').localeCompare(String(b.topic||'~'),undefined,o)||String(a.sub||'~').localeCompare(String(b.sub||'~'),undefined,o);})};});
 }
 // the documents of a course whose questions "On document" counts: the one being made (in the current course) and every saved one
-function refDocs(c){return (c===state.course?[{id:'',name:'The document you’re making',selected:state.selected}]:[]).concat((state.savedTests||[]).filter(function(t){return t.course===c;}));}
+function refDocs(c){var cur=c===state.course&&curDoc();return (c===state.course?[{id:'',name:(cur&&cur.name||'The document you’re making')+' (open now)',selected:state.selected}]:[]).concat((state.savedTests||[]).filter(function(t){return t.course===c&&t!==cur;}));}
 function topicsCard(){
   var c=state.course,docs=refDocs(c),doc=docs.filter(function(d){return d.id===ui.refDoc;})[0]||docs[0];
   var U=topicRows(c,doc?doc.selected||[]:[]),pts=function(p){return Math.round(p*100)/100;},reg=regentsCourse(c);
   // a Regents course: Next Gen questions, Next Gen points, All questions; any other course: Questions, Points
   var nums=function(x,t){return (reg?[x.ng,pts(x.p),x.n]:[x.n,pts(x.p)]).map(function(v){return '<'+t+' class="c">'+v+'</'+t+'>';}).join('');};
   var h='<div class="tp-h"><h2>By topic</h2></div><p class="note" style="margin-top:0">Every topic and subtopic in '+esc(c)+', by unit and section'+(reg?'. <b>Next Gen</b> counts Next Generation questions, <b>All</b> counts every question':'')+'. Type <b>how many</b> questions you want from a subtopic, then <b>Add these questions</b>: they’re picked at random from the ones not on your '+esc(dname())+' yet. Click a subtopic to choose them yourself.</p>'+
-    '<div class="tp-add" id="tpAdd" aria-live="polite"></div>'+
     '<div class="actions">'+(docs.length?'<label><span class="lbl">On document</span> <select id="refDoc">'+docs.map(function(d){return '<option value="'+esc(d.id)+'"'+(d===doc?' selected':'')+'>'+esc(d.name||'Untitled')+'</option>';}).join('')+'</select></label>':'')+'</div>';
   if(!U.length)return h+'<p class="note">No questions in '+esc(c)+' yet.</p>';
-  return h+'<div class="ref-wrap"><table class="reftbl"><thead><tr><th class="c">Section</th><th class="fit">Topic</th><th class="fit">Subtopic</th>'+(reg?'<th class="c">Next Gen questions</th><th class="c">Next Gen points</th><th class="c">All questions</th>':'<th class="c">Questions</th><th class="c">Points</th>')+'<th class="r fit">On document</th><th class="c fit">How many?</th></tr></thead>'+
+  return h+'<div class="ref-wrap"><table class="reftbl"><thead><tr><th class="c">Section</th><th class="fit">Topic</th><th class="fit">Subtopic</th>'+(reg?'<th class="c">Next Gen questions</th><th class="c">Next Gen points</th><th class="c">All questions</th>':'<th class="c">Questions</th><th class="c">Points</th>')+'<th class="r fit">On document</th><th class="c fit tnh">How many?</th></tr></thead>'+
     U.map(function(u){return '<tbody><tr class="ref-u"><th colspan="3">'+(u.unit==='__none'?'No unit':'Unit '+esc(u.unit))+'</th>'+nums(u,'th')+'<th class="r">'+(u.d||'')+'</th><th></th></tr>'+
-      u.rows.map(function(r){return '<tr'+(r.d?' class="ref-on"':'')+'><td class="c">'+esc(r.sec||'—')+'</td><td class="fit">'+esc(r.topic||'(no topic)')+'</td><td class="fit">'+(r.sub||r.topic?'<button class="linkbtn" data-ref="'+esc(JSON.stringify([u.unit==='__none'?'':u.unit,r.sec,r.topic,r.sub]))+'" title="Find these questions on 1 Pick questions">'+esc(r.sub||'(no subtopic)')+'</button>':'—')+'</td>'+nums(r,'td')+'<td class="r">'+(r.d||'')+'</td>'+tnCell(u.unit,r)+'</tr>';}).join('')+'</tbody>';}).join('')+'</table></div>';
+      u.rows.map(function(r,i){var p=u.rows[i-1],same=p&&p.sec===r.sec&&p.topic===r.topic; // a topic is named once, on its first row
+        return '<tr'+(r.d?' class="ref-on"':'')+'><td class="c">'+(same?'<span class="sr">'+esc(r.sec||'')+'</span>':esc(r.sec||'—'))+'</td><td class="fit">'+(same?'<span class="sr">'+esc(r.topic||'')+'</span>':esc(r.topic||'(no topic)'))+'</td><td class="fit">'+(r.sub||r.topic?'<button class="linkbtn" data-ref="'+esc(JSON.stringify([u.unit==='__none'?'':u.unit,r.sec,r.topic,r.sub]))+'" title="Find these questions on 1 Pick questions">'+esc(r.sub||'(no subtopic)')+'</button>':'—')+'</td>'+nums(r,'td')+'<td class="r">'+(r.d||'')+'</td>'+tnCell(u.unit,r)+'</tr>';}).join('')+'</tbody>';}).join('')+'</table></div><div class="tp-add" id="tpAdd" aria-live="polite" hidden></div>';
 }
 /* How many? (her request 2026-12-01): a number per subtopic row; the questions are drawn at random as soon as she types (tpDraw),
    so the bar can show the exact count and points before she adds them. A question in two units is only added once. */
@@ -2307,7 +2307,9 @@ function tnCell(u,r){var k=tpKey(u,r),free=tpFree(r.ids).length;tpRows[k]=r.ids;
   return '<td class="c fit tn">'+(free?'<input type="number" min="0" max="'+free+'" value="'+(tpN[k]||'')+'" data-tn="'+esc(k)+'" aria-label="How many from '+esc(r.sub||r.topic||'this row')+'"><span class="hint"> of '+free+'</span>':'<span class="hint">all on</span>')+'</td>';}
 var tpRows={};
 function tpPicked(){var seen={},out=[];Object.keys(tpDraw).forEach(function(k){tpDraw[k].forEach(function(id){if(!seen[id]&&!isSel(id)){seen[id]=1;out.push(id);}});});return out;}
-function drawTpAdd(){var b=$('#tpAdd');if(!b)return;var ids=tpPicked();
+function dbH(){var db=$('#docbar');document.documentElement.style.setProperty('--dbh',(db?db.offsetHeight:0)+'px');} // the Adding bar sits just above the document bar
+addEventListener('resize',dbH);
+function drawTpAdd(){var b=$('#tpAdd');if(!b)return;var ids=tpPicked();dbH();
   if(!ids.length){b.innerHTML='';b.hidden=true;return;}b.hidden=false;var pts=0;ids.forEach(function(id){var q=byId(id);if(q)pts+=num(q.points,1);});
   b.innerHTML='<span>Adding <b>'+plural(ids.length,'question')+'</b> · '+plural(Math.round(pts*100)/100,'point')+'</span><button class="primary small" id="tpGo">Add these questions</button><button class="small ghost" id="tpClear">Clear</button>';
   $('#tpGo').onclick=function(){var add=tpPicked();add.forEach(function(id){state.selected.push(id);});tpN={};tpDraw={};changed();renderTabs();renderTopics();

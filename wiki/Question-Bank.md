@@ -40,13 +40,14 @@ Sampling Methods* (Math Medic) in College Statistics and *Potential Problems wit
 ## By topic
 
 **1 Pick questions › By topic** lists every topic and subtopic of a course, by unit and section (it was its own place on the rail, **Topics**, before version 0.39).
-Type **how many** questions you want in a subtopic's **How many?** box ("of 4" says how many aren't on your document yet). The bar at the top
+Type **how many** questions you want in a subtopic's **How many?** box ("of 4" says how many aren't on your document yet). The bar at the bottom of the screen
 shows how many questions and points you're adding; **Add these questions** picks them at random and puts them on your document (with **Undo**).
 For each one it also shows **Next Gen questions**
 (from Next Generation Regents banks, the ones with both _NG_ and Regents in their name, like *Geometry_NG_Regents_2024-2026*, shown as *Geometry Next Gen Regents 2024–2026*; eMath and other NG banks don't count), **Next Gen points** (the points of those Next Generation questions),
-**All questions**, and **On document**: how many are on the document you pick in the **On document** menu, either the one you're
-making or any saved one of that course. Rows with questions on it are bold, so you can see what a document covers and what it
-leaves out. Each unit's row has its totals. It shows the course of your document; the **Course** menu at the top of By topic changes it. Click a subtopic to see its questions
+**All questions**, and **On document**: how many are on the document you pick in the **On document** menu, either the one you have open
+(marked "open now") or any other saved one of that course. Rows with questions on it are bold, so you can see what a document covers and what it
+leaves out. Each unit's row has its totals. It shows the course of your document (change it with **Change** on the document line). The column names stay at the top while you
+scroll, and a topic's name is written once, on its first subtopic. Click a subtopic to see its questions
 on **1 Pick questions**. A question labeled with two units counts under both.
 
 The Next Generation columns are only for the Regents courses: Algebra 1, Geometry, Algebra 2, Geometry/Algebra 2 Advanced and

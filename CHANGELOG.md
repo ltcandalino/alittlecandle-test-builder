@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- **By topic is tidier.** The column names stay at the top while you scroll. A topic's name shows once, on its first subtopic, instead of on every row. The "Adding … questions" bar now sits at the bottom of the screen, so the table no longer jumps while you type a number. **On document** lists the document you have open once, marked "open now".
+
 ## [0.45.2] - 2026-12-06
 
 ### Fixed

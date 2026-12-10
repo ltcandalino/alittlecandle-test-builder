@@ -1056,6 +1056,24 @@ describe('By topic (1 Pick questions; its own place on the rail until 2026-12-01
     assert.equal(await page.$$eval('#qlist .qrow', e => e.length), 2);
     await page.evaluate(() => { const u = window.__tb.ui(); u.unit = u.section = u.topic = u.sub = ''; });
   });
+  test('tidied (design review 2026-12-07): a topic is named once, the open document is listed once, the table stays put while typing', async () => {
+    await addQuestions(page, [
+      { type: 'mc', html: 'Tidy one', unit: '3', section: '1', topic: 'TidyTopic', subtopic: 'first skill', points: 2 },
+      { type: 'mc', html: 'Tidy two', unit: '3', section: '1', topic: 'TidyTopic', subtopic: 'second skill', points: 2 }]);
+    await page.evaluate(() => { const st = window.__tb.state; st.savedTests = []; st.settings.savedId = null; });
+    await place('start'); await page.fill('#ndName', 'Tidy Test'); await page.click('#ndGo');
+    await place('pick', 'topics');
+    const names = await page.$$eval('#topicsCard tbody tr', rs => rs.filter(r => /skill/.test(r.textContent)).map(r => { const c = r.children[1].cloneNode(true); c.querySelectorAll('.sr').forEach(x => x.remove()); return c.textContent.trim(); }));
+    assert.deepEqual(names, ['TidyTopic', ''], 'the second row of the same topic leaves the name out (screen readers still hear it)');
+    const opts = await page.$$eval('#refDoc option', o => o.map(x => x.textContent));
+    assert.deepEqual(opts.filter(t => /Tidy Test/.test(t)), ['Tidy Test (open now)'], 'the open document is listed once');
+    const box = page.locator('#topicsCard tr', { hasText: 'first skill' }).locator('[data-tn]');
+    const y0 = await box.evaluate(e => e.getBoundingClientRect().top);
+    await box.fill('1');
+    assert.ok(await page.isVisible('#tpAdd'));
+    assert.equal(await box.evaluate(e => e.getBoundingClientRect().top), y0, 'the Adding bar does not push the table down');
+    await page.click('#tpClear');
+  });
 });
 
 describe('Documents (Plan 6)', () => {
