@@ -4,7 +4,7 @@
   "description": "Packages the Docker server needs for PostgreSQL and MySQL/MariaDB. SQLite needs none.",
   "license": "UNLICENSED",
   "dependencies": {
-    "mysql2": "3.24.6",
+    "mysql2": "3.26.1",
     "pg": "8.23.1"
   },
   "engines": {
